@@ -1,4 +1,4 @@
-# CBAM platform
+# Smeltmark
 
 Turns a small Indian steel plant's bills, logs and supplier invoices into a verifier-ready
 CBAM emissions pack. Full plan: `PLAN.md`.
