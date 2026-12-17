@@ -1,51 +1,21 @@
+import hashlib
 from pathlib import Path
 
 import pytest
-from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import connection, transaction
 from django.db.utils import DatabaseError, ProgrammingError
+from samples import BILL, JPEG, PDF, PDF_2_PAGES, PNG, add, set_role, sign_in, upload
 
 from capture import documents
 from capture.models import SourceDocument
-from core.models import AuditEvent, Membership
+from core.models import AuditEvent
 from core.tenancy import tenant
 
 pytestmark = pytest.mark.django_db
 
-PDF = b"%PDF-1.7\nmarch bill"
-PNG = b"\x89PNG\r\n\x1a\npixels"
-JPEG = b"\xff\xd8\xff\xe0pixels"
-BILL = SourceDocument.Kind.ELECTRICITY_BILL
-
-
-@pytest.fixture(autouse=True)
-def media(settings, tmp_path):
-    settings.MEDIA_ROOT = tmp_path
-    return tmp_path
-
 
 def stored_files(media: Path):
     return [p for p in media.rglob("*") if p.is_file()]
-
-
-def upload(name="march.pdf", content=PDF):
-    return SimpleUploadedFile(name, content, content_type="application/x-client-says-anything")
-
-
-def add(org, user, name="march.pdf", content=PDF, **kw):
-    with tenant(org.id):
-        return documents.add(org, user, upload(name, content), kw.pop("kind", BILL), **kw)
-
-
-def sign_in(client, user, org):
-    client.force_login(user)
-    session = client.session
-    session["org_id"] = str(org.id)
-    session.save()
-
-
-def set_role(user, role):
-    Membership.objects.filter(user=user).update(role=role)
 
 
 # --- tenant isolation -------------------------------------------------------
@@ -81,6 +51,7 @@ def test_other_tenants_documents_are_not_found(client, two_orgs):
     assert b"secret-bill" not in client.get("/documents/").content
     assert client.get(f"/documents/{doc.id}/").status_code == 404
     assert client.get(f"/documents/{doc.id}/file/").status_code == 404
+    assert client.get(f"/documents/{doc.id}/pages/1/").status_code == 404
     r = client.post(f"/documents/{doc.id}/replace/", {"file": upload(content=PDF + b"2")})
     assert r.status_code == 404
 
@@ -101,8 +72,7 @@ def test_upload_stores_file_hash_and_audit_event(client, two_orgs, media):
     with tenant(a.id):
         doc = SourceDocument.objects.get()
         event = AuditEvent.objects.get(action="document.add")
-    # shasum -a 256 of the PDF bytes above
-    assert doc.sha256 == "1af4ee2b81469f636e68209fa0d7221fe679061d87fbeaff2fbb4525a3b2a88f"
+    assert doc.sha256 == hashlib.sha256(PDF).hexdigest()
     assert (doc.kind, doc.version, doc.uploaded_by, doc.size) == (BILL, 1, ua, len(PDF))
     assert doc.content_type == "application/pdf"
     assert [p.read_bytes() for p in stored_files(media)] == [PDF]
@@ -179,6 +149,22 @@ def test_no_file_chosen(client, two_orgs):
     assert b"Choose a file" in client.post(f"/documents/{doc.id}/replace/", follow=True).content
 
 
+@pytest.mark.parametrize("kind", ["broken", "locked"])
+def test_pdf_that_will_not_open_is_refused(two_orgs, media, kind, monkeypatch):
+    a, _, ua, _ = two_orgs
+    if kind == "locked":  # PDFium's own error for a password-protected file
+        import pypdfium2
+
+        def locked(*args, **kw):
+            raise pypdfium2.PdfiumError("password", err_code=pypdfium2.raw.FPDF_ERR_PASSWORD)
+
+        monkeypatch.setattr("capture.pdf.pdfium.PdfDocument", locked)
+    expected = {"broken": "can't be opened", "locked": "password"}[kind]
+    with pytest.raises(documents.Rejected, match=expected):
+        add(a, ua, content=b"%PDF-1.7\nnot really" if kind == "broken" else PDF)
+    assert stored_files(media) == []
+
+
 # --- versions ---------------------------------------------------------------
 
 
@@ -243,17 +229,43 @@ def test_file_is_served_safely(client, two_orgs):
     assert b"".join(r.streaming_content) == PDF
     assert r["Content-Type"] == "application/pdf"
     assert r["X-Content-Type-Options"] == "nosniff"
-    assert r["X-Frame-Options"] == "SAMEORIGIN"
+    assert r["X-Frame-Options"] == "DENY"
     assert "no-store" in r["Cache-Control"] and "private" in r["Cache-Control"]
 
 
-@pytest.mark.parametrize("path", ["/documents/", "/documents/{id}/", "/documents/{id}/file/"])
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/documents/",
+        "/documents/{id}/",
+        "/documents/{id}/file/",
+        "/documents/{id}/pages/1/",
+        "/data/",
+        "/data/2026/10/",
+        "/plant/",
+    ],
+)
 def test_login_and_company_are_required(client, two_orgs, path):
     a, _, ua, _ = two_orgs
     path = path.format(id=add(a, ua).id)
     assert client.get(path).url.startswith("/login/")
     client.force_login(ua)  # signed in, no company chosen
     assert client.get(path).url == "/"
+
+
+def test_pdf_pages_are_shown_as_images(client, two_orgs):
+    a, _, ua, _ = two_orgs
+    doc = add(a, ua, content=PDF_2_PAGES)
+    photo = add(a, ua, "photo.png", PNG)
+    assert (doc.pages, photo.pages) == (2, 1)
+    sign_in(client, ua, a)
+    html = client.get(f"/documents/{doc.id}/").content.decode()
+    assert f"/documents/{doc.id}/pages/2/" in html and "/pages/3/" not in html
+    r = client.get(f"/documents/{doc.id}/pages/2/")
+    assert r["Content-Type"] == "image/webp" and r.content[8:12] == b"WEBP"
+    assert "no-store" in r["Cache-Control"]
+    for path in (f"{doc.id}/pages/0", f"{doc.id}/pages/3", f"{photo.id}/pages/1"):
+        assert client.get(f"/documents/{path}/").status_code == 404
 
 
 # --- roles ------------------------------------------------------------------

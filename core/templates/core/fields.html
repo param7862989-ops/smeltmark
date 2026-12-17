@@ -1,0 +1,2 @@
+{% for e in form.non_field_errors %}<p class="problem" role="alert">{{ e }}</p>{% endfor %}
+{% for field in form %}{% include "core/field.html" %}{% endfor %}

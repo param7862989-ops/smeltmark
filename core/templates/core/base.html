@@ -13,6 +13,8 @@
       {% if request.org %}
         <nav aria-label="Main">
           <a href="{% url 'documents' %}" {% block nav_documents %}{% endblock %}>Documents</a>
+          <a href="{% url 'data' %}" {% block nav_data %}{% endblock %}>Monthly data</a>
+          <a href="{% url 'plant' %}" {% block nav_plant %}{% endblock %}>Plant</a>
           <a href="{% url 'home' %}" {% block nav_activity %}{% endblock %}>Activity</a>
         </nav>
       {% endif %}

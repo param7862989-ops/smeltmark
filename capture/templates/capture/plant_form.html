@@ -1,0 +1,17 @@
+{% extends "core/base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block nav_plant %}aria-current="true"{% endblock %}
+{% block content %}
+<h1>{{ title }}</h1>
+<div class="narrow">
+  <form method="post" class="stacked">{% csrf_token %}
+    {% include "core/fields.html" %}
+    <div><button>{% if process_id %}Save process{% else %}Save plant{% endif %}</button></div>
+  </form>
+  {% if process_id %}
+  <form method="post" action="{% url 'process_remove' process_id %}">{% csrf_token %}
+    <button class="danger">Remove this process</button>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

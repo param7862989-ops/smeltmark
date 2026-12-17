@@ -27,7 +27,7 @@
     {% for d in documents %}
     <li><a href="{% url 'document' d.id %}" class="{{ d.kind }}">
       <span class="paint"></span>
-      <span class="name">{{ d.original_name }}<small>{{ d.get_kind_display }}{% if d.version > 1 %}, version {{ d.version }}{% endif %}</small></span>
+      <span class="name">{{ d.original_name }}<small>{{ d.get_kind_display }}{% if d.version > 1 %}, version {{ d.version }}{% endif %}, {% if d.entry_count %}{{ d.entry_count }} number{{ d.entry_count|pluralize }} recorded{% else %}nothing recorded yet{% endif %}</small></span>
       <span class="when">{{ d.uploaded_at|date:"j M Y" }} <small>{{ d.uploaded_by.email }}</small></span>
     </a></li>
     {% endfor %}

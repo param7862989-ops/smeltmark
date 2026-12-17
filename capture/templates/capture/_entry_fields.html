@@ -1,0 +1,14 @@
+{# The entry form's fields. Needs `form`. #}
+{% load static %}
+{% for e in form.non_field_errors %}<p class="problem" role="alert">{{ e }}</p>{% endfor %}
+{% include "core/field.html" with field=form.item %}
+<div class="pair">
+  {% include "core/field.html" with field=form.quantity %}
+  {% include "core/field.html" with field=form.unit %}
+</div>
+{% include "core/field.html" with field=form.month %}
+{% include "core/field.html" with field=form.process %}
+{% include "core/field.html" with field=form.note %}
+{% if form.signed %}{% include "core/field.html" with field=form.signed %}{% endif %}
+{{ form.item_units|json_script:"item-units" }}
+<script src="{% static 'capture/entry.js' %}" defer></script>

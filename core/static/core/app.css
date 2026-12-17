@@ -72,10 +72,16 @@ button {
   font-weight: 600; cursor: pointer;
 }
 button:hover { background: #0e4478; }
-input:not([type=radio], [type=file]) {
+.button { display: inline-flex; align-items: center; min-height: 2.75rem; padding: .45rem 1.1rem; border-radius: 3px; font-weight: 600; text-decoration: none; }
+.quiet, .danger { background: var(--sheet); border: 1px solid #8fa0ae; color: var(--scale); }
+.quiet:hover { background: #f4f6f7; }
+.danger { border-color: var(--wrong); color: var(--wrong); }
+.danger:hover { background: #fbeeee; }
+input:not([type=radio], [type=file], [type=checkbox]), select, textarea {
   width: 100%; min-height: 2.75rem; padding: .45rem .7rem;
-  border: 1px solid var(--dust); border-radius: 3px; background: var(--sheet); color: inherit;
+  border: 1px solid var(--dust); border-radius: 3px; background: var(--sheet); color: inherit; font: inherit;
 }
+[aria-invalid=true] { border: 2px solid var(--wrong) !important; }
 input[type=file] {
   width: 100%; padding: .9rem;
   border: 2px dashed #8fa0ae; border-radius: 3px; background: var(--sheet);
@@ -87,6 +93,14 @@ input[type=file]::file-selector-button {
 .stacked { display: grid; gap: 1rem; align-content: start; }
 .field { display: grid; gap: .35rem; }
 .hint { color: var(--dust); font-size: .9375rem; }
+.problem { color: var(--wrong); font-weight: 600; font-size: .9375rem; }
+.pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .75rem; align-items: start; }
+.tick { display: grid; grid-template-columns: auto 1fr; gap: .6rem; align-items: start; font-weight: 400; }
+.tick input { width: 1.25rem; height: 1.25rem; margin: .15rem 0 0; accent-color: var(--enamel); }
+.title-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.5rem; }
+.title-row > .button { margin-left: auto; }
+.years { display: flex; flex-wrap: wrap; gap: 1rem; }
+.years [aria-current] { color: inherit; font-weight: 600; text-decoration: none; }
 
 /* Messages */
 
@@ -147,9 +161,10 @@ input[type=file]::file-selector-button {
 /* One document */
 
 .doc-head { display: grid; grid-template-columns: 3.75rem minmax(0, 1fr); gap: 1rem; }
-.sheet { background: #3a4a57; padding: .75rem; }
-.sheet iframe { display: block; width: 100%; height: min(80vh, 60rem); border: 0; background: var(--sheet); }
+.sheet { background: #3a4a57; padding: .75rem; max-height: 60vh; overflow: auto; }
 .sheet img { display: block; max-width: 100%; margin: auto; }
+.sheet .page { width: 100%; background: var(--sheet); aspect-ratio: auto 210 / 297; }
+.sheet .page + .page { margin-top: .75rem; }
 .desk { display: grid; gap: 2rem; }
 .desk > * { min-width: 0; }
 .side { display: grid; gap: 2rem; align-content: start; }
@@ -161,8 +176,27 @@ dd { margin: 0; overflow-wrap: anywhere; }
 .versions li { padding: .5rem 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 .versions small { display: block; color: var(--dust); font-size: .9375rem; }
 
+/* Numbers: smaller bars in the same stack, painted by what they measure */
+.entries { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.entries li {
+  display: grid; grid-template-columns: 1.25rem minmax(0, 1fr) auto; gap: 0 .9rem;
+  padding-right: .9rem; background: var(--sheet);
+}
+.entries li > :not(.paint) { padding: .6rem 0; overflow-wrap: anywhere; }
+.entries li.unpainted { grid-template-columns: minmax(0, 1fr) auto; padding-left: .9rem; }
+.entries strong { font-size: 1.1875rem; font-weight: 600; }
+.entries small { display: block; color: var(--dust); font-size: .9375rem; }
+
 @media (min-width: 56rem) {
-  .desk { grid-template-columns: minmax(0, 1fr) 20rem; gap: 2.5rem; }
+  .desk { grid-template-columns: minmax(0, 1fr) 22rem; gap: 2.5rem; }
+  .desk > .stacked:first-child { position: sticky; top: 1rem; align-self: start; }
+  .sheet { max-height: calc(100vh - 6rem); }
+  .entries.wide li { grid-template-columns: 3.75rem 16rem minmax(0, 1fr) auto; }
+}
+@media (max-width: 55.99rem) {
+  .entries.wide li { grid-template-columns: 1.25rem minmax(0, 1fr) auto; }
+  .entries.wide .paint { grid-row: 1 / 3; }
+  .entries.wide li > div + div { grid-column: 2 / 4; grid-row: 2; padding-top: 0; }
 }
 
 /* Activity */
@@ -171,5 +205,29 @@ dd { margin: 0; overflow-wrap: anywhere; }
 table { border-collapse: collapse; width: 100%; }
 th, td { text-align: left; padding: .55rem .9rem; border-bottom: 1px solid var(--zinc); }
 td:first-child { white-space: nowrap; }
+
+/* The year: one row per item, so a blank cell is a month with nothing recorded */
+.grid { font-variant-numeric: tabular-nums; }
+.grid td, .grid thead th:not(:first-child) { text-align: right; white-space: nowrap; }
+.grid .process th { padding-top: 1.1rem; font-size: 1.1875rem; font-weight: 600; }
+.grid .process span, .grid .none span { position: sticky; left: .9rem; }
+.grid .none td { text-align: left; color: var(--dust); }
+.grid tbody th[scope=row] {
+  position: sticky; left: 0; background: var(--sheet); white-space: nowrap; font-weight: 600;
+  border-left: .6rem solid var(--paint);
+}
+.grid small { color: var(--dust); font-weight: 400; font-size: .9375rem; }
+.grid .total { font-weight: 600; border-left: 1px solid var(--line); }
+/* Too narrow for the whole year: show a whole number of columns and snap to them, so the fixed
+   first column never hides part of a figure. */
+@media (max-width: 70rem) {
+  #year { --first: 9rem; --shown: 5; container-type: inline-size; scroll-snap-type: x mandatory; scroll-padding-left: var(--first); }
+  .grid { --col: calc((100cqw - var(--first)) / var(--shown)); table-layout: fixed; border-collapse: separate; border-spacing: 0; width: calc(var(--first) + 13 * var(--col)); }
+  .grid thead th { width: var(--col); padding-inline: .5rem; scroll-snap-align: start; }
+  .grid thead th:first-child { width: var(--first); position: sticky; left: 0; background: var(--sheet); scroll-snap-align: none; z-index: 1; }
+  .grid td { padding-inline: .5rem; }
+  .grid tbody th[scope=row] { white-space: normal; padding-right: .25rem; }
+}
+@media (max-width: 36rem) { #year { --shown: 2; } }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

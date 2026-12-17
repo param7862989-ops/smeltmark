@@ -17,3 +17,9 @@ def two_orgs():
     with tenant(b.id):
         audit.record(b, ub, "test.b")
     return a, b, ua, ub
+
+
+@pytest.fixture(autouse=True)
+def media(settings, tmp_path):
+    settings.MEDIA_ROOT = tmp_path
+    return tmp_path

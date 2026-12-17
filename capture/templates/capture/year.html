@@ -1,0 +1,52 @@
+{% extends "core/base.html" %}
+{% load capture_tags %}
+{% block title %}Monthly data {{ year }}{% endblock %}
+{% block nav_data %}aria-current="page"{% endblock %}
+{% block content %}
+<div class="title-row">
+  <h1>Monthly data, {{ year }}</h1>
+  {% if years|length > 1 %}
+  <nav class="years" aria-label="Year">
+    {% for y in years %}<a href="{% url 'year' y %}" {% if y == year %}aria-current="page"{% endif %}>{{ y }}</a>{% endfor %}
+  </nav>
+  {% endif %}
+  {% if request.can_edit and tables %}<a class="button quiet" href="{% url 'entry_manual' %}">Enter a number by hand</a>{% endif %}
+</div>
+{% if tables %}
+<div class="scroll" id="year" tabindex="0" role="region" aria-label="Monthly data, {{ year }}">
+  <table class="grid">
+    <thead>
+      <tr>
+        <th scope="col">Item</th>
+        {% for m in months %}<th scope="col">{% if m.open %}<a href="{% url 'month' year m.date.month %}">{{ m.date|date:"M" }}</a>{% else %}{{ m.date|date:"M" }}{% endif %}</th>{% endfor %}
+        <th scope="col">Total</th>
+      </tr>
+    </thead>
+    {% for t in tables %}
+    <tbody>
+      <tr class="process"><th scope="rowgroup" colspan="14"><span>{{ t.process }}</span></th></tr>
+      {% for r in t.rows %}
+      <tr class="{{ r.item.kind }}">
+        <th scope="row">{{ r.item.label }} <small>{{ r.unit }}</small></th>
+        {% for c in r.cells %}<td>{% if c is not None %}{{ c|amount }}{% endif %}</td>{% endfor %}
+        <td class="total">{{ r.total|amount }}</td>
+      </tr>
+      {% empty %}
+      <tr class="none"><td colspan="14"><span>Nothing recorded for {{ year }} yet</span></td></tr>
+      {% endfor %}
+    </tbody>
+    {% endfor %}
+  </table>
+</div>
+<script>
+  // On a phone, open at the latest months instead of January.
+  const year = document.getElementById("year");
+  year.scrollLeft = year.scrollWidth;
+</script>
+{% else %}
+<div class="empty">
+  <h2>No processes yet</h2>
+  <p>Numbers are grouped by process, such as melting or rolling.{% if request.can_edit %} <a href="{% url 'plant' %}">Set up your plant</a>{% endif %}</p>
+</div>
+{% endif %}
+{% endblock %}

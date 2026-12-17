@@ -8,6 +8,7 @@ from django.db import IntegrityError, transaction
 
 from core import audit
 
+from . import pdf
 from .models import SourceDocument
 
 MAX_BYTES = 20 * 1024 * 1024
@@ -53,6 +54,14 @@ def add(org, user, upload, kind, replaces=None) -> SourceDocument:
     if replaces and SourceDocument.objects.filter(replaces=replaces).exists():
         raise Rejected(f"{replaces} has already been replaced. Open its latest version instead.")
 
+    pages = 1
+    if content_type == "application/pdf":
+        upload.seek(0)
+        try:
+            pages = pdf.page_count(upload.read())
+        except pdf.CannotOpen as e:
+            raise Rejected(f"{name} wasn't added: {e}") from e
+
     doc_id = uuid.uuid4()
     # The path uses only values we generate, never the user's file name.
     path = default_storage.save(f"{org.id}/{doc_id}{EXTENSIONS[content_type]}", upload)
@@ -66,6 +75,7 @@ def add(org, user, upload, kind, replaces=None) -> SourceDocument:
                 original_name=name,
                 content_type=content_type,
                 size=upload.size,
+                pages=pages,
                 sha256=sha256,
                 version=replaces.version + 1 if replaces else 1,
                 replaces=replaces,

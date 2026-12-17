@@ -1,4 +1,5 @@
 {% extends "core/base.html" %}
+{% load capture_tags %}
 {% block title %}{{ doc.original_name }}{% endblock %}
 {% block nav_documents %}aria-current="true"{% endblock %}
 {% block content %}
@@ -12,24 +13,49 @@
 {% if doc != latest %}
   <p class="note plain">This version has been replaced. <a href="{% url 'document' latest.id %}">Open version {{ latest.version }}</a></p>
 {% endif %}
-{% url 'document_file' doc.id as file_url %}
 <div class="desk">
-  <div class="stacked">
-    <div class="sheet">
-      {% if doc.content_type == "application/pdf" %}
-        <iframe src="{{ file_url }}#navpanes=0" title="{{ doc.original_name }}"></iframe>
-      {% else %}
-        <img src="{{ file_url }}" alt="{{ doc.original_name }}">
-      {% endif %}
-    </div>
-    <p><a href="{{ file_url }}" target="_blank">Open the file in a new tab</a></p>
-  </div>
+  {% include "capture/_sheet.html" %}
   <div class="side">
-    <dl>
-      <div><dt>Added</dt><dd>{{ doc.uploaded_at|date:"j M Y, H:i" }} by {{ doc.uploaded_by.email }}</dd></div>
-      <div><dt>Size</dt><dd>{{ doc.size|filesizeformat }}</dd></div>
-      <div><dt>File fingerprint (SHA-256)</dt><dd class="hash">{{ doc.sha256 }}</dd></div>
-    </dl>
+    <section class="stacked">
+      <h2>Numbers from this document</h2>
+      {% if entries %}
+      <ul class="entries">
+        {% for e in entries %}
+        <li class="{{ e.kind }}">
+          <span class="paint"></span>
+          <div>
+            <strong>{{ e.quantity|amount }} {{ e.unit }}</strong>
+            <p>{{ e.get_item_display }}, {{ e.process }}, {{ e.month|date:"F Y" }}</p>
+            {% if e.note %}<p>{{ e.note }}</p>{% endif %}
+            <small>Confirmed by {{ e.confirmed_by.email }}, {{ e.confirmed_at|date:"j M Y" }}</small>
+            {% if e.document_id != doc.id %}<p class="problem">Taken from version {{ e.document.version }}.{% if doc == latest %} Check it against this one.{% endif %}</p>{% endif %}
+          </div>
+          {% if request.can_edit %}<a href="{% url 'entry' e.id %}" aria-label="Edit {{ e }}">Edit</a>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p>Nothing recorded yet.</p>
+      {% endif %}
+    </section>
+    {% if form %}
+    <form method="post" action="{% url 'entry_add' doc.id %}" class="stacked">{% csrf_token %}
+      <h2>Add a number</h2>
+      {% include "capture/_entry_fields.html" %}
+      <p class="hint">Check it against the document first. Your name is recorded with it.</p>
+      <div><button>Confirm number</button></div>
+    </form>
+    {% elif request.can_edit and not has_process %}
+    <p class="note plain">Numbers belong to a process, such as melting or rolling. <a href="{% url 'plant' %}">Set up your plant</a></p>
+    {% endif %}
+    <section class="stacked">
+      <h2>About this file</h2>
+      <dl>
+        <div><dt>Added</dt><dd>{{ doc.uploaded_at|date:"j M Y, H:i" }} by {{ doc.uploaded_by.email }}</dd></div>
+        <div><dt>Size</dt><dd>{{ doc.size|filesizeformat }}{% if doc.pages > 1 %}, {{ doc.pages }} pages{% endif %}</dd></div>
+        <div><dt>File fingerprint (SHA-256)</dt><dd class="hash">{{ doc.sha256 }}</dd></div>
+      </dl>
+    </section>
     {% if versions|length > 1 %}
     <section>
       <h2>Versions</h2>
@@ -51,7 +77,7 @@
         <input id="file" name="file" type="file" required accept="application/pdf,image/jpeg,image/png" aria-describedby="file-hint">
         <p class="hint" id="file-hint">The current version is kept, so a verifier can see both.</p>
       </div>
-      <div><button>Replace file</button></div>
+      <div><button class="quiet">Replace file</button></div>
     </form>
     {% endif %}
   </div>

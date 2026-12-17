@@ -1,0 +1,48 @@
+{% extends "core/base.html" %}
+{% block title %}Plant{% endblock %}
+{% block nav_plant %}aria-current="page"{% endblock %}
+{% block content %}
+{% if plant %}
+<div class="title-row">
+  <h1>{{ plant }}</h1>
+  {% if request.can_edit %}<a class="button quiet" href="{% url 'plant_edit' %}">Edit plant</a>{% endif %}
+</div>
+<div>{{ plant.address|linebreaks }}</div>
+<div class="desk">
+  <section class="stacked">
+    <h2>Processes</h2>
+    {% if processes %}
+    <ul class="entries">
+      {% for p in processes %}
+      <li class="unpainted">
+        <div>
+          <strong>{{ p }}</strong>
+          <p>{{ p.get_route_display }}</p>
+          <small>Makes {{ p.cn_codes_display|join:", " }}</small>
+        </div>
+        {% if request.can_edit %}<a href="{% url 'process' p.id %}" aria-label="Edit {{ p }}">Edit</a>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <div class="empty"><p>No processes yet.{% if request.can_edit %} Add one for each main step, such as melting and rolling.{% endif %}</p></div>
+    {% endif %}
+  </section>
+  {% if request.can_edit %}
+  <form method="post" action="{% url 'process_add' %}" class="stacked">{% csrf_token %}
+    <h2>Add a process</h2>
+    {% include "core/fields.html" with form=process_form %}
+    <div><button>Add process</button></div>
+  </form>
+  {% endif %}
+</div>
+{% elif request.can_edit %}
+<h1>Set up your plant</h1>
+<form method="post" action="{% url 'plant_edit' %}" class="stacked narrow">{% csrf_token %}
+  {% include "core/fields.html" with form=plant_form %}
+  <div><button>Save plant</button></div>
+</form>
+{% else %}
+<div class="empty"><h2>The plant isn't set up yet</h2><p>An owner, editor or consultant can add it.</p></div>
+{% endif %}
+{% endblock %}

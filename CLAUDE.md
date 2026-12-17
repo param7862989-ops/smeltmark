@@ -8,7 +8,9 @@ CBAM emissions pack. Full plan: `PLAN.md`.
 - `config/` — Django 6 project (settings read env vars; see `.env.example`).
 - `core/` — users (email OTP login), organisations, roles, tenancy (`tenancy.py`), audit log (`audit.py`).
 - `core/access.py` — `org_required` / `edit_required` view decorators (owner, editor and consultant may edit; viewer and verifier are read-only).
-- `capture/` — source documents: `documents.add()` takes in an upload, `models.py`, the document pages.
+- `capture/` — `models.py` (documents, plant, processes, `ActivityRecord` entries, and `ITEMS`: what can be recorded and in
+  which units), `documents.py` (taking in uploads), `pdf.py` (page images), `forms.py`, and views for documents (`views.py`),
+  entries (`record_views.py`) and the plant (`plant_views.py`).
 - `core/static/core/app.css` — the one stylesheet. Paint colours mark document kinds, always with a text label.
 - `docker/init.sql`, `compose.yml` — local Postgres with a non-superuser app role.
 - `tests/` — pytest (`config/settings_test.py` supplies test env defaults).
@@ -46,17 +48,25 @@ CBAM emissions pack. Full plan: `PLAN.md`.
 - Every view that changes data uses `edit_required`; every other company view uses `org_required`.
 - Source documents are immutable (DB trigger). A correction is a new row with `replaces` set.
   Anything that changes later (extracted fields, confirmations) goes in its own table.
-- Files are served only by `capture.views.document_file`. Never add a public MEDIA_URL.
+- Files are served only by `capture.views.document_file` and `document_page`. Never add a public MEDIA_URL.
+- An `ActivityRecord` is a number a named person confirmed. It has a document, or a note and a signature. Bill-reading
+  output must never be written there directly. Edits and removals put the old value in the audit log.
+- Never guess a number or unit for the user: ambiguous digits are refused and the unit is never preselected.
+- PDFium is not thread-safe: only call it through `capture/pdf.py`, which holds a lock.
 
 ## Known gaps
 - Login is email OTP only; phone/SMS OTP needs a provider. Email prints to the console until SMTP/SES is set.
-- Phase 3 steps: 3a documents (done), 3b plant/processes/periods with manual entry and the confirm
-  screen, 3c worker and LLM extraction, 3d supplier (precursor) data.
+- Phase 3 steps: 3a documents (done), 3b plant, entries and the confirm screen (done), 3c worker and LLM extraction, 3d supplier (precursor) data.
 - Uploads are stored on local disk; S3 and production static-file serving come with deployment.
 - Uploads take PDF, JPEG and PNG only. No spreadsheets, and no way to withdraw a wrong upload or
   change its kind yet.
-- Android Chrome can't show a PDF inside a page, so phones use the "open in a new tab" link; the
-  confirm screen (3b) should render bill pages as images.
+- Entries accept L, kL, SCM and MMBtu because bills use them, but the engine can't convert them yet (it raises
+  `UnitError`). The calculation step needs density and heat-value factors first.
+- An entry belongs to one calendar month. A bill that spans two months is not split by days.
+- No `ReportingPeriod` table yet: it exists to lock a period once a report is issued, so it comes with reports.
+- Nothing checks that a bill split across processes adds up to the bill's total; that belongs to the checks step.
+- One plant per company (a constraint on `Installation`). CN codes are only checked for 8 digits and 72, 73 or 2601, not
+  against the CBAM Annex I list.
 - The interface is English only; Hindi is in the MVP scope.
 - Deleting a user with audit events is blocked (PROTECT); DPDP deletion will need anonymising.
 - No process emissions (carbonates, electrodes, mass balance) yet.

@@ -1,0 +1,43 @@
+{% extends "core/base.html" %}
+{% load capture_tags %}
+{% block title %}{{ month|date:"F Y" }}{% endblock %}
+{% block nav_data %}aria-current="true"{% endblock %}
+{% block content %}
+<div class="title-row">
+  <h1>{{ month|date:"F Y" }}</h1>
+  <nav class="years" aria-label="Month">
+    {% if older %}<a href="{% url 'month' older.year older.month %}">{{ older|date:"M Y" }}</a>{% endif %}
+    {% if newer %}<a href="{% url 'month' newer.year newer.month %}">{{ newer|date:"M Y" }}</a>{% endif %}
+    <a href="{% url 'year' month.year %}">All of {{ month.year }}</a>
+  </nav>
+  {% if request.can_edit and has_process %}<a class="button quiet" href="{% url 'entry_manual' %}?month={{ month|date:'Y-m-d' }}">Enter a number by hand</a>{% endif %}
+</div>
+{% regroup entries by process as groups %}
+{% for g in groups %}
+<section class="stacked">
+  <h2>{{ g.grouper }}</h2>
+  <ul class="entries wide">
+    {% for e in g.list %}
+    <li class="{{ e.kind }}">
+      <span class="paint"></span>
+      <div>
+        <strong>{{ e.quantity|amount }} {{ e.unit }}</strong>
+        <p>{{ e.get_item_display }}</p>
+      </div>
+      <div>
+        {% if e.document %}<a href="{% url 'document' e.document_id %}">{{ e.document }}</a>{% else %}<p>Entered by hand</p>{% endif %}
+        {% if e.note %}<p>{{ e.note }}</p>{% endif %}
+        <small>Confirmed by {{ e.confirmed_by.email }}, {{ e.confirmed_at|date:"j M Y" }}</small>
+      </div>
+      {% if request.can_edit %}<a href="{% url 'entry' e.id %}" aria-label="Edit {{ e }}">Edit</a>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% empty %}
+<div class="empty">
+  <h2>Nothing recorded for this month</h2>
+  {% if request.can_edit %}<p><a href="{% url 'documents' %}">Open a document</a> from this month and confirm the numbers on it.</p>{% endif %}
+</div>
+{% endfor %}
+{% endblock %}
