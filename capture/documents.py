@@ -8,7 +8,7 @@ from django.db import IntegrityError, transaction
 
 from core import audit
 
-from . import pdf
+from . import pdf, reading
 from .models import SourceDocument
 
 MAX_BYTES = 20 * 1024 * 1024
@@ -30,7 +30,8 @@ def _content_type(head: bytes) -> str | None:
 
 
 def add(org, user, upload, kind, replaces=None) -> SourceDocument:
-    """Store an upload as a new document, or as the next version of `replaces`.
+    """Store an upload as a new document, or as the next version of `replaces`, and have the
+    worker read it if it is a bill.
     The caller must already be scoped to `org` (see core.tenancy)."""
     name = upload.name[:255]
     if upload.size > MAX_BYTES:
@@ -98,4 +99,5 @@ def add(org, user, upload, kind, replaces=None) -> SourceDocument:
                 f"{name} wasn't added: someone else just added or replaced it. Reload the page."
             ) from e
         raise
+    reading.start(org, user, doc)
     return doc

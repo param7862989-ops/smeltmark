@@ -1,0 +1,35 @@
+{# How the AI reading of this document is going. Needs `attempt`, `can_read`, `to_check`. #}
+{% load static capture_tags %}
+{% if attempt.status == "waiting" %}
+<div id="reading" data-url="{% url 'document_reading' doc.id %}" role="status">
+  <p class="note plain">Reading this document for you. You don't have to wait: you can type the number in below.</p>
+  <p class="note plain" hidden>This document has been read. <a href="{% url 'document' doc.id %}">Show what was found</a></p>
+</div>
+<script src="{% static 'capture/reading.js' %}" defer></script>
+{% elif not entries and attempt.status == "failed" or not entries and not attempt and can_read %}
+<form method="post" action="{% url 'document_read' doc.id %}" class="stacked">{% csrf_token %}
+  {% if attempt %}<p class="note error">{{ attempt.problem }}</p>{% endif %}
+  {% if can_read %}<div><button class="quiet">{% if attempt %}Try reading it again{% else %}Read this document with AI{% endif %}</button></div>{% endif %}
+</form>
+{% elif attempt and not to_check and not entries %}
+<p class="note plain">AI read this document and found no numbers to record. If there are any, type them in below.</p>
+{% elif to_check|length > 1 %}
+<section class="stacked">
+  <h2>Found, not confirmed yet</h2>
+  <ul class="entries">
+    {% for s in to_check %}
+    <li class="{{ s.kind }} unconfirmed">
+      <span class="paint"></span>
+      <div>
+        <strong>{{ s.label }}</strong>
+        <p>{% if s.quantity is None %}Quantity not clear{% else %}{{ s.quantity|amount }} {{ s.unit }}{% endif %}</p>
+      </div>
+      {% if s == current %}<span>Shown below</span>{% else %}<a href="?item={{ s.item }}#entry" aria-label="Check {{ s.label }}">Check</a>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% if attempt.status == "done" and doc.pages > pages_read %}
+<p class="note plain">Only the first {{ pages_read }} of {{ doc.pages }} pages were read. Check the rest yourself.</p>
+{% endif %}

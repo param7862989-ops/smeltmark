@@ -39,8 +39,20 @@
       {% endif %}
     </section>
     {% if form %}
-    <form method="post" action="{% url 'entry_add' doc.id %}" class="stacked">{% csrf_token %}
+    {% include "capture/_reading.html" %}
+    <form method="post" action="{% url 'entry_add' doc.id %}" class="stacked" id="entry">{% csrf_token %}
+      {% if current %}
+      <h2>Check this number</h2>
+      <div class="read">
+        <p>{% if form.is_bound %}AI read this from the document:{% else %}AI read this and filled in the dashed boxes:{% endif %}</p>
+        {% for line in current.lines %}
+        <blockquote>{{ line.text }}{% if doc.pages > 1 %} <a href="#page-{{ line.page }}">Page {{ line.page }}</a>{% endif %}</blockquote>
+        {% endfor %}
+        {% for note in current.notes %}<p><strong>{{ note }}</strong></p>{% endfor %}
+      </div>
+      {% else %}
       <h2>Add a number</h2>
+      {% endif %}
       {% include "capture/_entry_fields.html" %}
       <p class="hint">Check it against the document first. Your name is recorded with it.</p>
       <div><button>Confirm number</button></div>

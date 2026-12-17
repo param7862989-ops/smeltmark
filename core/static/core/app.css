@@ -187,6 +187,16 @@ dd { margin: 0; overflow-wrap: anywhere; }
 .entries strong { font-size: 1.1875rem; font-weight: 600; }
 .entries small { display: block; color: var(--dust); font-size: .9375rem; }
 
+/* Chalk marks: what the AI read. Dashed until a person confirms it, then it gets its paint. */
+.unconfirmed .paint { background: none; border: 2px dashed var(--paint); }
+.entries li > span:not(.paint) { color: var(--dust); font-size: .9375rem; }
+input.chalk, select.chalk { border: 2px dashed var(--scale) !important; }
+.read { display: grid; gap: .5rem; }
+.read blockquote {
+  margin: 0; padding: .5rem .75rem; background: var(--sheet); border-left: 4px dashed var(--dust);
+  font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+}
+
 @media (min-width: 56rem) {
   .desk { grid-template-columns: minmax(0, 1fr) 22rem; gap: 2.5rem; }
   .desk > .stacked:first-child { position: sticky; top: 1rem; align-self: start; }

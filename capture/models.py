@@ -156,6 +156,38 @@ UNIT_CHOICES = [
 ]
 
 
+class Reading(TenantModel):
+    """One attempt by the AI to read a document. What it found is only ever a suggestion: it
+    fills in the entry form, and a person confirms or corrects it there."""
+
+    class Status(models.TextChoices):
+        WAITING = "waiting"
+        DONE = "done"
+        FAILED = "failed"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    document = models.ForeignKey(SourceDocument, on_delete=models.PROTECT, related_name="readings")
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.WAITING)
+    model = models.CharField(max_length=100, blank=True)
+    answer = models.JSONField(default=dict)  # exactly what the AI returned
+    problem = models.CharField(max_length=300, blank=True)  # why it failed, for the user
+    asked_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    asked_at = models.DateTimeField(auto_now_add=True)
+    finished_at = models.DateTimeField(null=True)
+
+    class Meta:
+        ordering = ["-asked_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["document"],
+                condition=models.Q(status="waiting"),
+                name="one_reading_at_a_time",
+            )
+        ]
+
+
 class ActivityRecord(TenantModel):
     """One number a named person has confirmed, e.g. 41,200 kWh for Melting in October 2026.
     It comes from a document, or it is a manual entry whose note says where it came from.

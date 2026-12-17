@@ -11,18 +11,22 @@ CBAM emissions pack. Full plan: `PLAN.md`.
 - `capture/` — `models.py` (documents, plant, processes, `ActivityRecord` entries, and `ITEMS`: what can be recorded and in
   which units), `documents.py` (taking in uploads), `pdf.py` (page images), `forms.py`, and views for documents (`views.py`),
   entries (`record_views.py`) and the plant (`plant_views.py`).
+- `capture/reading.py` — AI bill reading: the questions, and the rules that turn an answer into a suggestion. `gemini.py` is the only
+  file that knows the AI provider; `tasks.py` is the Celery job (`config/celery.py` is the worker app).
 - `core/static/core/app.css` — the one stylesheet. Paint colours mark document kinds, always with a text label.
-- `docker/init.sql`, `compose.yml` — local Postgres with a non-superuser app role.
+- `docker/init.sql`, `compose.yml` — local Postgres with a non-superuser app role, and Redis for the worker.
 - `tests/` — pytest (`config/settings_test.py` supplies test env defaults).
 
 ## Commands
 - `uv sync` — install
-- `docker compose up -d` — local Postgres (needs Docker Desktop running)
+- `docker compose up -d` — local Postgres and Redis (needs Docker Desktop running)
 - `cp .env.example .env`, then `set -a; source .env; set +a; uv run python manage.py migrate`
 - `uv run python manage.py createsuperuser` — admin at /admin/ adds organisations and members
 - `uv run pytest -q` — tests
 - `uv run ruff check . && uv run ruff format --check .` — lint
 - `set -a; source .env; set +a; uv run python manage.py runserver` — run (needs Postgres)
+- `set -a; source .env; set +a; uv run celery -A config worker -l info` — the bill reader, in a second terminal (needs Redis and
+  `GEMINI_API_KEY`). Restart it after changing code. Without it, everything else works and numbers are typed in.
 
 ## Rules that matter
 - **Never commit or push.** Stop after each phase and give the user the exact git commands.
@@ -51,12 +55,20 @@ CBAM emissions pack. Full plan: `PLAN.md`.
 - Files are served only by `capture.views.document_file` and `document_page`. Never add a public MEDIA_URL.
 - An `ActivityRecord` is a number a named person confirmed. It has a document, or a note and a signature. Bill-reading
   output must never be written there directly. Edits and removals put the old value in the audit log.
-- Never guess a number or unit for the user: ambiguous digits are refused and the unit is never preselected.
+- Never guess a number or unit for the user: ambiguous digits are refused, and a unit is filled in only when it is printed
+  on the document and in `reading.UNITS`.
+- The AI only copies what is printed; the rules in `capture/reading.py` decide. What they can't settle stays blank with the
+  reason. kVAh is never taken as kWh. A `Reading` is shown only to people who can confirm it, never to viewers or verifiers.
+- Gemini requests set `"store": false`; without it Google keeps each bill for up to 55 days. Jobs carry ids, never bill contents.
+  Photos are re-encoded first, which drops their GPS position. Tests never call Gemini.
 - PDFium is not thread-safe: only call it through `capture/pdf.py`, which holds a lock.
 
 ## Known gaps
 - Login is email OTP only; phone/SMS OTP needs a provider. Email prints to the console until SMTP/SES is set.
-- Phase 3 steps: 3a documents (done), 3b plant, entries and the confirm screen (done), 3c worker and LLM extraction, 3d supplier (precursor) data.
+- Phase 3 steps: 3a documents (done), 3b plant, entries and the confirm screen (done), 3c worker and AI bill reading (done), 3d supplier (precursor) data.
+- Bill reading was tried on made-up bills only. Try it on real ones from each state before relying on it.
+- Production logs are typed in, not read. Only the first 10 pages of a PDF are read.
+- The Gemini key is on the free tier for now; the user is moving it to a paid one.
 - Uploads are stored on local disk; S3 and production static-file serving come with deployment.
 - Uploads take PDF, JPEG and PNG only. No spreadsheets, and no way to withdraw a wrong upload or
   change its kind yet.

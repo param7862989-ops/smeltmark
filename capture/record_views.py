@@ -13,20 +13,22 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 from core import audit
 from core.access import edit_required, org_required
 
+from . import reading
 from .forms import FIRST_MONTH, EntryForm, months
 from .models import ITEMS, ActivityRecord, Process, SourceDocument
 from .templatetags.capture_tags import amount
 from .views import render_document
 
 
-def _save(request, form, document, before=None) -> ActivityRecord | None:
-    """Save a valid form as confirmed by this user. None if someone else got there first."""
+def _save(request, form, document, before=None, read=None) -> ActivityRecord | None:
+    """Save a valid form as confirmed by this user. None if someone else got there first.
+    `read` is what the AI had suggested, so the log shows what the person changed."""
     entry = form.save(commit=False)
     entry.organisation, entry.document, entry.confirmed_by = request.org, document, request.user
     try:
         with transaction.atomic():
             entry.save()
-            details = {"before": before} if before else {}
+            details = {k: v for k, v in (("before", before), ("read", read)) if v}
             audit.record(
                 request.org,
                 request.user,
@@ -59,8 +61,11 @@ def entry_from_document(request, doc_id):
         messages.error(request, "This file was replaced. Enter the number from this version.")
         return redirect("document", versions[0].id)
     form = EntryForm(request.POST, versions=versions)
-    if form.is_valid() and _save(request, form, doc):
-        return redirect("document", doc.id)
+    if form.is_valid():
+        item = form.cleaned_data["item"]
+        read = next((s.facts() for s in reading.found(doc) if s.item == item), None)
+        if _save(request, form, doc, read=read):
+            return redirect("document", doc.id)
     return render_document(request, doc, form)
 
 

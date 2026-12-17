@@ -1,15 +1,15 @@
 from django.contrib import messages
 from django.db.models import Count
-from django.http import FileResponse, Http404, HttpResponse
+from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.cache import cache_control
 from django.views.decorators.http import require_GET, require_POST
 
 from core.access import edit_required, org_required
 
-from . import documents, pdf
+from . import documents, pdf, reading
 from .forms import EntryForm
-from .models import ActivityRecord, Process, SourceDocument
+from .models import ActivityRecord, Process, Reading, SourceDocument
 
 DEFAULT_ITEM = {
     SourceDocument.Kind.ELECTRICITY_BILL: "electricity",
@@ -25,7 +25,7 @@ def document_list(request):
     current = (
         SourceDocument.objects.filter(replaced_by=None)
         .select_related("uploaded_by")
-        .annotate(entry_count=Count("entries"))
+        .annotate(entry_count=Count("entries"), reading=reading.latest_status())
     )
     return render(
         request,
@@ -70,14 +70,16 @@ def render_document(request, doc, form=None):
         "process", "document", "confirmed_by"
     )
     has_process = Process.objects.exists()
-    if form is None and request.can_edit and has_process and doc == latest:
-        # A log often holds several numbers for the same month and process.
-        last = entries.order_by("-confirmed_at").first()
-        if last:
-            initial = {"month": last.month, "process": last.process}
-        else:
-            initial = {"item": DEFAULT_ITEM.get(doc.kind)}
-        form = EntryForm(versions=versions, initial=initial)
+    attempt, to_check, current = None, [], None
+    if request.can_edit and has_process and doc == latest:
+        attempt = reading.latest(doc)
+        done = {e.item for e in entries}
+        to_check = [s for s in reading.found(doc) if s.item not in done]
+        item = form.data.get("item") if form else request.GET.get("item")
+        current = next((s for s in to_check if s.item == item), None)
+        if form is None:
+            current = current or next(iter(to_check), None)
+            form = _entry_form(doc, versions, entries, current)
     return render(
         request,
         "capture/document.html",
@@ -88,8 +90,48 @@ def render_document(request, doc, form=None):
             "entries": entries,
             "has_process": has_process,
             "form": form,
+            "attempt": attempt,
+            "can_read": reading.can_read(doc),
+            "to_check": to_check,
+            "current": current,
+            "pages_read": reading.MAX_PAGES,
         },
     )
+
+
+def _entry_form(doc, versions, entries, suggestion):
+    """An unsent form, filled in as far as the document or the last entry from it allows."""
+    initial = {}
+    # A log often holds several numbers for the same month and process.
+    last = entries.order_by("-confirmed_at").first()
+    if last:
+        initial = {"month": last.month, "process": last.process}
+    elif not suggestion:
+        initial = {"item": DEFAULT_ITEM.get(doc.kind)}
+    suggested = suggestion.initial() if suggestion else {}
+    form = EntryForm(versions=versions, initial=initial | suggested)
+    for name in suggested:
+        form.fields[name].widget.attrs["class"] = "chalk"
+    return form
+
+
+@edit_required
+@require_POST
+def document_read(request, doc_id):
+    doc = get_object_or_404(SourceDocument, pk=doc_id)
+    if reading.found(doc):
+        messages.error(request, "This document has already been read.")
+    else:
+        reading.start(request.org, request.user, doc)
+    return redirect("document", doc.id)
+
+
+@org_required
+@require_GET
+def document_reading(request, doc_id):
+    """Asked by the document page every few seconds while it waits for the reading."""
+    attempt = reading.latest(get_object_or_404(SourceDocument, pk=doc_id))
+    return JsonResponse({"waiting": bool(attempt and attempt.status == Reading.Status.WAITING)})
 
 
 @edit_required

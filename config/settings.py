@@ -130,6 +130,21 @@ STATIC_URL = "static/"
 MEDIA_ROOT = os.environ.get("MEDIA_ROOT", BASE_DIR / "media")
 
 
+# Background jobs (Celery). Nothing is stored in Redis but the ids of the job to do.
+
+CELERY_BROKER_URL = os.environ.get("REDIS_URL", "redis://localhost:6379/0")
+CELERY_BROKER_TRANSPORT_OPTIONS = {"socket_connect_timeout": 2}  # an upload never waits on Redis
+CELERY_TASK_IGNORE_RESULT = True
+CELERY_WORKER_CONCURRENCY = 2  # bill reading is mostly waiting; keeps within Gemini's rate limit
+CELERY_TIMEZONE = TIME_ZONE
+
+
+# Reading bills with Gemini (capture/gemini.py). With no key, people type the numbers in.
+
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")
+
+
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
