@@ -52,7 +52,8 @@ This should be a fuel invoice from India. Find each fuel and the quantity suppli
 This should be a raw material invoice from India, for a steel plant. Find each material and the
 net quantity supplied.
 - Scrap includes HMS, melting scrap, turnings, borings, shredded and bundles. DRI is sponge iron.
-  Ferro silicon, silico manganese and similar are ferro alloys.
+- Ferro manganese, ferro chrome and ferro nickel are ferro_alloys. Ferro silicon, silico manganese
+  and every other alloy are other_alloys.
 - Never give money, rates, taxes, gross or tare weights, or numbers of pieces or bags.
 - Give one entry for each printed line. Leave out total rows.""",
 }

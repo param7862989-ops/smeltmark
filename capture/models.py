@@ -7,6 +7,8 @@ from django.db import models
 
 from core.models import TenantModel
 
+from .countries import COUNTRIES
+
 
 class SourceDocument(TenantModel):
     """One uploaded file, exactly as received. Rows are never changed or deleted (a database
@@ -17,6 +19,7 @@ class SourceDocument(TenantModel):
         FUEL_INVOICE = "fuel_invoice", "Fuel invoice"
         MATERIAL_INVOICE = "material_invoice", "Raw material invoice"
         PRODUCTION_LOG = "production_log", "Production log"
+        VERIFICATION_REPORT = "verification_report", "Supplier's verification report"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     kind = models.CharField(max_length=20, choices=Kind.choices)
@@ -80,6 +83,11 @@ class Installation(TenantModel):
         return {"name": self.name, "address": self.address}
 
 
+def format_cn(code: str) -> str:
+    """72071114 -> 7207 11 14"""
+    return f"{code[:4]} {code[4:6]} {code[6:]}"
+
+
 class Process(TenantModel):
     """One production process and the goods it makes."""
 
@@ -110,13 +118,16 @@ class Process(TenantModel):
 
     @property
     def cn_codes_display(self) -> list[str]:
-        return [f"{c[:4]} {c[4:6]} {c[6:]}" for c in self.cn_codes]
+        return [format_cn(c) for c in self.cn_codes]
 
 
 class Item(NamedTuple):
     label: str
     kind: str  # the document kind it usually comes from; also its paint colour
     units: tuple[str, ...]
+    # CN codes (how they start) of a material that brings emissions of its own into the process,
+    # from Annex I of Regulation (EU) 2023/956. Scrap and other alloys aren't in it.
+    cn: tuple[str, ...] = ()
 
 
 # What a plant can record, in the units its bills use.
@@ -128,10 +139,18 @@ ITEMS = {
     "lpg": Item("LPG", "fuel_invoice", ("kg", "t")),
     "natural_gas": Item("Natural gas", "fuel_invoice", ("SCM", "MMBtu")),
     "scrap": Item("Steel scrap", "material_invoice", ("t", "kg")),
-    "sponge_iron": Item("Sponge iron", "material_invoice", ("t", "kg")),
-    "pig_iron": Item("Pig iron", "material_invoice", ("t", "kg")),
-    "ferro_alloys": Item("Ferro-alloys", "material_invoice", ("t", "kg")),
-    "billets": Item("Billets or ingots", "material_invoice", ("t", "kg")),
+    "sponge_iron": Item("Sponge iron", "material_invoice", ("t", "kg"), ("7203",)),
+    "pig_iron": Item("Pig iron", "material_invoice", ("t", "kg"), ("7201",)),
+    "ferro_alloys": Item(
+        "Ferro-manganese, chrome or nickel",
+        "material_invoice",
+        ("t", "kg"),
+        ("72021", "72024", "72026"),
+    ),
+    "other_alloys": Item("Other alloys, such as ferro-silicon", "material_invoice", ("t", "kg")),
+    "billets": Item(
+        "Billets or ingots", "material_invoice", ("t", "kg"), ("7206", "7207", "7218", "7224")
+    ),
     "output": Item("Steel made", "production_log", ("t", "kg")),
 }
 ITEM_GROUPS = {
@@ -154,6 +173,93 @@ UNIT_CHOICES = [
     ("SCM", "standard cubic metres (SCM)"),
     ("MMBtu", "MMBtu"),
 ]
+
+
+class SuppliedGood(TenantModel):
+    """A material the plant buys that brings emissions with it, and who made it. The fields are
+    what Implementing Regulation (EU) 2025/2547, Annex IV, points 22, 23 and 28 ask for."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    item = models.CharField(
+        "what you buy",
+        max_length=30,
+        choices=[(key, i.label) for key, i in ITEMS.items() if i.cn],
+    )
+    cn_code = models.CharField("CN code", max_length=8)
+    maker = models.CharField("who makes it", max_length=200)
+    plant = models.CharField("their plant (optional)", max_length=200, blank=True)
+    country = models.CharField("country it is made in", max_length=2, choices=COUNTRIES)
+
+    class Meta:
+        ordering = ["item", "maker", "plant"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["organisation", "cn_code", "maker", "plant"], name="one_row_per_good"
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.get_item_display()} from {self.made_by}"
+
+    @property
+    def made_by(self) -> str:
+        return f"{self.maker}, {self.plant}" if self.plant else self.maker
+
+    @property
+    def cn_code_display(self) -> str:
+        return format_cn(self.cn_code)
+
+    def facts(self) -> dict:
+        fields = ("item", "cn_code", "maker", "plant", "country")
+        return {name: getattr(self, name) for name in fields}
+
+
+class SupplierFigures(TenantModel):
+    """What a verification report says one supplied good emitted, per tonne, in one year.
+
+    Annex II, points 4 and 5 of (EU) 2025/2547: a supplier's own figures count only when they
+    come from a report by an accredited verifier that covers the period. Otherwise the EU default
+    value must be used, so a figure without a report has no place here."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    good = models.ForeignKey(SuppliedGood, on_delete=models.PROTECT, related_name="figures")
+    year = models.PositiveSmallIntegerField("year the report covers")
+    direct = models.DecimalField(max_digits=12, decimal_places=6)  # both in t CO2e per tonne
+    indirect = models.DecimalField(max_digits=12, decimal_places=6, null=True, blank=True)
+    verifier = models.CharField("verifier", max_length=200)
+    registry_id = models.CharField(
+        "CBAM Registry number of their plant", max_length=100, blank=True
+    )
+    document = models.ForeignKey(SourceDocument, on_delete=models.PROTECT, related_name="figures")
+    confirmed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    confirmed_at = models.DateTimeField(auto_now=True)  # saving is confirming
+
+    class Meta:
+        ordering = ["-year"]
+        constraints = [
+            models.UniqueConstraint(fields=["good", "year"], name="one_set_of_figures_per_year"),
+            models.CheckConstraint(
+                condition=models.Q(direct__gte=0)
+                & (models.Q(indirect__isnull=True) | models.Q(indirect__gte=0)),
+                name="figures_not_negative",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.good}, {self.year}"
+
+    def facts(self) -> dict:
+        return {
+            "good": str(self.good_id),
+            "year": self.year,
+            "direct": f"{self.direct.normalize():f}",
+            "indirect": None if self.indirect is None else f"{self.indirect.normalize():f}",
+            "verifier": self.verifier,
+            "registry_id": self.registry_id,
+            "document": str(self.document_id),
+        }
 
 
 class Reading(TenantModel):
@@ -202,6 +308,13 @@ class ActivityRecord(TenantModel):
     document = models.ForeignKey(
         SourceDocument, null=True, on_delete=models.PROTECT, related_name="entries"
     )
+    # Who made a material that brings emissions with it: a supplier, or another of our processes.
+    good = models.ForeignKey(
+        SuppliedGood, null=True, on_delete=models.PROTECT, related_name="entries"
+    )
+    made_in = models.ForeignKey(
+        Process, null=True, on_delete=models.PROTECT, related_name="passed_on"
+    )
     note = models.CharField(max_length=500, blank=True)
     confirmed_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
@@ -213,7 +326,7 @@ class ActivityRecord(TenantModel):
         constraints = [
             # A double click or a re-typed bill must not count twice.
             models.UniqueConstraint(
-                fields=["process", "month", "item", "document"],
+                fields=["process", "month", "item", "document", "good", "made_in"],
                 nulls_distinct=False,
                 name="one_entry_per_source",
             ),
@@ -223,6 +336,9 @@ class ActivityRecord(TenantModel):
             ),
             models.CheckConstraint(condition=models.Q(quantity__gte=0), name="entry_not_negative"),
             models.CheckConstraint(condition=models.Q(month__day=1), name="entry_month_is_1st"),
+            models.CheckConstraint(
+                condition=models.Q(good=None) | models.Q(made_in=None), name="entry_has_one_maker"
+            ),
         ]
 
     def __str__(self):
@@ -231,6 +347,11 @@ class ActivityRecord(TenantModel):
     @property
     def kind(self) -> str:
         return ITEMS[self.item].kind
+
+    @property
+    def needs_maker(self) -> bool:
+        """It brings emissions with it, and nobody has said whose."""
+        return bool(ITEMS[self.item].cn) and not (self.good_id or self.made_in_id)
 
     def facts(self) -> dict:
         """The values that matter, for the audit log."""
@@ -242,4 +363,6 @@ class ActivityRecord(TenantModel):
             "unit": self.unit,
             "note": self.note,
             "document": str(self.document_id) if self.document_id else None,
+            "good": str(self.good_id) if self.good_id else None,
+            "made_in": str(self.made_in_id) if self.made_in_id else None,
         }

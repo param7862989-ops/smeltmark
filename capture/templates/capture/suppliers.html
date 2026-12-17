@@ -1,0 +1,46 @@
+{% extends "core/base.html" %}
+{% load capture_tags %}
+{% block title %}Suppliers{% endblock %}
+{% block nav_suppliers %}aria-current="page"{% endblock %}
+{% block content %}
+<h1>Suppliers</h1>
+<p>Sponge iron, pig iron, billets and some alloys bring their makers' emissions into your steel. A maker's own figures count only if a verifier accredited for CBAM has checked them. Otherwise the EU's default value is used.</p>
+<div class="desk">
+  <section class="stacked">
+    <h2>What you buy</h2>
+    {% if goods %}
+    <ul class="entries wide">
+      {% for g in goods %}
+      <li class="material_invoice">
+        <span class="paint"></span>
+        <div>
+          <strong>{{ g.get_item_display }}</strong>
+          <p>{{ g.made_by }}, {{ g.get_country_display }}</p>
+          <small>CN code {{ g.cn_code_display }}</small>
+        </div>
+        <div>
+          {% for f in g.figures.all %}
+          <p><a href="{% url 'document' f.document_id %}">{{ f.year }} report</a>: {{ f.direct|amount }} direct{% if f.indirect is not None %}, {{ f.indirect|amount }} indirect{% endif %}</p>
+          {% empty %}
+          <p>No verification report yet</p>
+          {% endfor %}
+        </div>
+        {% if request.can_edit %}<a href="{% url 'good' g.id %}" aria-label="Edit {{ g }}">Edit</a>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    <p class="hint">Figures are in tonnes of CO2e per tonne.</p>
+    {% if request.can_edit %}<div><a class="button quiet" href="{% url 'documents' %}?kind={{ report }}">Add a verification report</a></div>{% endif %}
+    {% else %}
+    <div class="empty"><p>Nothing here yet.{% if request.can_edit %} Add each material you buy from each maker.{% endif %} Scrap doesn't count, because it brings no emissions with it.</p></div>
+    {% endif %}
+  </section>
+  {% if request.can_edit %}
+  <form method="post" action="{% url 'good_add' %}" class="stacked">{% csrf_token %}
+    <h2>Add something you buy</h2>
+    {% include "core/fields.html" %}
+    <div><button>Add to the list</button></div>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

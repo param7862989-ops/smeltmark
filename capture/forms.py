@@ -2,9 +2,22 @@ import re
 from datetime import date
 
 from django import forms
+from django.db.models import Q
+from django.urls import reverse
+from django.utils.html import format_html
 from django.utils.timezone import localdate
 
-from .models import ITEM_CHOICES, ITEMS, UNIT_CHOICES, ActivityRecord, Installation, Process
+from .countries import COUNTRIES
+from .models import (
+    ITEM_CHOICES,
+    ITEMS,
+    UNIT_CHOICES,
+    ActivityRecord,
+    Installation,
+    Process,
+    SuppliedGood,
+    SupplierFigures,
+)
 
 FIRST_MONTH = date(2026, 1, 1)  # CBAM's definitive phase starts here
 
@@ -46,6 +59,8 @@ class EntryForm(forms.ModelForm):
         coerce=date.fromisoformat, help_text="When it was used or made, not when it was billed."
     )
     quantity = QuantityField(max_digits=18, decimal_places=6, min_value=0)
+    # A supplied good or one of our own processes; only asked for what brings emissions with it.
+    maker = forms.ChoiceField(label="Who made it?", required=False)
     signed = forms.BooleanField(
         label="I confirm this number is right and can show where it came from."
     )
@@ -69,6 +84,7 @@ class EntryForm(forms.ModelForm):
         processes = self.fields["process"].queryset = Process.objects.all()  # limited by RLS
         if len(processes) == 1:
             self.fields["process"].initial = processes[0]
+        self._add_makers(processes)
         note = self.fields["note"]
         if self.versions:
             del self.fields["signed"]
@@ -81,17 +97,54 @@ class EntryForm(forms.ModelForm):
             note.help_text = "For example: main meter reading on 31 October, kept in the log book."
             note.required = True
 
+    def _add_makers(self, processes):
+        self.goods = {f"good:{g.pk}": g for g in SuppliedGood.objects.all()}
+        self.own = {f"process:{p.pk}": p for p in processes}
+        bought = [(k, f"{g.made_by} ({g.cn_code_display})") for k, g in self.goods.items()]
+        own = [(k, str(p)) for k, p in self.own.items()]
+        self.fields["maker"].choices = [
+            ("", "Choose who made it"),
+            *([("Bought from", bought)] if bought else []),
+            *([("Made in this plant", own)] if own else []),
+        ]
+        self.fields["maker"].help_text = format_html(
+            'Not in the list? <a href="{}">Add it under Suppliers</a>', reverse("suppliers")
+        )
+        # For the page's script: which items ask for a maker, and which maker makes what.
+        self.makers = {
+            "items": [key for key, i in ITEMS.items() if i.cn],
+            "goods": {key: g.item for key, g in self.goods.items()},
+        }
+        if self.instance.good_id:
+            self.initial["maker"] = f"good:{self.instance.good_id}"
+        elif self.instance.made_in_id:
+            self.initial["maker"] = f"process:{self.instance.made_in_id}"
+
+    def _clean_maker(self, data, item):
+        """Set the maker on the entry, or None if this item doesn't have one."""
+        maker = data.get("maker") if item and ITEMS[item].cn else None
+        good, made_in = self.goods.get(maker), self.own.get(maker)
+        if good and good.item != item:
+            self.add_error("maker", f"{good.made_by} is listed under {good.get_item_display()}.")
+        if made_in and made_in == data.get("process"):
+            self.add_error("maker", "This process used it. Choose the one that made it.")
+        self.instance.good, self.instance.made_in = good, made_in
+
     def clean(self):
         data = super().clean()
         item, unit = data.get("item"), data.get("unit")
+        self._clean_maker(data, item)
         if item and unit and unit not in ITEMS[item].units:
             self.add_error(
                 "unit", f"{ITEMS[item].label} is measured in {' or '.join(ITEMS[item].units)}."
             )
         if item and data.get("process") and data.get("month"):
+            good, made_in = self.instance.good, self.instance.made_in
             same = ActivityRecord.objects.filter(
                 process=data["process"], month=data["month"], item=item
             ).exclude(pk=self.instance.pk)
+            if good or made_in:  # another maker's is a different number; one with no maker isn't
+                same = same.filter(Q(good=good, made_in=made_in) | Q(good=None, made_in=None))
             if self.versions:
                 same = same.filter(document__in=self.versions)
             else:
@@ -102,6 +155,8 @@ class EntryForm(forms.ModelForm):
 
     def duplicate_message(self, data) -> str:
         what = f"{ITEMS[data['item']].label.lower()} for {data['process']} in {data['month']:%B %Y}"
+        if self.instance.good:
+            what += f" from {self.instance.good.made_by}"
         if self.versions:
             return f"This document already has {what}. Edit that entry instead."
         return f"There is already a manual entry of {what}. Edit that entry instead."
@@ -114,15 +169,22 @@ class InstallationForm(forms.ModelForm):
         widgets = {"address": forms.Textarea(attrs={"rows": 3})}
 
 
+def read_cn(text: str) -> str:
+    code = re.sub(r"\s", "", text)
+    if not re.fullmatch(r"[0-9]{8}", code):
+        raise forms.ValidationError(
+            f"{text.strip()} isn't a CN code. Use all 8 digits: 7207 11 14."
+        )
+    return code
+
+
 class CnCodesField(forms.CharField):
     widget = forms.Textarea(attrs={"rows": 3})
 
     def to_python(self, value):
-        codes = [re.sub(r"\s", "", c) for c in re.split(r"[,;\n]", super().to_python(value))]
-        codes = list(dict.fromkeys(c for c in codes if c))
+        parts = [c for c in re.split(r"[,;\n]", super().to_python(value)) if c.strip()]
+        codes = list(dict.fromkeys(read_cn(c) for c in parts))
         for c in codes:
-            if not re.fullmatch(r"[0-9]{8}", c):
-                raise forms.ValidationError(f"{c} isn't a CN code. Use all 8 digits: 7207 11 14.")
             if not c.startswith(("72", "73", "2601")):
                 raise forms.ValidationError(
                     f"{c} isn't iron or steel. Smeltmark covers codes that start with 72, 73 or "
@@ -151,3 +213,124 @@ class ProcessForm(forms.ModelForm):
         if same:
             raise forms.ValidationError(f"There is already a process called {same}.")
         return name
+
+
+class SuppliedGoodForm(forms.ModelForm):
+    cn_code = forms.CharField(
+        label="CN code",
+        help_text="8 digits. The first 6 are the same as the HSN code on the invoice. "
+        "The maker or your customs agent can give you all 8.",
+    )
+
+    class Meta:
+        model = SuppliedGood
+        fields = ["item", "cn_code", "maker", "plant", "country"]
+        help_texts = {
+            "maker": "The company that makes it, not the trader who sells it.",
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        items = self.fields["item"].choices
+        self.fields["item"].choices = [("", "Choose an item"), *(c for c in items if c[0])]
+        self.fields["country"].choices = [("", "Choose a country"), ("IN", "India"), *COUNTRIES]
+
+    def clean_cn_code(self):
+        return read_cn(self.cleaned_data["cn_code"])
+
+    def clean_item(self):
+        item = self.cleaned_data["item"]
+        used = self.instance.entries.exists() or self.instance.figures.exists()
+        if used and item != self.instance.item:
+            raise forms.ValidationError(
+                "Numbers are recorded against this, so it can't become something else. "
+                "Add a new one instead."
+            )
+        return item
+
+    def clean(self):
+        data = super().clean()
+        item, code = data.get("item"), data.get("cn_code")
+        if item and code and not code.startswith(ITEMS[item].cn):
+            starts = " or ".join(ITEMS[item].cn)
+            message = f"CN codes for {ITEMS[item].label.lower()} start with {starts}."
+            if item == "ferro_alloys":
+                message += " Other alloys carry no CBAM emissions, so they don't belong here."
+            self.add_error("cn_code", message)
+        same = SuppliedGood.objects.filter(
+            cn_code=code,
+            maker__iexact=data.get("maker", ""),
+            plant__iexact=data.get("plant", ""),
+        ).exclude(pk=self.instance.pk)
+        if same.exists():
+            self.add_error(None, f"{same[0]} is already in the list.")
+        return data
+
+
+class FiguresForm(forms.ModelForm):
+    """One supplier's emissions for one year, as its verification report states them."""
+
+    year = forms.TypedChoiceField(label="Year the report covers", coerce=int)
+    direct = QuantityField(
+        label="Direct emissions, in tonnes of CO2e per tonne",
+        max_digits=12,
+        decimal_places=6,
+        min_value=0,
+    )
+    indirect = QuantityField(
+        label="Indirect emissions, in tonnes of CO2e per tonne (optional)",
+        max_digits=12,
+        decimal_places=6,
+        min_value=0,
+        required=False,
+        help_text="From the electricity they used. Leave it empty if the report doesn't give it.",
+    )
+    accredited = forms.BooleanField(
+        label="This report is from a verifier accredited for CBAM, and it covers this good for "
+        "the whole year.",
+    )
+
+    class Meta:
+        model = SupplierFigures
+        fields = ["good", "year", "direct", "indirect", "verifier", "registry_id"]
+        labels = {
+            "good": "Which good is it for?",
+            "verifier": "Who verified it?",
+            "registry_id": "Their plant's number in the CBAM Registry (optional)",
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        good = self.fields["good"]
+        good.queryset = SuppliedGood.objects.all()  # limited by RLS
+        good.empty_label = "Choose a good"
+        good.label_from_instance = lambda g: f"{g} ({g.cn_code_display})"
+        years = range(localdate().year, FIRST_MONTH.year - 1, -1)
+        self.fields["year"].choices = [("", "Choose a year"), *((y, y) for y in years)]
+
+    def _tonnes(self, name):
+        value = self.cleaned_data[name]
+        if value is not None and value > 100:
+            raise forms.ValidationError(
+                "That is too high for tonnes of CO2e per tonne. Check whether the report uses kg."
+            )
+        return value
+
+    def clean_direct(self):
+        return self._tonnes("direct")
+
+    def clean_indirect(self):
+        return self._tonnes("indirect")
+
+    def clean(self):
+        data = super().clean()
+        if data.get("good") and data.get("year"):
+            same = SupplierFigures.objects.filter(good=data["good"], year=data["year"])
+            if same.exclude(pk=self.instance.pk).exists():
+                self.add_error(None, self.duplicate_message(data))
+        return data
+
+    def duplicate_message(self, data) -> str:
+        return (
+            f"There are already figures for {data['good']} in {data['year']}. Edit those instead."
+        )

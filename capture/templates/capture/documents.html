@@ -10,7 +10,7 @@
       <legend>What are you adding?</legend>
       <div class="kinds">
         {% for value, label in kinds %}
-          <label class="{{ value }}"><span class="paint"></span><input type="radio" name="kind" value="{{ value }}" required>{{ label }}</label>
+          <label class="{{ value }}"><span class="paint"></span><input type="radio" name="kind" value="{{ value }}" required{% if value == chosen %} checked{% endif %}>{{ label }}</label>
         {% endfor %}
       </div>
     </fieldset>

@@ -1,0 +1,2 @@
+{# Who made a material that brings emissions with it. Needs the entry `e`. #}
+{% if e.good %}<p>Made by {{ e.good.made_by }}</p>{% elif e.made_in %}<p>Made in {{ e.made_in }}</p>{% elif e.needs_maker %}<p class="problem">No maker given yet</p>{% endif %}

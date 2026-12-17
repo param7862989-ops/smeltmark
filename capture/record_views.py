@@ -16,6 +16,7 @@ from core.access import edit_required, org_required
 from . import reading
 from .forms import FIRST_MONTH, EntryForm, months
 from .models import ITEMS, ActivityRecord, Process, SourceDocument
+from .supplier_views import REPORT
 from .templatetags.capture_tags import amount
 from .views import render_document
 
@@ -55,7 +56,7 @@ def _home_of(entry):
 @edit_required
 @require_POST
 def entry_from_document(request, doc_id):
-    doc = get_object_or_404(SourceDocument, pk=doc_id)
+    doc = get_object_or_404(SourceDocument.objects.exclude(kind=REPORT), pk=doc_id)
     versions = doc.versions()
     if doc != versions[0]:
         messages.error(request, "This file was replaced. Enter the number from this version.")
@@ -175,7 +176,7 @@ def month(request, year, month):
     order = list(ITEMS)
     entries = sorted(
         ActivityRecord.objects.filter(month=shown).select_related(
-            "process", "document", "confirmed_by"
+            "process", "document", "confirmed_by", "good", "made_in"
         ),
         key=lambda e: (e.process.name, order.index(e.item)),
     )

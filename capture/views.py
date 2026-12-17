@@ -10,6 +10,7 @@ from core.access import edit_required, org_required
 from . import documents, pdf, reading
 from .forms import EntryForm
 from .models import ActivityRecord, Process, Reading, SourceDocument
+from .supplier_views import REPORT, render_report
 
 DEFAULT_ITEM = {
     SourceDocument.Kind.ELECTRICITY_BILL: "electricity",
@@ -25,12 +26,19 @@ def document_list(request):
     current = (
         SourceDocument.objects.filter(replaced_by=None)
         .select_related("uploaded_by")
-        .annotate(entry_count=Count("entries"), reading=reading.latest_status())
+        .annotate(
+            entry_count=Count("entries", distinct=True) + Count("figures", distinct=True),
+            reading=reading.latest_status(),
+        )
     )
     return render(
         request,
         "capture/documents.html",
-        {"documents": current, "kinds": SourceDocument.Kind.choices},
+        {
+            "documents": current,
+            "kinds": SourceDocument.Kind.choices,
+            "chosen": request.GET.get("kind"),
+        },
     )
 
 
@@ -59,7 +67,7 @@ def document_add(request):
 @require_GET
 def document_detail(request, doc_id):
     doc = get_object_or_404(SourceDocument.objects.select_related("uploaded_by"), pk=doc_id)
-    return render_document(request, doc)
+    return render_report(request, doc) if doc.kind == REPORT else render_document(request, doc)
 
 
 def render_document(request, doc, form=None):
@@ -67,7 +75,7 @@ def render_document(request, doc, form=None):
     versions = doc.versions()
     latest = versions[0]
     entries = ActivityRecord.objects.filter(document__in=versions).select_related(
-        "process", "document", "confirmed_by"
+        "process", "document", "confirmed_by", "good", "made_in"
     )
     has_process = Process.objects.exists()
     attempt, to_check, current = None, [], None

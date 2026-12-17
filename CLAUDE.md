@@ -10,7 +10,7 @@ CBAM emissions pack. Full plan: `PLAN.md`.
 - `core/access.py` — `org_required` / `edit_required` view decorators (owner, editor and consultant may edit; viewer and verifier are read-only).
 - `capture/` — `models.py` (documents, plant, processes, `ActivityRecord` entries, and `ITEMS`: what can be recorded and in
   which units), `documents.py` (taking in uploads), `pdf.py` (page images), `forms.py`, and views for documents (`views.py`),
-  entries (`record_views.py`) and the plant (`plant_views.py`).
+  entries (`record_views.py`), the plant (`plant_views.py`) and suppliers (`supplier_views.py`).
 - `capture/reading.py` — AI bill reading: the questions, and the rules that turn an answer into a suggestion. `gemini.py` is the only
   file that knows the AI provider; `tasks.py` is the Celery job (`config/celery.py` is the worker app).
 - `core/static/core/app.css` — the one stylesheet. Paint colours mark document kinds, always with a text label.
@@ -61,11 +61,15 @@ CBAM emissions pack. Full plan: `PLAN.md`.
   reason. kVAh is never taken as kWh. A `Reading` is shown only to people who can confirm it, never to viewers or verifiers.
 - Gemini requests set `"store": false`; without it Google keeps each bill for up to 55 days. Jobs carry ids, never bill contents.
   Photos are re-encoded first, which drops their GPS position. Tests never call Gemini.
+- A supplier's own emission figures (`SupplierFigures`) come only from a report by an accredited verifier that covers the
+  year: (EU) 2025/2547, Annex II, points 4 and 5. Anything else means the EU default value, so never add a field for an
+  unverified figure. `Item.cn` marks the materials that carry emissions, from Annex I of (EU) 2023/956.
 - PDFium is not thread-safe: only call it through `capture/pdf.py`, which holds a lock.
 
 ## Known gaps
 - Login is email OTP only; phone/SMS OTP needs a provider. Email prints to the console until SMTP/SES is set.
-- Phase 3 steps: 3a documents (done), 3b plant, entries and the confirm screen (done), 3c worker and AI bill reading (done), 3d supplier (precursor) data.
+- Phase 3 steps: 3a documents (done), 3b plant, entries and the confirm screen (done), 3c worker and AI bill reading (done), 3d supplier (precursor) data
+  (done). Phase 3 is complete; the next step in `PLAN.md` is checks and calculation.
 - Bill reading was tried on made-up bills only. Try it on real ones from each state before relying on it.
 - Production logs are typed in, not read. Only the first 10 pages of a PDF are read.
 - The Gemini key is on the free tier for now; the user is moving it to a paid one.
@@ -82,6 +86,16 @@ CBAM emissions pack. Full plan: `PLAN.md`.
 - The interface is English only; Hindi is in the MVP scope.
 - Deleting a user with audit events is blocked (PROTECT); DPDP deletion will need anonymising.
 - No process emissions (carbonates, electrodes, mass balance) yet.
-- No EU default values table; precursor SEE is supplied by the caller.
-- The CN list for "indirect emissions count" in `rulesets.py` needs checking against the regulation.
+- No EU default values table; precursor SEE is supplied by the caller. Until there is one, a supplied good without
+  verified figures can't be calculated.
+- The CN list for "indirect emissions count" in `rulesets.py` was checked against Annexes I and II of (EU) 2023/956
+  (consolidated 2025-10-20) on 2026-12-17. One code is missing: 2601 12 00, iron ore pellets and sinter. Add it in a new
+  rule set, test-first.
+- The calculation step must also: count goods made in the EU, Iceland, Liechtenstein, Norway or Switzerland as zero (Annex
+  III of (EU) 2025/2547), average several makers of one CN code by weight (Article 14), and follow `made_in` from one of our
+  processes to the next.
+- An entry may lack its maker; the page flags it. The checks step must refuse to calculate until it is given.
+- Supplier figures are per calendar year. A report for another period (Article 13) has no place yet. Verification reports are
+  typed in, not read by AI.
+- Bought-in flat products (CN 7208 to 7212), which tube makers use, can't be recorded as a material yet.
 - No golden tests from the Commission's worked examples yet.

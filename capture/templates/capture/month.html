@@ -23,6 +23,7 @@
       <div>
         <strong>{{ e.quantity|amount }} {{ e.unit }}</strong>
         <p>{{ e.get_item_display }}</p>
+        {% include "capture/_maker.html" %}
       </div>
       <div>
         {% if e.document %}<a href="{% url 'document' e.document_id %}">{{ e.document }}</a>{% else %}<p>Entered by hand</p>{% endif %}

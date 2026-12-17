@@ -23,6 +23,7 @@
   --paint-fuel_invoice: #b5402a;
   --paint-material_invoice: #2b6cb0;
   --paint-production_log: #2f7d4f;
+  --paint-verification_report: #7a4a9c;
 }
 
 * { box-sizing: border-box; }
@@ -52,7 +53,7 @@ a { color: var(--enamel); text-underline-offset: .15em; }
 .top a:hover { border-color: #8fa0ae; }
 .top a[aria-current] { border-color: #fff; }
 .top .brand { font-size: 1.25rem; font-weight: 700; }
-.top nav { display: flex; gap: 1.25rem; }
+.top nav { display: flex; flex-wrap: wrap; gap: 0 1.25rem; white-space: nowrap; }
 .top .who { margin-left: auto; color: #cfd8df; }
 .top :focus-visible { outline-color: #fff; }
 .top button { background: none; border: 1px solid #8fa0ae; color: #fff; padding: .3rem .75rem; }
@@ -116,6 +117,7 @@ input[type=file]::file-selector-button {
 .fuel_invoice { --paint: var(--paint-fuel_invoice); }
 .material_invoice { --paint: var(--paint-material_invoice); }
 .production_log { --paint: var(--paint-production_log); }
+.verification_report { --paint: var(--paint-verification_report); }
 
 .kinds { display: grid; gap: 2px; margin-top: .35rem; }
 .kinds label {

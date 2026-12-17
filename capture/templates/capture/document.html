@@ -16,6 +16,7 @@
 <div class="desk">
   {% include "capture/_sheet.html" %}
   <div class="side">
+    {% block numbers %}
     <section class="stacked">
       <h2>Numbers from this document</h2>
       {% if entries %}
@@ -26,6 +27,7 @@
           <div>
             <strong>{{ e.quantity|amount }} {{ e.unit }}</strong>
             <p>{{ e.get_item_display }}, {{ e.process }}, {{ e.month|date:"F Y" }}</p>
+            {% include "capture/_maker.html" %}
             {% if e.note %}<p>{{ e.note }}</p>{% endif %}
             <small>Confirmed by {{ e.confirmed_by.email }}, {{ e.confirmed_at|date:"j M Y" }}</small>
             {% if e.document_id != doc.id %}<p class="problem">Taken from version {{ e.document.version }}.{% if doc == latest %} Check it against this one.{% endif %}</p>{% endif %}
@@ -60,6 +62,7 @@
     {% elif request.can_edit and not has_process %}
     <p class="note plain">Numbers belong to a process, such as melting or rolling. <a href="{% url 'plant' %}">Set up your plant</a></p>
     {% endif %}
+    {% endblock %}
     <section class="stacked">
       <h2>About this file</h2>
       <dl>
