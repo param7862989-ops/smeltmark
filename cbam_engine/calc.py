@@ -1,0 +1,166 @@
+"""Specific embedded emissions (SEE) of a good, following Implementing Regulation (EU) 2025/2547:
+
+    Em_fuel = AD x NCV x EF x OF
+    SEE_g   = (AttrEm_g + sum_i M_i x SEE_i) / AL_g
+
+Direct and indirect are computed separately; the rule set decides whether indirect counts
+towards the total for the good's CN code. No rounding here: presentation rounds.
+"""
+
+import hashlib
+import json
+from dataclasses import asdict, dataclass, field
+from decimal import Decimal
+
+from .rulesets import RuleSet
+from .units import Quantity, UnitError
+
+T, TCO2, TCO2_PER_T = "t", "tCO2", "tCO2/t"
+
+
+@dataclass(frozen=True)
+class Fuel:
+    id: str
+    amount: Quantity  # activity data, in t or kg
+    ncv: Quantity  # net calorific value, TJ/t or GJ/t
+    emission_factor: Quantity  # tCO2/TJ or tCO2/GJ
+    oxidation_factor: Decimal = Decimal(1)
+
+
+@dataclass(frozen=True)
+class Electricity:
+    id: str
+    consumed: Quantity  # MWh or kWh
+    emission_factor: Quantity  # tCO2/MWh
+
+
+@dataclass(frozen=True)
+class Precursor:
+    id: str
+    mass: Quantity  # t or kg consumed in the process
+    see_direct: Quantity  # tCO2/t
+    see_indirect: Quantity  # tCO2/t
+    is_actual: bool  # False = EU default value used
+
+
+@dataclass(frozen=True)
+class Production:
+    """One production process making one good in one reporting period."""
+
+    id: str
+    cn_code: str
+    output: Quantity  # activity level AL, t or kg
+    fuels: tuple[Fuel, ...] = ()
+    electricity: tuple[Electricity, ...] = ()
+    precursors: tuple[Precursor, ...] = ()
+
+
+@dataclass(frozen=True)
+class Line:
+    """A computed value and the ids of every input it came from."""
+
+    quantity: Quantity
+    sources: frozenset[str] = field(default_factory=frozenset)
+
+
+@dataclass(frozen=True)
+class Result:
+    ruleset_version: str
+    input_hash: str
+    direct: Line  # tCO2 from the process's own fuels
+    indirect: Line  # tCO2 from electricity
+    precursor_direct: Line  # tCO2 carried in by precursors
+    precursor_indirect: Line
+    see_direct: Line  # tCO2/t
+    see_indirect: Line  # tCO2/t
+    see_total: Line  # tCO2/t, what the declaration uses
+    indirect_counted: bool
+
+
+def fuel_emissions(f: Fuel) -> Decimal:
+    ad = f.amount.to(T).value
+    ncv = f.ncv.to("TJ/t").value
+    ef = f.emission_factor.to("tCO2/TJ").value
+    if not (0 <= f.oxidation_factor <= 1):
+        raise ValueError(f"{f.id}: oxidation factor must be between 0 and 1")
+    return ad * ncv * ef * f.oxidation_factor
+
+
+def electricity_emissions(e: Electricity) -> Decimal:
+    return e.consumed.to("MWh").value * e.emission_factor.to("tCO2/MWh").value
+
+
+def _sum(items, fn) -> Line:
+    items = tuple(items)
+    return Line(
+        Quantity(sum((fn(i) for i in items), Decimal(0)), TCO2), frozenset(i.id for i in items)
+    )
+
+
+def _per_tonne(total: Line, output: Quantity, output_id: str) -> Line:
+    return Line(
+        Quantity(total.quantity.value / output.value, TCO2_PER_T), total.sources | {output_id}
+    )
+
+
+def input_hash(p: Production, ruleset: RuleSet) -> str:
+    payload = {"ruleset": ruleset.version, "production": asdict(p)}
+    canonical = json.dumps(payload, sort_keys=True, default=str, separators=(",", ":"))
+    return hashlib.sha256(canonical.encode()).hexdigest()
+
+
+def calculate(p: Production, ruleset: RuleSet) -> Result:
+    output = p.output.to(T)
+    if output.value <= 0:
+        raise ValueError(f"{p.id}: output must be positive")
+    for item in (*p.fuels, *p.electricity, *p.precursors):
+        for v in asdict(item).values():
+            if isinstance(v, dict) and Decimal(v["value"]) < 0:
+                raise ValueError(f"{item.id}: negative value")
+    for pr in p.precursors:
+        for see in (pr.see_direct, pr.see_indirect):
+            if see.unit != TCO2_PER_T:
+                raise UnitError(f"{pr.id}: precursor SEE must be in {TCO2_PER_T}, got {see.unit}")
+
+    direct = _sum(p.fuels, fuel_emissions)
+    indirect = _sum(p.electricity, electricity_emissions)
+    pre_d = _sum(p.precursors, lambda pr: pr.mass.to(T).value * pr.see_direct.value)
+    pre_i = _sum(p.precursors, lambda pr: pr.mass.to(T).value * pr.see_indirect.value)
+
+    see_d = _per_tonne(
+        Line(
+            Quantity(direct.quantity.value + pre_d.quantity.value, TCO2),
+            direct.sources | pre_d.sources,
+        ),
+        output,
+        p.id,
+    )
+    see_i = _per_tonne(
+        Line(
+            Quantity(indirect.quantity.value + pre_i.quantity.value, TCO2),
+            indirect.sources | pre_i.sources,
+        ),
+        output,
+        p.id,
+    )
+    counted = ruleset.counts_indirect(p.cn_code)
+    see_total = (
+        Line(
+            Quantity(see_d.quantity.value + see_i.quantity.value, TCO2_PER_T),
+            see_d.sources | see_i.sources,
+        )
+        if counted
+        else see_d
+    )
+    return Result(
+        ruleset_version=ruleset.version,
+        input_hash=input_hash(p, ruleset),
+        direct=direct,
+        indirect=indirect,
+        precursor_direct=pre_d,
+        precursor_indirect=pre_i,
+        see_direct=see_d,
+        see_indirect=see_i,
+        see_total=see_total,
+        indirect_counted=counted,
+    )

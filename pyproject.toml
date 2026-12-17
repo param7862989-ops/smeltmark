@@ -1,0 +1,22 @@
+[project]
+name = "cbam-platform"
+version = "0.1.0"
+description = "CBAM emissions-data platform for small Indian steel and aluminium exporters"
+requires-python = ">=3.12"
+dependencies = [
+    "django>=5.2",
+    "psycopg[binary]>=3.2",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.7",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 100
