@@ -11,6 +11,7 @@ class UnitError(ValueError):
 # (from_unit, to_unit) -> multiply by this factor
 _FACTORS = {
     ("kg", "t"): Decimal("0.001"),
+    ("L", "kL"): Decimal("0.001"),
     ("kWh", "MWh"): Decimal("0.001"),
     ("GJ", "TJ"): Decimal("0.001"),
     ("MJ", "TJ"): Decimal("0.000001"),

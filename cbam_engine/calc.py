@@ -21,8 +21,8 @@ T, TCO2, TCO2_PER_T = "t", "tCO2", "tCO2/t"
 @dataclass(frozen=True)
 class Fuel:
     id: str
-    amount: Quantity  # activity data, in t or kg
-    ncv: Quantity  # net calorific value, TJ/t or GJ/t
+    amount: Quantity  # activity data: t or kg, or SCM or MMBtu for gas
+    ncv: Quantity  # net calorific value: TJ/t or GJ/t, or TJ/SCM or TJ/MMBtu for gas
     emission_factor: Quantity  # tCO2/TJ or tCO2/GJ
     oxidation_factor: Decimal = Decimal(1)
 
@@ -78,8 +78,9 @@ class Result:
 
 
 def fuel_emissions(f: Fuel) -> Decimal:
-    ad = f.amount.to(T).value
-    ncv = f.ncv.to("TJ/t").value
+    per = f.amount.unit if f.amount.unit in ("SCM", "MMBtu") else T
+    ad = f.amount.to(per).value
+    ncv = f.ncv.to(f"TJ/{per}").value
     ef = f.emission_factor.to("tCO2/TJ").value
     if not (0 <= f.oxidation_factor <= 1):
         raise ValueError(f"{f.id}: oxidation factor must be between 0 and 1")

@@ -3,12 +3,15 @@
 from django.contrib import messages
 from django.db import IntegrityError, transaction
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.timezone import localdate
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
+from cbam_engine import EU_2025_2547_V2, default_value
+from cbam_engine.defaults import EXEMPT
 from core import audit
 from core.access import edit_required, org_required
 
-from .forms import FiguresForm, SuppliedGoodForm
+from .forms import FIRST_MONTH, FiguresForm, SuppliedGoodForm
 from .models import SourceDocument, SuppliedGood, SupplierFigures
 
 REPORT = SourceDocument.Kind.VERIFICATION_REPORT
@@ -53,8 +56,25 @@ def _remove(request, row, what):
 # --- what the plant buys ----------------------------------------------------
 
 
+def _years(good) -> list[dict]:
+    """For each year so far, newest first: the maker's verified figures, or the EU default value
+    that applies without them."""
+    reported = {f.year: f for f in good.figures.all()}
+    years = []
+    for year in range(localdate().year, FIRST_MONTH.year - 1, -1):
+        try:
+            default = default_value(good.cn_code, good.country, year, EU_2025_2547_V2).value.value
+        except ValueError:
+            default = None  # not a code the EU lists; the page says so
+        years.append({"year": year, "figures": reported.get(year), "default": default})
+    return years
+
+
 def _render_suppliers(request, form=None):
-    goods = SuppliedGood.objects.prefetch_related("figures__document")
+    goods = list(SuppliedGood.objects.prefetch_related("figures__document"))
+    for good in goods:
+        good.exempt = good.country in EXEMPT
+        good.years = _years(good)
     return render(
         request,
         "capture/suppliers.html",

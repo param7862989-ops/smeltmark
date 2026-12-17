@@ -4,7 +4,8 @@ Turns a small Indian steel plant's bills, logs and supplier invoices into a veri
 CBAM emissions pack. Full plan: `PLAN.md`.
 
 ## Layout
-- `cbam_engine/` — pure-Python emissions engine (`calc.py`, `units.py`, `rulesets.py`).
+- `cbam_engine/` — pure-Python emissions engine: `calc.py`, `units.py`, `rulesets.py`, `factors.py` (standard fuel factors),
+  `defaults.py` (EU default values for bought-in steel materials, read from `data/`).
 - `config/` — Django 6 project (settings read env vars; see `.env.example`).
 - `core/` — users (email OTP login), organisations, roles, tenancy (`tenancy.py`), audit log (`audit.py`).
 - `core/access.py` — `org_required` / `edit_required` view decorators (owner, editor and consultant may edit; viewer and verifier are read-only).
@@ -37,7 +38,12 @@ CBAM emissions pack. Full plan: `PLAN.md`.
 - Money and emissions use `Decimal`, never float. Every value carries a unit;
   an unknown conversion raises `UnitError` and stops the run.
 - Every output line keeps the ids of the inputs it came from (`Line.sources`).
-- Rule sets are versioned (`eu-2025-2547-v1`). Never edit a published rule set; add a new version.
+- Rule sets are versioned (`eu-2025-2547-v2` is the current one). Never edit a published rule set; add a new version. The same
+  goes for factor sets (`in-2026-v1`) and the default-value files in `cbam_engine/data/`.
+- Every standard factor names its official source. For fuels, India's latest national inventory comes before the regulation's own
+  table: (EU) 2025/2547, Annex II, point B.5.2. Never take a factor from a search result or a blog; open the document.
+- The default-value files are extracted from the Official Journal text, never typed. A test checks that the "origin unknown"
+  values (Annex IV) equal the highest value of any country (Annex I) for every code.
 - No change without tests. Engine changes are test-first, with hand-worked or official
   worked examples as golden cases.
 - Check method changes against the Official Journal text of Implementing Regulation
@@ -69,15 +75,20 @@ CBAM emissions pack. Full plan: `PLAN.md`.
 ## Known gaps
 - Login is email OTP only; phone/SMS OTP needs a provider. Email prints to the console until SMTP/SES is set.
 - Phase 3 steps: 3a documents (done), 3b plant, entries and the confirm screen (done), 3c worker and AI bill reading (done), 3d supplier (precursor) data
-  (done). Phase 3 is complete; the next step in `PLAN.md` is checks and calculation.
+  (done).
+- Phase 4, checks and calculation: 4a official factors and default values (done), 4b checks (missing evidence, missing makers,
+  mass balance), 4c the calculation for the whole plant, stored with its input hash and rule-set version.
 - Bill reading was tried on made-up bills only. Try it on real ones from each state before relying on it.
 - Production logs are typed in, not read. Only the first 10 pages of a PDF are read.
 - The Gemini key is on the free tier for now; the user is moving it to a paid one.
 - Uploads are stored on local disk; S3 and production static-file serving come with deployment.
 - Uploads take PDF, JPEG and PNG only. No spreadsheets, and no way to withdraw a wrong upload or
   change its kind yet.
-- Entries accept L, kL, SCM and MMBtu because bills use them, but the engine can't convert them yet (it raises
-  `UnitError`). The calculation step needs density and heat-value factors first.
+- The entry item "Coal" doesn't say which coal. Coking, non-coking and lignite have different factors, so 4b must ask.
+- Gas sold by volume is taken at the standard 10,000 kcal per SCM. Bills often print the real heat value; using it would be more
+  exact. The same goes for a lab analysis of coal, and for the density printed on a diesel invoice.
+- India's coal factors are printed in its 2024 report (BUR-4, Table 2.8). The April 2026 inventory says it uses the same method but
+  prints no numbers. Its Common Reporting Tables should have them: check before the first paid report.
 - An entry belongs to one calendar month. A bill that spans two months is not split by days.
 - No `ReportingPeriod` table yet: it exists to lock a period once a report is issued, so it comes with reports.
 - Nothing checks that a bill split across processes adds up to the bill's total; that belongs to the checks step.
@@ -86,14 +97,12 @@ CBAM emissions pack. Full plan: `PLAN.md`.
 - The interface is English only; Hindi is in the MVP scope.
 - Deleting a user with audit events is blocked (PROTECT); DPDP deletion will need anonymising.
 - No process emissions (carbonates, electrodes, mass balance) yet.
-- No EU default values table; precursor SEE is supplied by the caller. Until there is one, a supplied good without
-  verified figures can't be calculated.
-- The CN list for "indirect emissions count" in `rulesets.py` was checked against Annexes I and II of (EU) 2023/956
-  (consolidated 2025-10-20) on 2026-12-17. One code is missing: 2601 12 00, iron ore pellets and sinter. Add it in a new
-  rule set, test-first.
-- The calculation step must also: count goods made in the EU, Iceland, Liechtenstein, Norway or Switzerland as zero (Annex
-  III of (EU) 2025/2547), average several makers of one CN code by weight (Article 14), and follow `made_in` from one of our
-  processes to the next.
+- EU default values cover iron and steel only (CN chapters 72 and 73), from (EU) 2025/2621 as replaced by (EU) 2026/1740. The
+  Commission must revise them by the end of 2027. Iron ore pellets (2601 12 00) are left out; `defaults.py` says why.
+- The calculation step must also: count goods from `defaults.EXEMPT` countries as zero even when they have verified figures,
+  average several makers of one CN code by weight (Article 14), and follow `made_in` from one of our processes to the next.
+- Electricity is recorded but doesn't count for steel, so there are no grid factors yet. The EU's own table of them (Annex II of
+  (EU) 2025/2621) is International Energy Agency data that needs a paid licence for commercial use. Don't copy it in.
 - An entry may lack its maker; the page flags it. The checks step must refuse to calculate until it is given.
 - Supplier figures are per calendar year. A report for another period (Article 13) has no place yet. Verification reports are
   typed in, not read by AI.

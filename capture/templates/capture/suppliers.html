@@ -19,17 +19,25 @@
           <small>CN code {{ g.cn_code_display }}</small>
         </div>
         <div>
-          {% for f in g.figures.all %}
-          <p><a href="{% url 'document' f.document_id %}">{{ f.year }} report</a>: {{ f.direct|amount }} direct{% if f.indirect is not None %}, {{ f.indirect|amount }} indirect{% endif %}</p>
-          {% empty %}
-          <p>No verification report yet</p>
+          {% if g.exempt %}
+          <p>Counts as zero, because it is made in {{ g.get_country_display }}</p>
+          {% else %}
+          {% for y in g.years %}
+          {% if y.figures %}
+          <p><a href="{% url 'document' y.figures.document_id %}">{{ y.year }} report</a>: {{ y.figures.direct|amount }} direct{% if y.figures.indirect is not None %}, {{ y.figures.indirect|amount }} indirect{% endif %}</p>
+          {% elif y.default is not None %}
+          <p>No report for {{ y.year }}, so the EU default applies: {{ y.default|amount }}</p>
+          {% else %}
+          <p>No report for {{ y.year }}, and the EU lists no default for this CN code. Check the code.</p>
+          {% endif %}
           {% endfor %}
+          {% endif %}
         </div>
         {% if request.can_edit %}<a href="{% url 'good' g.id %}" aria-label="Edit {{ g }}">Edit</a>{% endif %}
       </li>
       {% endfor %}
     </ul>
-    <p class="hint">Figures are in tonnes of CO2e per tonne.</p>
+    <p class="hint">Figures are in tonnes of CO2e per tonne. EU defaults include a mark-up: 10% in 2026, 20% in 2027 and 30% from 2028.</p>
     {% if request.can_edit %}<div><a class="button quiet" href="{% url 'documents' %}?kind={{ report }}">Add a verification report</a></div>{% endif %}
     {% else %}
     <div class="empty"><p>Nothing here yet.{% if request.can_edit %} Add each material you buy from each maker.{% endif %} Scrap doesn't count, because it brings no emissions with it.</p></div>

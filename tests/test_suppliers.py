@@ -6,7 +6,9 @@ from django.db import IntegrityError, connection, transaction
 from django.db.utils import ProgrammingError
 from samples import PDF, add, add_process, set_role, sign_in
 
+from capture.countries import COUNTRIES
 from capture.models import ITEMS, ActivityRecord, SourceDocument, SuppliedGood, SupplierFigures
+from cbam_engine.defaults import EXEMPT, _table
 from core.models import AuditEvent
 from core.tenancy import tenant
 
@@ -25,7 +27,12 @@ GOOD = {
 
 @pytest.fixture(autouse=True)
 def today(monkeypatch):
-    monkeypatch.setattr("capture.forms.localdate", lambda: date(2026, 12, 17))
+    set_today(monkeypatch, date(2026, 12, 17))
+
+
+def set_today(monkeypatch, day):
+    monkeypatch.setattr("capture.forms.localdate", lambda: day)
+    monkeypatch.setattr("capture.supplier_views.localdate", lambda: day)
 
 
 def add_good(org, **kw):
@@ -134,7 +141,7 @@ def test_add_edit_and_remove_a_supplied_good(client, two_orgs):
     sign_in(client, ua, a)
     r = client.post("/suppliers/add/", GOOD, follow=True)
     assert b"Example Sponge Ltd, Siltara, India" in r.content and b"7203 10 00" in r.content
-    assert b"No verification report yet" in r.content
+    assert b"No report for 2026, so the EU default applies: 4.62" in r.content
     (good,) = rows(a, SuppliedGood)
     r = client.post("/suppliers/add/", GOOD | {"maker": "EXAMPLE sponge ltd"})
     assert b"already in the list" in r.content
@@ -382,6 +389,49 @@ def test_read_only_roles_can_look_but_not_change_suppliers(client, two_orgs, rol
     ):
         assert client.post(path, figures(good)).status_code == 403
     assert len(rows(a, SuppliedGood)) == len(rows(a, SupplierFigures)) == 1
+
+
+def test_the_list_shows_what_applies_in_each_year(client, two_orgs, monkeypatch):
+    a, _, owner, _ = two_orgs
+    sign_in(client, owner, a)
+    good = add_good(a)
+    doc = add(a, owner, kind=REPORT)
+    add_figures(a, owner, good, doc)
+    page = client.get("/suppliers/").content.decode()
+    assert "1.92 direct" in page
+    assert "EU default applies" not in page
+
+    set_today(monkeypatch, date(2027, 3, 1))
+    page = client.get("/suppliers/").content.decode()
+    assert "1.92 direct" in page  # the 2026 report still holds for 2026
+    assert "No report for 2027, so the EU default applies: 5.04" in page
+    assert "No report for 2026" not in page
+
+
+def test_a_good_from_an_exempt_country_shows_as_zero(client, two_orgs):
+    a, _, owner, _ = two_orgs
+    sign_in(client, owner, a)
+    add_good(a, country="DE")
+    page = client.get("/suppliers/").content.decode()
+    assert "Counts as zero, because it is made in Germany" in page
+    assert "EU default applies" not in page
+
+
+def test_a_code_the_eu_does_not_list_is_pointed_out(client, two_orgs):
+    a, _, owner, _ = two_orgs
+    sign_in(client, owner, a)
+    add_good(a, item="billets", cn_code="72079999")
+    page = client.get("/suppliers/").content.decode()
+    assert (
+        "No report for 2026, and the EU lists no default for this CN code. Check the code." in page
+    )
+
+
+def test_every_country_with_default_values_can_be_chosen():
+    origins = {origin for origin, _ in _table("eu-2026-1740")} - {"other", "unknown"}
+    assert len(origins) == 52
+    assert origins <= {code for code, _ in COUNTRIES}
+    assert {code for code, _ in COUNTRIES} >= EXEMPT
 
 
 def test_items_that_carry_emissions_match_the_law():
