@@ -46,6 +46,8 @@ class Membership(models.Model):
         VERIFIER = "verifier"
         CONSULTANT = "consultant"
 
+    EDIT_ROLES = {Role.OWNER, Role.EDITOR, Role.CONSULTANT}  # the rest are read-only
+
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     organisation = models.ForeignKey(Organisation, on_delete=models.CASCADE)
     role = models.CharField(max_length=20, choices=Role.choices)

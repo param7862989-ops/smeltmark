@@ -44,8 +44,8 @@ def enable_rls(table: str) -> migrations.RunSQL:
 
 
 class TenantMiddleware:
-    """Sets request.org and request.role from the session's chosen organisation,
-    and scopes the database connection to it for the whole request."""
+    """Sets request.org, request.role and request.can_edit from the session's chosen
+    organisation, and scopes the database connection to it for the whole request."""
 
     def __init__(self, get_response):
         self.get_response = get_response
@@ -63,6 +63,7 @@ class TenantMiddleware:
             )
             if m:
                 request.org, request.role = m.organisation, m.role
+        request.can_edit = request.role in Membership.EDIT_ROLES
         set_tenant(request.org.id if request.org else None)
         try:
             return self.get_response(request)

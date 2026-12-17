@@ -1,9 +1,14 @@
 {% extends "core/base.html" %}
+{% block title %}Log in to Smeltmark{% endblock %}
 {% block content %}
-<h1>Log in</h1>
-<form method="post">{% csrf_token %}
-  <label for="email">Email</label>
-  <input id="email" name="email" type="email" required autocomplete="email" autofocus>
-  <button>Send me a code</button>
-</form>
+<div class="narrow">
+  <h1>Log in</h1>
+  <form method="post" class="stacked">{% csrf_token %}
+    <div class="field">
+      <label for="email">Email</label>
+      <input id="email" name="email" type="email" required autocomplete="email" autofocus>
+    </div>
+    <div><button>Send me a code</button></div>
+  </form>
+</div>
 {% endblock %}

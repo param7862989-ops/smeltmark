@@ -7,6 +7,9 @@ CBAM emissions pack. Full plan: `PLAN.md`.
 - `cbam_engine/` — pure-Python emissions engine (`calc.py`, `units.py`, `rulesets.py`).
 - `config/` — Django 6 project (settings read env vars; see `.env.example`).
 - `core/` — users (email OTP login), organisations, roles, tenancy (`tenancy.py`), audit log (`audit.py`).
+- `core/access.py` — `org_required` / `edit_required` view decorators (owner, editor and consultant may edit; viewer and verifier are read-only).
+- `capture/` — source documents: `documents.add()` takes in an upload, `models.py`, the document pages.
+- `core/static/core/app.css` — the one stylesheet. Paint colours mark document kinds, always with a text label.
 - `docker/init.sql`, `compose.yml` — local Postgres with a non-superuser app role.
 - `tests/` — pytest (`config/settings_test.py` supplies test env defaults).
 
@@ -40,10 +43,21 @@ CBAM emissions pack. Full plan: `PLAN.md`.
 - The app's DB role must never be a superuser or have BYPASSRLS (a test checks this).
 - The audit log is append-only (DB trigger). Record events with `core.audit.record(...)`.
 - Organisation and Membership are access-control tables: guarded in app code, not RLS.
+- Every view that changes data uses `edit_required`; every other company view uses `org_required`.
+- Source documents are immutable (DB trigger). A correction is a new row with `replaces` set.
+  Anything that changes later (extracted fields, confirmations) goes in its own table.
+- Files are served only by `capture.views.document_file`. Never add a public MEDIA_URL.
 
 ## Known gaps
 - Login is email OTP only; phone/SMS OTP needs a provider. Email prints to the console until SMTP/SES is set.
-- Roles are stored but not yet enforced on any view (nothing to edit yet).
+- Phase 3 steps: 3a documents (done), 3b plant/processes/periods with manual entry and the confirm
+  screen, 3c worker and LLM extraction, 3d supplier (precursor) data.
+- Uploads are stored on local disk; S3 and production static-file serving come with deployment.
+- Uploads take PDF, JPEG and PNG only. No spreadsheets, and no way to withdraw a wrong upload or
+  change its kind yet.
+- Android Chrome can't show a PDF inside a page, so phones use the "open in a new tab" link; the
+  confirm screen (3b) should render bill pages as images.
+- The interface is English only; Hindi is in the MVP scope.
 - Deleting a user with audit events is blocked (PROTECT); DPDP deletion will need anonymising.
 - No process emissions (carbonates, electrodes, mass balance) yet.
 - No EU default values table; precursor SEE is supplied by the caller.

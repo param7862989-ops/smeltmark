@@ -6,24 +6,10 @@ from django.db import connection, transaction
 from django.db.utils import DatabaseError, ProgrammingError
 
 from core import audit, otp
-from core.models import AuditEvent, LoginCode, Membership, Organisation, User
+from core.models import AuditEvent, LoginCode
 from core.tenancy import tenant
 
 pytestmark = pytest.mark.django_db
-
-
-@pytest.fixture
-def two_orgs():
-    a, b = Organisation.objects.create(name="A Steel"), Organisation.objects.create(name="B Steel")
-    ua = User.objects.create_user("a@example.com")
-    ub = User.objects.create_user("b@example.com")
-    Membership.objects.create(user=ua, organisation=a, role="owner")
-    Membership.objects.create(user=ub, organisation=b, role="owner")
-    with tenant(a.id):
-        audit.record(a, ua, "test.a")
-    with tenant(b.id):
-        audit.record(b, ub, "test.b")
-    return a, b, ua, ub
 
 
 def code_from_mail():

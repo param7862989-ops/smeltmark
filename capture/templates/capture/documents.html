@@ -1,0 +1,42 @@
+{% extends "core/base.html" %}
+{% block title %}Documents{% endblock %}
+{% block nav_documents %}aria-current="page"{% endblock %}
+{% block content %}
+<h1>Documents</h1>
+<div class="yard {% if request.can_edit %}with-form{% endif %}">
+  {% if request.can_edit %}
+  <form method="post" action="{% url 'document_add' %}" enctype="multipart/form-data" class="stacked">{% csrf_token %}
+    <fieldset>
+      <legend>What are you adding?</legend>
+      <div class="kinds">
+        {% for value, label in kinds %}
+          <label class="{{ value }}"><span class="paint"></span><input type="radio" name="kind" value="{{ value }}" required>{{ label }}</label>
+        {% endfor %}
+      </div>
+    </fieldset>
+    <div class="field">
+      <label for="files">Files</label>
+      <input id="files" name="files" type="file" multiple required accept="application/pdf,image/jpeg,image/png" aria-describedby="files-hint">
+      <p class="hint" id="files-hint">PDFs or photos, up to 20 MB each. You can choose several at once.</p>
+    </div>
+    <div><button>Add documents</button></div>
+  </form>
+  {% endif %}
+  {% if documents %}
+  <ul class="stack">
+    {% for d in documents %}
+    <li><a href="{% url 'document' d.id %}" class="{{ d.kind }}">
+      <span class="paint"></span>
+      <span class="name">{{ d.original_name }}<small>{{ d.get_kind_display }}{% if d.version > 1 %}, version {{ d.version }}{% endif %}</small></span>
+      <span class="when">{{ d.uploaded_at|date:"j M Y" }} <small>{{ d.uploaded_by.email }}</small></span>
+    </a></li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="empty">
+    <h2>No documents yet</h2>
+    {% if request.can_edit %}<p>Start with your latest electricity bill. A clear phone photo is fine.</p>{% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

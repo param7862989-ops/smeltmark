@@ -1,0 +1,9 @@
+{% extends "core/base.html" %}
+{% block title %}You can't do that{% endblock %}
+{% block content %}
+<div class="narrow">
+  <h1>You can't do that</h1>
+  <p>Your role in this company is read-only. Ask an owner to change your role if you need to add or edit data.</p>
+  <p><a href="{% url 'documents' %}">Back to documents</a></p>
+</div>
+{% endblock %}

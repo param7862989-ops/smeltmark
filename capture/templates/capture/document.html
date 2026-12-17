@@ -1,0 +1,59 @@
+{% extends "core/base.html" %}
+{% block title %}{{ doc.original_name }}{% endblock %}
+{% block nav_documents %}aria-current="true"{% endblock %}
+{% block content %}
+<div class="doc-head {{ doc.kind }}">
+  <span class="paint"></span>
+  <div>
+    <h1>{{ doc.original_name }}</h1>
+    <p>{{ doc.get_kind_display }}</p>
+  </div>
+</div>
+{% if doc != latest %}
+  <p class="note plain">This version has been replaced. <a href="{% url 'document' latest.id %}">Open version {{ latest.version }}</a></p>
+{% endif %}
+{% url 'document_file' doc.id as file_url %}
+<div class="desk">
+  <div class="stacked">
+    <div class="sheet">
+      {% if doc.content_type == "application/pdf" %}
+        <iframe src="{{ file_url }}#navpanes=0" title="{{ doc.original_name }}"></iframe>
+      {% else %}
+        <img src="{{ file_url }}" alt="{{ doc.original_name }}">
+      {% endif %}
+    </div>
+    <p><a href="{{ file_url }}" target="_blank">Open the file in a new tab</a></p>
+  </div>
+  <div class="side">
+    <dl>
+      <div><dt>Added</dt><dd>{{ doc.uploaded_at|date:"j M Y, H:i" }} by {{ doc.uploaded_by.email }}</dd></div>
+      <div><dt>Size</dt><dd>{{ doc.size|filesizeformat }}</dd></div>
+      <div><dt>File fingerprint (SHA-256)</dt><dd class="hash">{{ doc.sha256 }}</dd></div>
+    </dl>
+    {% if versions|length > 1 %}
+    <section>
+      <h2>Versions</h2>
+      <ol class="versions" reversed>
+        {% for v in versions %}
+        <li>
+          {% if v == doc %}<strong>Version {{ v.version }}</strong> (shown here){% else %}<a href="{% url 'document' v.id %}">Version {{ v.version }}</a>{% endif %}
+          <small>{{ v.original_name }}, {{ v.uploaded_at|date:"j M Y, H:i" }}</small>
+        </li>
+        {% endfor %}
+      </ol>
+    </section>
+    {% endif %}
+    {% if request.can_edit and doc == latest %}
+    <form method="post" action="{% url 'document_replace' doc.id %}" enctype="multipart/form-data" class="stacked">{% csrf_token %}
+      <h2>Replace this file</h2>
+      <div class="field">
+        <label for="file">New file</label>
+        <input id="file" name="file" type="file" required accept="application/pdf,image/jpeg,image/png" aria-describedby="file-hint">
+        <p class="hint" id="file-hint">The current version is kept, so a verifier can see both.</p>
+      </div>
+      <div><button>Replace file</button></div>
+    </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,11 +1,14 @@
 {% extends "core/base.html" %}
+{% block title %}Choose a company{% endblock %}
 {% block content %}
-<h1>Choose a company</h1>
-{% for m in memberships %}
-  <form method="post" action="{% url 'choose_org' m.organisation_id %}">{% csrf_token %}
-    <button>{{ m.organisation.name }} ({{ m.role }})</button>
-  </form>
-{% empty %}
-  <p>Your account isn't linked to a company yet. Ask your Smeltmark contact to add you.</p>
-{% endfor %}
+<div class="narrow">
+  <h1>Choose a company</h1>
+  {% for m in memberships %}
+    <form method="post" action="{% url 'choose_org' m.organisation_id %}">{% csrf_token %}
+      <button>{{ m.organisation.name }} ({{ m.role }})</button>
+    </form>
+  {% empty %}
+    <p>Your account isn't linked to a company yet. Ask your Smeltmark contact to add you.</p>
+  {% endfor %}
+</div>
 {% endblock %}

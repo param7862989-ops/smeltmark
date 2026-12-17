@@ -1,15 +1,18 @@
 {% extends "core/base.html" %}
+{% block title %}Activity{% endblock %}
+{% block nav_activity %}aria-current="page"{% endblock %}
 {% block content %}
-<h1>{{ request.org.name }}</h1>
-<h2>Recent activity</h2>
-<table>
-  <thead><tr><th>When</th><th>Who</th><th>What</th></tr></thead>
-  <tbody>
-  {% for e in events %}
-    <tr><td>{{ e.at|date:"j M Y, H:i" }}</td><td>{{ e.actor.email|default:"system" }}</td><td>{{ e.action }} {{ e.target }}</td></tr>
-  {% empty %}
-    <tr><td colspan="3">No activity yet.</td></tr>
-  {% endfor %}
-  </tbody>
-</table>
+<h1>Recent activity</h1>
+<div class="scroll">
+  <table>
+    <thead><tr><th>When</th><th>Who</th><th>What</th></tr></thead>
+    <tbody>
+    {% for e in events %}
+      <tr><td>{{ e.at|date:"j M Y, H:i" }}</td><td>{{ e.actor.email|default:"system" }}</td><td>{{ e.action }} {{ e.target }}</td></tr>
+    {% empty %}
+      <tr><td colspan="3">No activity yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
 {% endblock %}

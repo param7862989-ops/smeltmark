@@ -1,25 +1,32 @@
-<!doctype html>
+{% load static %}<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Smeltmark{% endblock %}</title>
-  <style>
-    body { font: 16px/1.5 system-ui, sans-serif; max-width: 40rem; margin: 2rem auto; padding: 0 1rem; }
-    input, button { font: inherit; padding: .4rem .6rem; }
-    .error { color: #b00020; }
-    table { border-collapse: collapse; width: 100%; }
-    td, th { text-align: left; padding: .3rem; border-bottom: 1px solid #ddd; }
-  </style>
+  <link rel="stylesheet" href="{% static 'core/app.css' %}">
 </head>
 <body>
-  <header>
-    <strong>Smeltmark</strong>
+  <header class="top">
+    <a class="brand" href="{% url 'home' %}">Smeltmark</a>
     {% if user.is_authenticated %}
-      {% if request.org %} · {{ request.org.name }} ({{ request.role }}){% endif %}
-      <form method="post" action="{% url 'logout' %}" style="display:inline">{% csrf_token %}<button>Log out</button></form>
+      {% if request.org %}
+        <nav aria-label="Main">
+          <a href="{% url 'documents' %}" {% block nav_documents %}{% endblock %}>Documents</a>
+          <a href="{% url 'home' %}" {% block nav_activity %}{% endblock %}>Activity</a>
+        </nav>
+      {% endif %}
+      <span class="who">{% if request.org %}{{ request.org.name }} ({{ request.role }}){% endif %}</span>
+      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>Log out</button></form>
     {% endif %}
   </header>
-  <main>{% block content %}{% endblock %}</main>
+  <main>
+    {% if messages %}
+      <ul class="notes" role="status">
+        {% for m in messages %}<li class="note {{ m.tags }}">{{ m }}</li>{% endfor %}
+      </ul>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
 </body>
 </html>
