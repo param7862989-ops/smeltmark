@@ -482,3 +482,49 @@ def test_gemini_problems(wire, problem, error):
     wire.reply = problem
     with pytest.raises(error):
         gemini.ask("What?", [b"page"], {})
+
+
+# --- which coal -------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("line", "item"),
+    [
+        ("Non-Coking Coal G11 31.250 MT", "non_coking_coal"),
+        ("NON COKING COAL 31.250 MT", "non_coking_coal"),
+        ("Coking coal (washery grade) 31.250 MT", "coking_coal"),
+        ("LIGNITE 31.250 MT", "lignite"),
+        ("ROM Coal G11 31.250 MT", "coal"),  # the type isn't printed, so the person chooses
+        ("Semi-coking coal 31.250 MT", "coal"),
+        ("Coking / non-coking coal 31.250 MT", "coal"),
+    ],
+)
+def test_coal_gets_its_type_only_from_the_printed_line(line, item):
+    (s,) = suggest(FUEL, number("coal", "31.250", "MT", line=line))
+    assert (s.item, s.quantity) == (item, Decimal("31.25"))
+    assert ("item" in s.initial()) == (item != "coal")
+    assert any("which type of coal" in n for n in s.notes) == (item == "coal")
+
+
+def test_the_ai_is_not_asked_to_decide_the_type_of_coal():
+    asked = str(reading._schema(FUEL))
+    assert "'coal'" in asked and "coking" not in asked and "lignite" not in asked
+
+
+def test_two_types_of_coal_on_one_invoice_are_two_numbers():
+    lines = [number("coal", "5", "MT", line=f"{t} 5 MT") for t in ("Lignite", "Coking coal")]
+    assert [s.item for s in suggest(FUEL, *lines)] == ["lignite", "coking_coal"]
+
+
+def test_coal_of_unknown_type_is_settled_once_a_type_is_confirmed(client, two_orgs, ai, read):
+    a, _, ua, _ = two_orgs
+    ai.answer = answer(number("coal", "31.250", "MT", line="ROM Coal 31.250 MT"))
+    doc, p = read(a, ua, kind=FUEL), add_process(a)
+    sign_in(client, ua, a)
+    page = client.get(f"/documents/{doc.id}/")
+    assert "item" not in page.context["form"].initial
+    entry = {"item": "lignite", "quantity": "31.250", "unit": "t", "month": "2026-10-01"}
+    client.post(f"/documents/{doc.id}/entries/", entry | {"process": str(p.id)})
+    assert client.get(f"/documents/{doc.id}/").context["to_check"] == []
+    (event,) = events(a, "entry.add")
+    assert event.details["read"]["item"] == "coal"

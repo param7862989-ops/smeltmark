@@ -14,6 +14,7 @@ CBAM emissions pack. Full plan: `PLAN.md`.
   entries (`record_views.py`), the plant (`plant_views.py`) and suppliers (`supplier_views.py`).
 - `capture/reading.py` — AI bill reading: the questions, and the rules that turn an answer into a suggestion. `gemini.py` is the only
   file that knows the AI provider; `tasks.py` is the Celery job (`config/celery.py` is the worker app).
+- `capture/checks.py` — what is missing from a year or doesn't fit together (`run(year)` gives `Finding`s; `check_views.py` is the page).
 - `core/static/core/app.css` — the one stylesheet. Paint colours mark document kinds, always with a text label.
 - `docker/init.sql`, `compose.yml` — local Postgres with a non-superuser app role, and Redis for the worker.
 - `tests/` — pytest (`config/settings_test.py` supplies test env defaults).
@@ -70,28 +71,34 @@ CBAM emissions pack. Full plan: `PLAN.md`.
 - A supplier's own emission figures (`SupplierFigures`) come only from a report by an accredited verifier that covers the
   year: (EU) 2025/2547, Annex II, points 4 and 5. Anything else means the EU default value, so never add a field for an
   unverified figure. `Item.cn` marks the materials that carry emissions, from Annex I of (EU) 2023/956.
+- Coal is recorded as coking, non-coking or lignite (`COAL_TYPES`). The item `coal` is only for entries from before the type was
+  asked for: never offer it, never give it a factor. Bill reading takes the type only from words printed on the line.
+- A `Finding` with `must_fix` stops the calculation. The regulation sets no limit for yield, so `LOW_SHARE` in `checks.py` is our own
+  rule of thumb and only ever a warning.
 - PDFium is not thread-safe: only call it through `capture/pdf.py`, which holds a lock.
 
 ## Known gaps
 - Login is email OTP only; phone/SMS OTP needs a provider. Email prints to the console until SMTP/SES is set.
 - Phase 3 steps: 3a documents (done), 3b plant, entries and the confirm screen (done), 3c worker and AI bill reading (done), 3d supplier (precursor) data
   (done).
-- Phase 4, checks and calculation: 4a official factors and default values (done), 4b checks (missing evidence, missing makers,
-  mass balance), 4c the calculation for the whole plant, stored with its input hash and rule-set version.
+- Phase 4, checks and calculation: 4a official factors and default values (done), 4b checks (done), 4c the calculation for the
+  whole plant, stored with its input hash and rule-set version. 4c must refuse to run while `checks.run(year)` has a `must_fix` finding.
 - Bill reading was tried on made-up bills only. Try it on real ones from each state before relying on it.
 - Production logs are typed in, not read. Only the first 10 pages of a PDF are read.
 - The Gemini key is on the free tier for now; the user is moving it to a paid one.
 - Uploads are stored on local disk; S3 and production static-file serving come with deployment.
 - Uploads take PDF, JPEG and PNG only. No spreadsheets, and no way to withdraw a wrong upload or
   change its kind yet.
-- The entry item "Coal" doesn't say which coal. Coking, non-coking and lignite have different factors, so 4b must ask.
 - Gas sold by volume is taken at the standard 10,000 kcal per SCM. Bills often print the real heat value; using it would be more
   exact. The same goes for a lab analysis of coal, and for the density printed on a diesel invoice.
 - India's coal factors are printed in its 2024 report (BUR-4, Table 2.8). The April 2026 inventory says it uses the same method but
   prints no numbers. Its Common Reporting Tables should have them: check before the first paid report.
 - An entry belongs to one calendar month. A bill that spans two months is not split by days.
 - No `ReportingPeriod` table yet: it exists to lock a period once a report is issued, so it comes with reports.
-- Nothing checks that a bill split across processes adds up to the bill's total; that belongs to the checks step.
+- Nothing checks that a bill split across processes adds up to the bill's total: the total isn't stored as a confirmed number.
+- The checks don't compare steel with material for a sponge iron kiln (its ore isn't recorded), and don't check that a process
+  used no more of another process's steel than was made. A warning can't be dismissed with a reason yet.
+- The checks expect every month from January. A process that started later needs a 0 entered by hand for each month before it.
 - One plant per company (a constraint on `Installation`). CN codes are only checked for 8 digits and 72, 73 or 2601, not
   against the CBAM Annex I list.
 - The interface is English only; Hindi is in the MVP scope.
@@ -103,8 +110,9 @@ CBAM emissions pack. Full plan: `PLAN.md`.
   average several makers of one CN code by weight (Article 14), and follow `made_in` from one of our processes to the next.
 - Electricity is recorded but doesn't count for steel, so there are no grid factors yet. The EU's own table of them (Annex II of
   (EU) 2025/2621) is International Energy Agency data that needs a paid licence for commercial use. Don't copy it in.
-- An entry may lack its maker; the page flags it. The checks step must refuse to calculate until it is given.
+- An entry may lack its maker; the page and the checks flag it as `must_fix`.
 - Supplier figures are per calendar year. A report for another period (Article 13) has no place yet. Verification reports are
   typed in, not read by AI.
-- Bought-in flat products (CN 7208 to 7212), which tube makers use, can't be recorded as a material yet.
+- Bought-in flat products (CN 7208 to 7212), which tube makers use, can't be recorded as a material yet, so
+  the checks will say such a process has no material.
 - No golden tests from the Commission's worked examples yet.

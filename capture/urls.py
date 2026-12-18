@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import plant_views, record_views, supplier_views, views
+from . import check_views, plant_views, record_views, supplier_views, views
 
 urlpatterns = [
     path("documents/", views.document_list, name="documents"),
@@ -19,6 +19,8 @@ urlpatterns = [
     path("data/<int:year>/<int:month>/", record_views.month, name="month"),
     path("data/<uuid:entry_id>/", record_views.entry_edit, name="entry"),
     path("data/<uuid:entry_id>/remove/", record_views.entry_remove, name="entry_remove"),
+    path("checks/", check_views.checks, name="checks"),
+    path("checks/<int:year>/", check_views.checks, name="checks_year"),
     path("suppliers/", supplier_views.suppliers, name="suppliers"),
     path("suppliers/add/", supplier_views.good_add, name="good_add"),
     path("suppliers/<uuid:good_id>/", supplier_views.good_edit, name="good"),

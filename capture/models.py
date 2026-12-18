@@ -133,7 +133,11 @@ class Item(NamedTuple):
 # What a plant can record, in the units its bills use.
 ITEMS = {
     "electricity": Item("Electricity", "electricity_bill", ("kWh", "MWh")),
-    "coal": Item("Coal", "fuel_invoice", ("t", "kg")),
+    "non_coking_coal": Item("Non-coking coal (steam coal)", "fuel_invoice", ("t", "kg")),
+    "coking_coal": Item("Coking coal", "fuel_invoice", ("t", "kg")),
+    "lignite": Item("Lignite (brown coal)", "fuel_invoice", ("t", "kg")),
+    # Only on entries from before the type was asked for; the checks ask for it. Not offered.
+    "coal": Item("Coal, type not given", "fuel_invoice", ("t", "kg")),
     "furnace_oil": Item("Furnace oil", "fuel_invoice", ("L", "kL", "kg", "t")),
     "diesel": Item("Diesel", "fuel_invoice", ("L", "kL")),
     "lpg": Item("LPG", "fuel_invoice", ("kg", "t")),
@@ -153,6 +157,8 @@ ITEMS = {
     ),
     "output": Item("Steel made", "production_log", ("t", "kg")),
 }
+# Each type has its own factor, so coal can't be calculated without it.
+COAL_TYPES = ("non_coking_coal", "coking_coal", "lignite")
 ITEM_GROUPS = {
     "electricity_bill": "Electricity",
     "fuel_invoice": "Fuel burned",

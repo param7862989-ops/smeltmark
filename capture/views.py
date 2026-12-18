@@ -82,9 +82,9 @@ def render_document(request, doc, form=None):
     if request.can_edit and has_process and doc == latest:
         attempt = reading.latest(doc)
         done = {e.item for e in entries}
-        to_check = [s for s in reading.found(doc) if s.item not in done]
+        to_check = [s for s in reading.found(doc) if not any(s.covers(i) for i in done)]
         item = form.data.get("item") if form else request.GET.get("item")
-        current = next((s for s in to_check if s.item == item), None)
+        current = next((s for s in to_check if item and s.covers(item)), None)
         if form is None:
             current = current or next(iter(to_check), None)
             form = _entry_form(doc, versions, entries, current)

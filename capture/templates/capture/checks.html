@@ -1,0 +1,60 @@
+{% extends "core/base.html" %}
+{% load capture_tags %}
+{% block title %}Checks {{ year }}{% endblock %}
+{% block nav_checks %}aria-current="page"{% endblock %}
+{% block content %}
+<div class="title-row">
+  <h1>Checks, {{ year }}</h1>
+  {% if years|length > 1 %}
+  <nav class="years" aria-label="Year">
+    {% for y in years %}<a href="{% url 'checks_year' y %}" {% if y == year %}aria-current="page"{% endif %}>{{ y }}</a>{% endfor %}
+  </nav>
+  {% endif %}
+</div>
+{% if not has_process %}
+<div class="empty">
+  <h2>Nothing to check yet</h2>
+  <p>Numbers are checked for each process, such as melting or rolling.{% if request.can_edit %} <a href="{% url 'plant' %}">Set up your plant</a>{% endif %}</p>
+</div>
+{% else %}
+<p>{% if last %}Missing numbers are looked for up to {{ last|date:"F Y" }}, the last month that is over.{% else %}No month of {{ year }} is over yet, so missing numbers aren't looked for.{% endif %}</p>
+{% for heading, findings in groups %}
+{% if findings %}
+<section class="stacked">
+  <h2>{{ heading }}</h2>
+  {% if forloop.first %}<p>Emissions can't be calculated until these are settled.</p>{% endif %}
+  <ul class="entries wide">
+    {% for f in findings %}
+    <li class="{{ f.kind }}">
+      <span class="paint"></span>
+      <div><strong>{{ f.title }}</strong></div>
+      <div class="stacked">
+        <p>{{ f.why }}</p>
+        {% if f.months or f.entries or f.documents %}
+        <ul class="places">
+          {% for m in f.months %}<li><a href="{% url 'month' m.year m.month %}">{{ m|date:"F" }}</a></li>{% endfor %}
+          {% for e in f.entries %}<li><a href="{% if request.can_edit %}{% url 'entry' e.id %}{% else %}{% url 'month' e.month.year e.month.month %}{% endif %}">{{ e.get_item_display }}, {{ e.quantity|amount }} {{ e.unit }}</a> <small>{{ e.process }}, {{ e.month|date:"F" }}</small></li>{% endfor %}
+          {% for d in f.documents %}<li><a href="{% url 'document' d.id %}">{{ d }}</a> <small>{{ d.get_kind_display }}</small></li>{% endfor %}
+        </ul>
+        {% endif %}
+        {% for fit in f.fits %}
+        <div class="fit">
+          <a href="{% url 'month' fit.month.year fit.month.month %}">{{ fit.month|date:"F" }}</a>
+          <dl>
+            <div class="material_invoice"><dt>Material used</dt><dd><span class="bar" style="width: {{ fit.bars.0 }}%"></span>{{ fit.used|amount }} t</dd></div>
+            <div class="production_log"><dt>Steel made</dt><dd><span class="bar" style="width: {{ fit.bars.1 }}%"></span>{{ fit.made|amount }} t</dd></div>
+          </dl>
+        </div>
+        {% endfor %}
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% endfor %}
+{% if not found %}
+<div class="empty"><h2>Nothing to fix</h2><p>The numbers recorded so far are complete and fit together.</p></div>
+{% endif %}
+{% endif %}
+{% endblock %}

@@ -64,7 +64,7 @@ def entry_from_document(request, doc_id):
     form = EntryForm(request.POST, versions=versions)
     if form.is_valid():
         item = form.cleaned_data["item"]
-        read = next((s.facts() for s in reading.found(doc) if s.item == item), None)
+        read = next((s.facts() for s in reading.found(doc) if s.covers(item)), None)
         if _save(request, form, doc, read=read):
             return redirect("document", doc.id)
     return render_document(request, doc, form)

@@ -1,0 +1,243 @@
+"""What is missing from a year's numbers, or doesn't fit together, before anything is calculated.
+
+(EU) 2025/2547, Annex II, asks for this: no data gaps (point A.2(1)(e)), supporting documents for
+every number (A.2(4)), and the plant's own review and validation of its data (A.5, item 22(e)).
+It doesn't say how to review. How steel is compared with material here is ours, not the law's."""
+
+from collections import defaultdict
+from dataclasses import dataclass, field
+from datetime import date
+from decimal import Decimal
+
+from cbam_engine import q
+
+from .forms import months
+from .models import COAL_TYPES, ITEMS, ActivityRecord, Process, SourceDocument
+
+# Melting and rolling usually turn well over this share of the material into steel. A rule of
+# thumb, not from the regulation, so falling below it never stops a calculation.
+LOW_SHARE = Decimal("0.7")
+
+Route = Process.Route
+
+
+@dataclass(frozen=True)
+class Fit:
+    """One month's material against its steel, both in tonnes."""
+
+    month: date
+    used: Decimal
+    made: Decimal
+
+    @property
+    def bars(self) -> tuple[int, int]:
+        """How long to draw each, in percent of the longer one."""
+        longest = max(self.used, self.made)
+        return int(self.used * 100 / longest), int(self.made * 100 / longest)
+
+
+@dataclass
+class Finding:
+    """One problem and every place it occurs."""
+
+    kind: str  # paint colour: the document kind it is about, or mixed
+    title: str
+    why: str  # what it means and how to settle it
+    must_fix: bool = True  # nothing can be calculated until it is settled
+    months: list[date] = field(default_factory=list)
+    entries: list[ActivityRecord] = field(default_factory=list)
+    documents: list[SourceDocument] = field(default_factory=list)
+    fits: list[Fit] = field(default_factory=list)
+
+
+def finished_months(year: int) -> list[date]:
+    """The months of a year that are over, oldest first. Bills for the current one are still to
+    come, so nothing is missing from it yet."""
+    return [m for m in reversed(months()[1:]) if m.year == year]
+
+
+def run(year: int) -> list[Finding]:
+    """Every problem in one calendar year, which is the reporting period (Article 1 of the
+    regulation), the ones that must be fixed first."""
+    entries = list(
+        ActivityRecord.objects.filter(month__year=year).select_related("process", "document")
+    )
+    finished = finished_months(year)
+    found = []
+    for process in Process.objects.all():
+        found += _process(process, finished, [e for e in entries if e.process_id == process.pk])
+    found += _entries([e for e in entries if e.quantity])  # a recorded zero needs no proof
+    found += _documents()
+    return sorted(found, key=lambda f: not f.must_fix)
+
+
+def _tonnes(entries) -> Decimal:
+    return sum((q(e.quantity, e.unit).to("t").value for e in entries), Decimal(0))
+
+
+def _process(process, finished, entries) -> list[Finding]:
+    by_month = {m: defaultdict(list) for m in finished}  # month -> document kind -> entries
+    for e in entries:
+        if e.month in by_month:
+            by_month[e.month][e.kind].append(e)
+    recorded = [m for m in finished if by_month[m]]
+    logged = [m for m in recorded if by_month[m]["production_log"]]
+    made = {m: _tonnes(by_month[m]["production_log"]) for m in logged}
+    used = {m: _tonnes(by_month[m]["material_invoice"]) for m in logged}
+    running = [m for m in logged if made[m]]
+
+    found = [
+        Finding(
+            "production_log",
+            f"Nothing recorded for {process}",
+            "The report covers every month of the year. If it didn't run, enter 0 for steel "
+            "made by hand and say so.",
+            months=[m for m in finished if m not in recorded],
+        ),
+        Finding(
+            "production_log",
+            f"No steel made recorded for {process}",
+            "Emissions are worked out per tonne made. Add the production log.",
+            months=[m for m in recorded if m not in logged],
+        ),
+        Finding(
+            "electricity_bill",
+            f"No electricity recorded for {process}",
+            "Add the bill. If one bill covers several processes, enter each one's share. "
+            "Electricity doesn't change the emissions counted for steel.",
+            must_fix=False,
+            months=[m for m in running if not by_month[m]["electricity_bill"]],
+        ),
+        *_fuel(process, running, by_month),
+        *_material(process, logged, made, used),
+    ]
+    return [f for f in found if f.months or f.fits]
+
+
+def _fuel(process, running, by_month) -> list[Finding]:
+    """A fuel used in some months but not others may be a missing invoice."""
+    burned = {}  # fuel -> months it is recorded in; all coal counts as one fuel
+    for m in by_month:
+        for e in by_month[m]["fuel_invoice"]:
+            burned.setdefault("coal" if e.item in COAL_TYPES else e.item, set()).add(m)
+    if not burned and process.route in (Route.SPONGE_IRON, Route.ROLLING_MILL):
+        kiln = process.route == Route.SPONGE_IRON
+        why = (
+            "A sponge iron kiln can't run without coal or gas. Add the fuel invoices."
+            if kiln
+            else "Most mills burn fuel to reheat the steel. If yours does, add the fuel invoices."
+        )
+        title = f"No fuel recorded for {process}"
+        return [Finding("fuel_invoice", title, why, must_fix=kiln, months=running)]
+    return [
+        Finding(
+            "fuel_invoice",
+            f"No {'coal' if fuel == 'coal' else _name(fuel)} recorded for {process}",
+            "It is recorded in other months, so an invoice may be missing. If none was used, "
+            "enter 0 by hand and say so.",
+            must_fix=False,
+            months=[m for m in running if m not in burned[fuel]],
+        )
+        for fuel in burned
+    ]
+
+
+def _name(item: str) -> str:
+    label = ITEMS[item].label
+    return label if label.isupper() else label.lower()
+
+
+def _material(process, logged, made, used) -> list[Finding]:
+    """The steel made has to come from the material used."""
+    if process.route == Route.SPONGE_IRON:
+        return []  # it is made from iron ore, which isn't recorded
+    # Other processes may add weight that isn't recorded, such as zinc.
+    certain = process.route != Route.OTHER
+    fits = [Fit(m, used[m], made[m]) for m in logged if used[m]]
+    return [
+        Finding(
+            "material_invoice",
+            f"No material recorded for {process}",
+            "Steel was made, so something was melted or rolled. Add the scrap, sponge iron, "
+            "billets or other material it was made from.",
+            must_fix=certain,
+            months=[m for m in logged if made[m] and not used[m]],
+        ),
+        Finding(
+            "material_invoice",
+            f"More steel than material in {process}",
+            "Steel can't weigh more than what it was made from. Look for a missing material "
+            "invoice, a wrong unit, or material entered in the month it was bought instead of "
+            "the month it was used.",
+            must_fix=certain,
+            fits=[f for f in fits if f.made > f.used],
+        ),
+        Finding(
+            "production_log",
+            f"Little steel for the material used in {process}",
+            f"Less than {LOW_SHARE:.0%} of the material became steel, which is unusually low. Look "
+            "for steel that wasn't recorded, or material entered when it was bought instead of "
+            "when it was used.",
+            must_fix=False,
+            fits=[f for f in fits if f.made < f.used * LOW_SHARE],
+        ),
+    ]
+
+
+def _entries(entries) -> list[Finding]:
+    replaced = set(
+        SourceDocument.objects.filter(replaced_by__isnull=False).values_list("pk", flat=True)
+    )
+    found = [
+        Finding(
+            "material_invoice",
+            "Material with no maker",
+            "These bring their maker's emissions into your steel. Open each one and say who "
+            "made it.",
+            entries=[e for e in entries if e.needs_maker],
+        ),
+        Finding(
+            "fuel_invoice",
+            "Coal with no type",
+            "Coking coal, non-coking coal and lignite each have their own emission factor. Open "
+            "each one and choose the type. Ask the supplier if the invoice doesn't say.",
+            entries=[e for e in entries if e.item == "coal"],
+        ),
+        Finding(
+            "mixed",
+            "Numbers from a file that was replaced",
+            "Check each one against the new version and confirm it again.",
+            entries=[e for e in entries if e.document_id in replaced],
+        ),
+        Finding(
+            "mixed",
+            "Numbers with no document",
+            "The verifier will ask for proof of each one. If there is a bill or log, add it, take "
+            "the number from it, then remove the one entered by hand.",
+            must_fix=False,
+            entries=[e for e in entries if not e.document_id],
+        ),
+    ]
+    return [f for f in found if f.entries]
+
+
+def _documents() -> list[Finding]:
+    """Documents nobody has taken a number from. They have no month, so they show in every year."""
+    unused = [
+        d
+        for d in SourceDocument.objects.filter(replaced_by=None, entries=None).exclude(
+            kind=SourceDocument.Kind.VERIFICATION_REPORT
+        )
+        if not ActivityRecord.objects.filter(document__in=d.versions()).exists()
+    ]
+    if not unused:
+        return []
+    return [
+        Finding(
+            "mixed",
+            "Documents with nothing taken from them",
+            "Open each one and confirm the numbers on it, so nothing on them is left out.",
+            must_fix=False,
+            documents=unused,
+        )
+    ]

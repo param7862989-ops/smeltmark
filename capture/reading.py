@@ -21,7 +21,7 @@ from core import audit
 
 from . import gemini, pdf
 from .forms import QuantityField, months
-from .models import ITEMS, Reading, SourceDocument
+from .models import COAL_TYPES, ITEMS, Reading, SourceDocument
 
 MAX_PAGES = 10
 MAX_PIXELS = 2400  # longest side of a photo
@@ -102,7 +102,11 @@ def _schema(kind) -> dict:
         "page": {"type": "integer", "description": "Which page it is on, from 1"},
         "item": {
             "type": "string",
-            "enum": [*(key for key, i in ITEMS.items() if i.kind == kind), "other"],
+            # Which type of coal it is gets decided by _item, not by the AI.
+            "enum": [
+                *(key for key, i in ITEMS.items() if i.kind == kind and key not in COAL_TYPES),
+                "other",
+            ],
         },
         "quantity": text("The quantity alone, with the digits, commas and point as printed"),
         "unit": text(
@@ -243,7 +247,14 @@ class Suggestion:
     def initial(self) -> dict:
         """Values for the entry form."""
         found = {"quantity": self.printed or self.quantity, "unit": self.unit, "month": self.month}
-        return {"item": self.item} | {k: v for k, v in found.items() if v not in ("", None)}
+        item = {} if self.item == "coal" else {"item": self.item}
+        return item | {k: v for k, v in found.items() if v not in ("", None)}
+
+    def covers(self, item: str) -> bool:
+        """Whether an entry of this item could be the number suggested here. Coal whose type
+        isn't known, on either side, could be any coal."""
+        coals = {self.item, item} <= {"coal", *COAL_TYPES}
+        return item == self.item or (coals and "coal" in (self.item, item))
 
     def facts(self) -> dict:
         """The values that matter, for the audit log."""
@@ -267,8 +278,24 @@ def suggestions(reading) -> list[Suggestion]:
     by_item = {}
     for n in answer.get("numbers", []):
         if n["item"] in ITEMS and ITEMS[n["item"]].kind == kind:
-            by_item.setdefault(n["item"], []).append(n)
+            by_item.setdefault(_item(n), []).append(n)
     return [_suggestion(item, numbers, answer, kind) for item, numbers in by_item.items()]
+
+
+def _item(number) -> str:
+    """What the line is for. Coal gets its type only from the words printed on the line."""
+    if number["item"] != "coal":
+        return number["item"]
+    words = re.sub(r"[^a-z]", "", number["line"].lower())
+    if "semicoking" in words or "weaklycoking" in words:
+        return "coal"
+    types = {
+        "lignite": "lignite" in words,
+        "non_coking_coal": "noncoking" in words,
+        "coking_coal": "coking" in words.replace("noncoking", ""),
+    }
+    printed = [coal for coal, found in types.items() if found]
+    return printed[0] if len(printed) == 1 else "coal"
 
 
 def _suggestion(item, numbers, answer, kind) -> Suggestion:
@@ -276,6 +303,12 @@ def _suggestion(item, numbers, answer, kind) -> Suggestion:
     s.month, note = _month(answer, kind)
     if note:
         s.notes.append(note)
+
+    if item == "coal":
+        s.notes.append(
+            "The line doesn't say which type of coal this is. Choose it yourself, and ask the "
+            "supplier if you aren't sure."
+        )
 
     printed = {_unit(n) for n in numbers}
     units = {UNITS.get(_plain(p)) for p in printed}

@@ -9,6 +9,7 @@ from django.utils.timezone import localdate
 
 from .countries import COUNTRIES
 from .models import (
+    COAL_TYPES,
     ITEM_CHOICES,
     ITEMS,
     UNIT_CHOICES,
@@ -78,7 +79,10 @@ class EntryForm(forms.ModelForm):
             ("", "Choose a month"),
             *((m.isoformat(), f"{m:%B %Y}") for m in months()),
         ]
-        self.fields["item"].choices = [("", "Choose an item"), *ITEM_CHOICES]
+        self.fields["item"].choices = [
+            ("", "Choose an item"),
+            *((group, [c for c in items if c[0] != "coal"]) for group, items in ITEM_CHOICES),
+        ]
         self.fields["unit"].choices = [("", "Choose"), *UNIT_CHOICES]
         self.fields["process"].empty_label = "Choose a process"
         processes = self.fields["process"].queryset = Process.objects.all()  # limited by RLS
@@ -141,7 +145,10 @@ class EntryForm(forms.ModelForm):
         if item and data.get("process") and data.get("month"):
             good, made_in = self.instance.good, self.instance.made_in
             same = ActivityRecord.objects.filter(
-                process=data["process"], month=data["month"], item=item
+                process=data["process"],
+                month=data["month"],
+                # Coal recorded without its type is the same coal, not more of it.
+                item__in=(item, "coal") if item in COAL_TYPES else (item,),
             ).exclude(pk=self.instance.pk)
             if good or made_in:  # another maker's is a different number; one with no maker isn't
                 same = same.filter(Q(good=good, made_in=made_in) | Q(good=None, made_in=None))
@@ -149,8 +156,8 @@ class EntryForm(forms.ModelForm):
                 same = same.filter(document__in=self.versions)
             else:
                 same = same.filter(document=None)
-            if same.exists():
-                self.add_error(None, self.duplicate_message(data))
+            if found := same.first():
+                self.add_error(None, self.duplicate_message(data | {"item": found.item}))
         return data
 
     def duplicate_message(self, data) -> str:
