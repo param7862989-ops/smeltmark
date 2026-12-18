@@ -4,7 +4,7 @@ Turns a small Indian steel plant's bills, logs and supplier invoices into a veri
 CBAM emissions pack. Full plan: `PLAN.md`.
 
 ## Layout
-- `cbam_engine/` — pure-Python emissions engine: `calc.py`, `units.py`, `rulesets.py`, `factors.py` (standard fuel factors),
+- `cbam_engine/` — pure-Python emissions engine: `calc.py` (one process), `plant.py` (processes that feed each other), `units.py`, `rulesets.py`, `factors.py` (standard fuel factors),
   `defaults.py` (EU default values for bought-in steel materials, read from `data/`).
 - `config/` — Django 6 project (settings read env vars; see `.env.example`).
 - `core/` — users (email OTP login), organisations, roles, tenancy (`tenancy.py`), audit log (`audit.py`).
@@ -15,6 +15,8 @@ CBAM emissions pack. Full plan: `PLAN.md`.
 - `capture/reading.py` — AI bill reading: the questions, and the rules that turn an answer into a suggestion. `gemini.py` is the only
   file that knows the AI provider; `tasks.py` is the Celery job (`config/celery.py` is the worker app).
 - `capture/checks.py` — what is missing from a year or doesn't fit together (`run(year)` gives `Finding`s; `check_views.py` is the page).
+- `capture/emissions.py` — gathers a year's entries, has the engine calculate them, and stores a `CalculationRun`;
+  `emission_views.py` is the page.
 - `core/static/core/app.css` — the one stylesheet. Paint colours mark document kinds, always with a text label.
 - `docker/init.sql`, `compose.yml` — local Postgres with a non-superuser app role, and Redis for the worker.
 - `tests/` — pytest (`config/settings_test.py` supplies test env defaults).
@@ -73,6 +75,10 @@ CBAM emissions pack. Full plan: `PLAN.md`.
   unverified figure. `Item.cn` marks the materials that carry emissions, from Annex I of (EU) 2023/956.
 - Coal is recorded as coking, non-coking or lignite (`COAL_TYPES`). The item `coal` is only for entries from before the type was
   asked for: never offer it, never give it a factor. Bill reading takes the type only from words printed on the line.
+- A `CalculationRun` is immutable (DB trigger) and holds everything its page shows, so later edits can't change it. Its
+  `input_hash` is the SHA-256 of its `inputs`. Any change to the method must come with a new rule set or factor set version.
+- A process whose figure is incomplete says so on the page (`LEFT_OUT` in `emissions.py`), and so does every process that uses its
+  steel. Remove an entry only when those emissions are really recorded and calculated.
 - A `Finding` with `must_fix` stops the calculation. The regulation sets no limit for yield, so `LOW_SHARE` in `checks.py` is our own
   rule of thumb and only ever a warning.
 - PDFium is not thread-safe: only call it through `capture/pdf.py`, which holds a lock.
@@ -82,7 +88,7 @@ CBAM emissions pack. Full plan: `PLAN.md`.
 - Phase 3 steps: 3a documents (done), 3b plant, entries and the confirm screen (done), 3c worker and AI bill reading (done), 3d supplier (precursor) data
   (done).
 - Phase 4, checks and calculation: 4a official factors and default values (done), 4b checks (done), 4c the calculation for the
-  whole plant, stored with its input hash and rule-set version. 4c must refuse to run while `checks.run(year)` has a `must_fix` finding.
+  whole plant (done). Next: process emissions (see below), then phase 5, the outputs.
 - Bill reading was tried on made-up bills only. Try it on real ones from each state before relying on it.
 - Production logs are typed in, not read. Only the first 10 pages of a PDF are read.
 - The Gemini key is on the free tier for now; the user is moving it to a paid one.
@@ -103,11 +109,13 @@ CBAM emissions pack. Full plan: `PLAN.md`.
   against the CBAM Annex I list.
 - The interface is English only; Hindi is in the MVP scope.
 - Deleting a user with audit events is blocked (PROTECT); DPDP deletion will need anonymising.
-- No process emissions (carbonates, electrodes, mass balance) yet.
+- No process emissions (carbonates, electrodes, carbon in scrap, iron and alloys) yet, so figures for furnaces and kilns are too
+  low. They must be in before any report goes to a verifier: (EU) 2025/2547, Annex I, points 3.14.2 and 3.15.2.
 - EU default values cover iron and steel only (CN chapters 72 and 73), from (EU) 2025/2621 as replaced by (EU) 2026/1740. The
   Commission must revise them by the end of 2027. Iron ore pellets (2601 12 00) are left out; `defaults.py` says why.
-- The calculation step must also: count goods from `defaults.EXEMPT` countries as zero even when they have verified figures,
-  average several makers of one CN code by weight (Article 14), and follow `made_in` from one of our processes to the next.
+- Bought materials of one CN code are always averaged over the plant (Article 14(2)). Proving which maker's went where, to use each
+  one's own figure (Article 14(3)), isn't supported.
+- A calculation covers only the months that are over. Indirect emissions aren't calculated or shown at all.
 - Electricity is recorded but doesn't count for steel, so there are no grid factors yet. The EU's own table of them (Annex II of
   (EU) 2025/2621) is International Energy Agency data that needs a paid licence for commercial use. Don't copy it in.
 - An entry may lack its maker; the page and the checks flag it as `must_fix`.

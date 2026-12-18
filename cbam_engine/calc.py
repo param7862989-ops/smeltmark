@@ -41,6 +41,7 @@ class Precursor:
     see_direct: Quantity  # tCO2/t
     see_indirect: Quantity  # tCO2/t
     is_actual: bool  # False = EU default value used
+    cn_code: str = ""  # calculate_plant needs it, to average makers of the same code
 
 
 @dataclass(frozen=True)
@@ -105,7 +106,10 @@ def _per_tonne(total: Line, output: Quantity, output_id: str) -> Line:
 
 
 def input_hash(p: Production, ruleset: RuleSet) -> str:
-    payload = {"ruleset": ruleset.version, "production": asdict(p)}
+    return hash_of({"ruleset": ruleset.version, "production": asdict(p)})
+
+
+def hash_of(payload: dict) -> str:
     canonical = json.dumps(payload, sort_keys=True, default=str, separators=(",", ":"))
     return hashlib.sha256(canonical.encode()).hexdigest()
 

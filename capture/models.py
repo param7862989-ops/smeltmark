@@ -372,3 +372,31 @@ class ActivityRecord(TenantModel):
             "good": str(self.good_id) if self.good_id else None,
             "made_in": str(self.made_in_id) if self.made_in_id else None,
         }
+
+
+class CalculationRun(TenantModel):
+    """One calculation of a year's emissions, exactly as it came out. Rows are never changed or
+    deleted (a database trigger enforces it): new numbers mean a new run."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    year = models.PositiveSmallIntegerField()
+    through = models.DateField()  # the last month it covers, always the 1st
+    ruleset = models.CharField(max_length=50)
+    factors = models.CharField(max_length=50)
+    input_hash = models.CharField(max_length=64)  # of `inputs`
+    inputs = models.JSONField()  # what went into the engine, so anyone can work it out again
+    results = models.JSONField()  # what the page shows; see emissions.py
+    calculated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    calculated_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-calculated_at"]
+
+    def __str__(self):
+        return f"Emissions for {self.year}"
+
+    @property
+    def whole_year(self) -> bool:
+        return self.through.month == 12
