@@ -6,6 +6,7 @@
   {% include "core/field.html" with field=form.quantity %}
   {% include "core/field.html" with field=form.unit %}
 </div>
+<div id="carbon">{% include "core/field.html" with field=form.carbon %}</div>
 <div id="maker">{% include "core/field.html" with field=form.maker %}</div>
 {% include "core/field.html" with field=form.month %}
 {% include "core/field.html" with field=form.process %}
@@ -13,4 +14,5 @@
 {% if form.signed %}{% include "core/field.html" with field=form.signed %}{% endif %}
 {{ form.item_units|json_script:"item-units" }}
 {{ form.makers|json_script:"makers" }}
+{{ form.alloys|json_script:"alloys" }}
 <script src="{% static 'capture/entry.js' %}" defer></script>

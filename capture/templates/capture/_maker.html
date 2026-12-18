@@ -1,2 +1,4 @@
-{# Who made a material that brings emissions with it. Needs the entry `e`. #}
+{# What else an entry says about a material: its maker and its carbon. Needs the entry `e`. #}
+{% load capture_tags %}
 {% if e.good %}<p>Made by {{ e.good.made_by }}</p>{% elif e.made_in %}<p>Made in {{ e.made_in }}</p>{% elif e.needs_maker %}<p class="problem">No maker given yet</p>{% endif %}
+{% if e.carbon is not None %}<p>{{ e.carbon|amount }}% carbon</p>{% elif e.needs_carbon %}<p class="problem">No carbon content given yet</p>{% endif %}

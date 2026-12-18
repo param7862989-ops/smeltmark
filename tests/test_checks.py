@@ -5,8 +5,8 @@ import pytest
 from samples import PDF, add, add_process, set_role, sign_in
 
 from capture import checks
-from capture.models import COAL_TYPES, ITEMS, ActivityRecord, SuppliedGood
-from cbam_engine import IN_2026_V1, q, standard_fuel
+from capture.models import ALLOYS, COAL_TYPES, ITEMS, ActivityRecord, SuppliedGood
+from cbam_engine import IN_2026_V2, q, standard_fuel
 from core.tenancy import tenant
 
 pytestmark = pytest.mark.django_db
@@ -153,7 +153,10 @@ def test_every_material_counts_whatever_its_unit(plant):
     good_month(plant, JAN)
     good_month(plant, FEB, used="60", made="90")
     assert "More steel than material in Melting" in found(plant)
-    record(plant, FEB, "other_alloys", "40000", "kg")
+    record(plant, FEB, "limestone", "40")  # steel isn't made of limestone or electrodes
+    record(plant, FEB, "electrodes", "40")
+    assert "More steel than material in Melting" in found(plant)
+    record(plant, FEB, "other_alloys", "40000", "kg", carbon=Decimal("0.1"))
     assert found(plant) == {}
 
 
@@ -165,6 +168,7 @@ def test_ore_and_zinc_are_not_recorded_so_they_are_not_held_against_a_process(tw
     for month in (JAN, FEB):
         record(kiln, month, "output", "50")
         record(kiln, month, "non_coking_coal", "60")
+        record(kiln, month, "dolomite", "2")
         record(kiln, month, "electricity", "900", "kWh")
         good_month(coating, month, used="100", made="104")
     (f,) = found(kiln).values()
@@ -186,6 +190,37 @@ def test_material_with_no_maker(plant):
             organisation=org, item="sponge_iron", cn_code="72031000", maker="X", country="IN"
         )
         e.save()
+    assert found(plant) == {}
+
+
+def test_alloys_that_are_melted_need_their_carbon_content(plant):
+    org = plant[0]
+    good_month(plant, JAN)
+    good_month(plant, FEB)
+    e = record(plant, FEB, "other_alloys", "1")
+    (f,) = found(plant).values()
+    assert (f.title, f.entries, f.must_fix) == ("Alloys with no carbon content", [e], True)
+    with tenant(org.id):
+        ActivityRecord.objects.filter(pk=e.pk).update(carbon=0)  # zero is an answer
+    assert found(plant) == {}
+
+
+@pytest.mark.parametrize(
+    ("route", "item", "title", "must_fix"),
+    [
+        ("electric_arc_furnace", "electrodes", "No electrodes recorded for Hot end", True),
+        ("sponge_iron", "limestone", "No limestone or dolomite recorded for Hot end", False),
+    ],
+)
+def test_what_a_process_can_hardly_do_without(two_orgs, route, item, title, must_fix):
+    org, _, user, _ = two_orgs
+    plant = org, user, add_process(org, "Hot end", route), add(org, user)
+    for month in (JAN, FEB):
+        good_month(plant, month)
+        record(plant, month, "non_coking_coal", "5")
+    (f,) = found(plant).values()
+    assert (f.title, f.months, f.must_fix) == (title, [JAN, FEB], must_fix)
+    record(plant, JAN, item, "1")  # bought now and then, so once a year is enough
     assert found(plant) == {}
 
 
@@ -231,8 +266,8 @@ def test_every_fuel_offered_has_a_factor_in_every_unit():
     for key, item in ITEMS.items():
         if item.kind == "fuel_invoice" and key != "coal":
             for unit in item.units:
-                assert standard_fuel("x", key, q("1", unit), IN_2026_V1)
-    assert "coal" not in IN_2026_V1.fuels
+                assert standard_fuel("x", key, q("1", unit), IN_2026_V2)
+    assert "coal" not in IN_2026_V2.fuels
 
 
 def form_data(process, **kw):
@@ -243,6 +278,41 @@ def form_data(process, **kw):
         "unit": "t",
         "note": "",
     } | kw
+
+
+def test_every_material_has_a_factor_or_asks_for_its_carbon():
+    for key, item in ITEMS.items():
+        if item.kind == "material_invoice":
+            known = key in IN_2026_V2.carbon or key in IN_2026_V2.carbonates
+            assert known != (key in ALLOYS), key
+
+
+@pytest.mark.parametrize(
+    ("typed", "stored"),
+    [("7.2", "7.2"), ("0", "0"), ("", None), ("72", "refused"), ("-1", "refused")],
+)
+def test_the_form_takes_an_alloys_carbon(client, plant, typed, stored):
+    org, user, process, doc = plant
+    sign_in(client, user, org)
+    data = form_data(process, item="other_alloys", carbon=typed)
+    r = client.post(f"/documents/{doc.id}/entries/", data)
+    with tenant(org.id):
+        saved = ActivityRecord.objects.first()
+    if stored == "refused":
+        assert saved is None and b'class="problem"' in r.content
+    else:
+        assert saved.carbon == (None if stored is None else Decimal(stored))
+        page = client.get("/data/2026/2/").content
+        assert (b"No carbon content given yet" in page) == (stored is None)
+
+
+def test_carbon_is_kept_only_for_alloys(client, plant):
+    org, user, process, doc = plant
+    sign_in(client, user, org)
+    data = form_data(process, item="scrap", carbon="5")
+    client.post(f"/documents/{doc.id}/entries/", data)
+    with tenant(org.id):
+        assert ActivityRecord.objects.get().carbon is None
 
 
 def test_the_form_asks_which_coal(client, plant):

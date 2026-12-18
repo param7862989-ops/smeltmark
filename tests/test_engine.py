@@ -6,6 +6,8 @@ import pytest
 
 from cbam_engine import (
     EU_2025_2547_V1,
+    Carbon,
+    Carbonate,
     Electricity,
     Fuel,
     Precursor,
@@ -120,3 +122,60 @@ def test_invalid_values_rejected(bad):
 def test_floats_rejected():
     with pytest.raises(TypeError):
         q(1.5, "t")
+
+
+# --- process emissions ------------------------------------------------------
+
+
+def furnace(**kw):
+    return Production(**({"id": "melt", "cn_code": "72071114", "output": q("90", "t")} | kw))
+
+
+def test_carbon_that_goes_in_and_does_not_stay_in_the_steel_is_emitted():
+    """(100 x 0.0109 + 1 x 0.8188 - 90 x 0.0109) t of carbon x 3.664 = 3.3994592 t CO2"""
+    p = furnace(
+        carbon=(
+            Carbon("scrap", q("100", "t"), Decimal("0.0109")),
+            Carbon("electrodes", q("1000", "kg"), Decimal("0.8188")),
+            Carbon("steel", q("90", "t"), Decimal("0.0109"), leaves=True),
+        )
+    )
+    r = calculate(p, EU_2025_2547_V1)
+    assert r.direct.quantity.value == Decimal("3.3994592")
+    assert r.direct.sources == {"scrap", "electrodes", "steel"}
+    assert r.see_total.quantity.value == Decimal("3.3994592") / 90
+
+
+def test_carbonates_give_off_their_co2():
+    """10 x 0.440 + 5 x 0.522, on top of the coal"""
+    stone = (
+        Carbonate("caco3", q("10", "t"), q("0.440", "tCO2/t")),
+        Carbonate("mgco3", q("5000", "kg"), q("0.522", "tCO2/t")),
+    )
+    r = calculate(furnace(fuels=(COAL,), carbonates=stone), EU_2025_2547_V1)
+    assert r.direct.quantity.value == Decimal("244.068") + Decimal("7.01")
+    assert r.direct.sources == {"fuel-coal", "caco3", "mgco3"}
+
+
+def test_a_negative_process_counts_as_zero():
+    """Annex III, point A.3, equation 55."""
+    out = Carbon("steel", q("90", "t"), Decimal("0.0109"), leaves=True)
+    r = calculate(furnace(carbon=(out,), precursors=(SPONGE,)), EU_2025_2547_V1)
+    assert r.direct.quantity.value == 0
+    assert r.see_total.quantity.value == Decimal(100) / 90  # the precursor still counts in full
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"carbon": (Carbon("c", q("1", "t"), Decimal("1.09")),)},
+        {"carbon": (Carbon("c", q("1", "t"), Decimal("-0.1")),)},
+        {"carbon": (Carbon("c", q("-1", "t"), Decimal("0.1")),)},
+        {"carbon": (Carbon("c", q("1", "kL"), Decimal("0.1")),)},
+        {"carbonates": (Carbonate("c", q("-1", "t"), q("0.44", "tCO2/t")),)},
+        {"carbonates": (Carbonate("c", q("1", "t"), q("0.44", "tCO2/TJ")),)},
+    ],
+)
+def test_bad_materials_are_refused(bad):
+    with pytest.raises(ValueError):
+        calculate(furnace(**bad), EU_2025_2547_V1)

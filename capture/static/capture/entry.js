@@ -28,7 +28,13 @@ function fitMakers() {
   if (maker.selectedOptions[0]?.disabled) maker.value = "";
 }
 
-function fit() { fitUnits(); fitMakers(); }
+// Only an alloy's carbon has to be asked for: the rest have official values.
+const carbonBox = document.getElementById("carbon");
+const alloys = JSON.parse(document.getElementById("alloys").textContent);
+
+function fitCarbon() { carbonBox.hidden = !alloys.includes(item.value); }
+
+function fit() { fitUnits(); fitMakers(); fitCarbon(); }
 item.addEventListener("change", fit);
 fit();
 

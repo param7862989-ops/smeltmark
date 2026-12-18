@@ -51,7 +51,10 @@ This should be a fuel invoice from India. Find each fuel and the quantity suppli
     SourceDocument.Kind.MATERIAL_INVOICE: """\
 This should be a raw material invoice from India, for a steel plant. Find each material and the
 net quantity supplied.
-- Scrap includes HMS, melting scrap, turnings, borings, shredded and bundles. DRI is sponge iron.
+- Scrap includes HMS, melting scrap, turnings, borings, shredded and bundles. Scrap of cast iron
+  (CI) is iron_scrap. DRI is sponge iron.
+- Carbon raiser, carburiser and recarburiser are charge_carbon. Pet coke and CPC are petroleum_coke.
+- Quick lime, burnt lime, hydrated lime and burnt dolomite are other, never limestone or dolomite.
 - Ferro manganese, ferro chrome and ferro nickel are ferro_alloys. Ferro silicon, silico manganese
   and every other alloy are other_alloys.
 - Never give money, rates, taxes, gross or tare weights, or numbers of pieces or bags.

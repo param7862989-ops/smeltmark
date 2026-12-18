@@ -9,6 +9,7 @@ from django.utils.timezone import localdate
 
 from .countries import COUNTRIES
 from .models import (
+    ALLOYS,
     COAL_TYPES,
     ITEM_CHOICES,
     ITEMS,
@@ -62,18 +63,29 @@ class EntryForm(forms.ModelForm):
     quantity = QuantityField(max_digits=18, decimal_places=6, min_value=0)
     # A supplied good or one of our own processes; only asked for what brings emissions with it.
     maker = forms.ChoiceField(label="Who made it?", required=False)
+    carbon = QuantityField(
+        label="Carbon content, in %",
+        max_digits=5,
+        decimal_places=3,
+        min_value=0,
+        max_value=10,
+        required=False,
+        help_text="It is on the supplier's test certificate. An alloy that is melted needs it.",
+        error_messages={"max_value": "No steelmaking alloy has more than 10%% carbon."},
+    )
     signed = forms.BooleanField(
         label="I confirm this number is right and can show where it came from."
     )
 
     class Meta:
         model = ActivityRecord
-        fields = ["item", "quantity", "unit", "month", "process", "note"]
+        fields = ["item", "quantity", "unit", "carbon", "month", "process", "note"]
         labels = {"item": "What is it?", "process": "Used or made in"}
 
     def __init__(self, *args, versions=(), **kwargs):
         super().__init__(*args, **kwargs)
         self.versions = list(versions)
+        self.alloys = list(ALLOYS)  # for the page's script
         self.item_units = {key: i.units for key, i in ITEMS.items()}
         self.fields["month"].choices = [
             ("", "Choose a month"),
@@ -138,6 +150,8 @@ class EntryForm(forms.ModelForm):
         data = super().clean()
         item, unit = data.get("item"), data.get("unit")
         self._clean_maker(data, item)
+        if item not in ALLOYS:
+            data["carbon"] = None
         if item and unit and unit not in ITEMS[item].units:
             self.add_error(
                 "unit", f"{ITEMS[item].label} is measured in {' or '.join(ITEMS[item].units)}."

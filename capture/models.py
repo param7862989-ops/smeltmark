@@ -113,6 +113,10 @@ class Process(TenantModel):
     def __str__(self):
         return self.name
 
+    @property
+    def melts(self) -> bool:
+        return self.route in (self.Route.INDUCTION_FURNACE, self.Route.ELECTRIC_ARC_FURNACE)
+
     def facts(self) -> dict:
         return {"name": self.name, "route": self.route, "cn_codes": self.cn_codes}
 
@@ -143,6 +147,7 @@ ITEMS = {
     "lpg": Item("LPG", "fuel_invoice", ("kg", "t")),
     "natural_gas": Item("Natural gas", "fuel_invoice", ("SCM", "MMBtu")),
     "scrap": Item("Steel scrap", "material_invoice", ("t", "kg")),
+    "iron_scrap": Item("Cast iron scrap", "material_invoice", ("t", "kg")),
     "sponge_iron": Item("Sponge iron", "material_invoice", ("t", "kg"), ("7203",)),
     "pig_iron": Item("Pig iron", "material_invoice", ("t", "kg"), ("7201",)),
     "ferro_alloys": Item(
@@ -155,10 +160,20 @@ ITEMS = {
     "billets": Item(
         "Billets or ingots", "material_invoice", ("t", "kg"), ("7206", "7207", "7218", "7224")
     ),
+    "electrodes": Item("Graphite electrodes", "material_invoice", ("t", "kg")),
+    "charge_carbon": Item("Carbon raiser", "material_invoice", ("t", "kg")),
+    "petroleum_coke": Item("Petroleum coke", "material_invoice", ("t", "kg")),
+    "limestone": Item("Limestone (not burnt lime)", "material_invoice", ("t", "kg")),
+    "dolomite": Item("Dolomite (not burnt)", "material_invoice", ("t", "kg")),
     "output": Item("Steel made", "production_log", ("t", "kg")),
 }
 # Each type has its own factor, so coal can't be calculated without it.
 COAL_TYPES = ("non_coking_coal", "coking_coal", "lignite")
+# Used in making steel, but steel isn't made of them.
+CARBONATES = ("limestone", "dolomite")
+ADDED_CARBON = ("electrodes", "charge_carbon", "petroleum_coke")
+# Their carbon depends on the grade, so it comes from the supplier's test certificate.
+ALLOYS = ("ferro_alloys", "other_alloys")
 ITEM_GROUPS = {
     "electricity_bill": "Electricity",
     "fuel_invoice": "Fuel burned",
@@ -321,6 +336,9 @@ class ActivityRecord(TenantModel):
     made_in = models.ForeignKey(
         Process, null=True, on_delete=models.PROTECT, related_name="passed_on"
     )
+    carbon = models.DecimalField(  # only for ALLOYS
+        "carbon content, in %", max_digits=5, decimal_places=3, null=True, blank=True
+    )
     note = models.CharField(max_length=500, blank=True)
     confirmed_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
@@ -341,6 +359,10 @@ class ActivityRecord(TenantModel):
                 name="entry_has_a_source",
             ),
             models.CheckConstraint(condition=models.Q(quantity__gte=0), name="entry_not_negative"),
+            models.CheckConstraint(
+                condition=models.Q(carbon=None) | models.Q(carbon__gte=0, carbon__lte=10),
+                name="entry_carbon_is_possible",
+            ),
             models.CheckConstraint(condition=models.Q(month__day=1), name="entry_month_is_1st"),
             models.CheckConstraint(
                 condition=models.Q(good=None) | models.Q(made_in=None), name="entry_has_one_maker"
@@ -359,9 +381,15 @@ class ActivityRecord(TenantModel):
         """It brings emissions with it, and nobody has said whose."""
         return bool(ITEMS[self.item].cn) and not (self.good_id or self.made_in_id)
 
+    @property
+    def needs_carbon(self) -> bool:
+        """An alloy that was melted, and nobody has said how much carbon is in it."""
+        return self.item in ALLOYS and self.process.melts and self.carbon is None
+
     def facts(self) -> dict:
         """The values that matter, for the audit log."""
         return {
+            "carbon": None if self.carbon is None else f"{self.carbon.normalize():f}",
             "month": f"{self.month:%Y-%m}",
             "process": str(self.process_id),
             "item": self.item,

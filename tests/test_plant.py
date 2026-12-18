@@ -8,6 +8,8 @@ import pytest
 
 from cbam_engine import (
     EU_2025_2547_V2,
+    Carbon,
+    Carbonate,
     Fuel,
     OwnPrecursor,
     Precursor,
@@ -104,6 +106,32 @@ def test_share_that_rests_on_default_values():
     r = run(step("p", "1", precursors=[bought("v", "1", "1", True), bought("d", "1", "3")]))
     assert r.default_share["p"] == Decimal("0.75")
     assert run(step("p", "1")).default_share["p"] == 0
+
+
+def test_process_emissions_travel_to_the_next_process():
+    """Melting: limestone 1 x 0.44, and carbon (10 x 0.04 - 10 x 0.01) x 3.664 = 1.0992."""
+    made = Production(
+        "melt",
+        "72071114",
+        q("10", "t"),
+        carbonates=(Carbonate("stone", q("1", "t"), see("0.44")),),
+        carbon=(
+            Carbon("pig", q("10", "t"), Decimal("0.04")),
+            Carbon("out", q("10", "t"), Decimal("0.01"), leaves=True),
+        ),
+    )
+    r = run(Step(made), step("roll", "10", own=[OwnPrecursor("b", q("10", "t"), "melt")]))
+    assert r.emissions["out"].quantity.value == Decimal("-0.3664")
+    assert r.results["roll"].see_total.quantity == see("0.15392")
+    assert {"stone", "pig", "out"} <= r.results["roll"].see_total.sources
+
+
+def test_the_default_share_is_never_more_than_everything():
+    steel = Carbon("out", q("1", "t"), Decimal("0.01"), leaves=True)
+    p = Production(
+        "p", "72071114", q("1", "t"), carbon=(steel,), precursors=(bought("d", "1", "3"),)
+    )
+    assert run(Step(p)).default_share["p"] == 1
 
 
 def test_the_same_inputs_give_the_same_hash_in_any_order():

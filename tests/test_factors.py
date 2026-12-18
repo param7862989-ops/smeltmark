@@ -11,11 +11,14 @@ from cbam_engine import (
     EU_2025_2547_V1,
     EU_2025_2547_V2,
     IN_2026_V1,
+    IN_2026_V2,
     Production,
     UnitError,
     calculate,
     default_value,
     q,
+    standard_carbon,
+    standard_carbonate,
     standard_fuel,
 )
 
@@ -74,6 +77,47 @@ def test_an_unknown_fuel_is_refused():
 def test_every_factor_says_where_it_came_from():
     for name, factor in IN_2026_V1.fuels.items():
         assert factor.sources, name
+
+
+# --- carbon and carbonates ---------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("material", "content"),
+    [  # (EU) 2025/2547, Annex II, point G, Table 5
+        ("sponge_iron", "0.0191"),
+        ("electrodes", "0.8188"),
+        ("charge_carbon", "0.8297"),
+        ("petroleum_coke", "0.8706"),
+        ("pig_iron", "0.0409"),
+        ("iron_scrap", "0.0409"),
+        ("scrap", "0.0109"),
+        ("billets", "0.0109"),
+        ("steel", "0.0109"),
+    ],
+)
+def test_carbon_contents(material, content):
+    c = standard_carbon("c", material, q("5", "t"), IN_2026_V2)
+    assert (c.content, c.mass, c.leaves) == (Decimal(content), q("5", "t"), False)
+
+
+def test_carbonates():
+    """Dolomite is CaMg(CO3)2. Table 3's formula: 2 x 44.009 / (40.078 + 24.305 + 2 x 60.008)"""
+    stone = standard_carbonate("c", "limestone", q("1", "t"), IN_2026_V2)
+    assert stone.emission_factor == q("0.440", "tCO2/t")
+    by_formula = (
+        2 * Decimal("44.009") / (Decimal("40.078") + Decimal("24.305") + 2 * Decimal("60.008"))
+    )
+    dolomite = standard_carbonate("c", "dolomite", q("1", "t"), IN_2026_V2).emission_factor
+    assert dolomite.value == round(by_formula, 3)
+
+
+def test_the_second_factor_set_only_adds_to_the_first():
+    assert IN_2026_V2.fuels == IN_2026_V1.fuels
+    assert not IN_2026_V1.carbon and not IN_2026_V1.carbonates  # published, so never changed
+    for make, unknown in ((standard_carbon, "ferro_alloys"), (standard_carbonate, "lime")):
+        with pytest.raises(ValueError, match="no standard"):
+            make("x", unknown, q("1", "t"), IN_2026_V2)
 
 
 # --- default values for bought-in materials ----------------------------------

@@ -25,7 +25,7 @@
   <p><a href="{% url 'checks_year' year %}">Open the checks</a> to see where each problem is.</p>
 </section>
 {% elif changed %}
-<p class="note error">The numbers have changed since this was calculated.{% if request.can_edit %} Calculate it again before you use it.{% endif %}</p>
+<p class="note error">The numbers or the rules have changed since this was calculated.{% if request.can_edit %} Calculate it again before you use it.{% endif %}</p>
 {% endif %}
 {% if run %}
 <div class="stacked">
@@ -38,12 +38,14 @@
   <p class="figure"><strong>{{ p.per_tonne|rounded:5 }}</strong> tonnes of CO2e per tonne made</p>
   {% if p.lines %}
   <div class="billet" aria-hidden="true">
-    {% for l in p.lines %}<span class="{{ l.kind }}" style="flex-grow: {{ l.share }}"></span>{% endfor %}
+    {% for l in p.lines %}{% if not l.leaves %}<span class="{{ l.kind }}" style="flex-grow: {{ l.share }}"></span>{% endif %}{% endfor %}
   </div>
   {% endif %}
   <p>{{ p.emissions|rounded:0 }} tonnes of CO2e over {{ p.output|rounded:3 }} tonnes made. The same figure holds for every CN code this process makes: {{ p.cn_codes|join:", " }}.</p>
   {% if p.default_share != "0" %}<p>{{ p.default_share|percent }} of it rests on EU default values.</p>{% endif %}
-  {% if p.left_out %}<p class="note plain"><strong>Not the final figure.</strong> It leaves out {{ p.left_out }}. Smeltmark doesn't record those yet, and the EU method counts them.</p>{% endif %}
+  {% if p.left_out %}<p class="note plain"><strong>Not the final figure.</strong> It leaves out {{ p.left_out }}. The EU method counts that too.</p>{% endif %}
+  {% if p.below_zero %}<p class="note plain">More carbon stayed in what this process made than its own fuel and materials gave off, so that part counts as zero. Check that everything melted is recorded.</p>{% endif %}
+  {% if p.not_recorded %}<p>Not recorded here: {{ p.not_recorded|join:", " }}. If any was used, enter it, because it counts.</p>{% endif %}
   {% if p.too_low_from %}<p class="note plain"><strong>Not the final figure.</strong> It uses steel from {{ p.too_low_from|join:" and " }}, whose figure leaves something out.</p>{% endif %}
   <ul class="entries wide">
     {% for l in p.lines %}
@@ -60,7 +62,7 @@
         {% for r in l.references %}<small>{{ r }}</small>{% endfor %}
         {% include "capture/_sources.html" with entries=l.entries %}
       </div>
-      <span>{{ l.share|percent }}</span>
+      <span>{% if not l.leaves %}{{ l.share|percent }}{% endif %}</span>
     </li>
     {% empty %}
     <li class="unpainted"><p>No fuel burned and no material that brings emissions with it.</p></li>
@@ -78,7 +80,7 @@
   <dl>
     <div><dt>Calculated</dt><dd>{{ run.calculated_at|date:"j M Y, H:i" }} by {{ run.calculated_by.email }}</dd></div>
     <div><dt>Rules</dt><dd>{{ run.ruleset }}</dd></div>
-    <div><dt>Fuel factors</dt><dd>{{ run.factors }}</dd></div>
+    <div><dt>Factors</dt><dd>{{ run.factors }}</dd></div>
     <div><dt>Fingerprint of the numbers used (SHA-256)</dt><dd class="hash">{{ run.input_hash }}</dd></div>
   </dl>
 </section>

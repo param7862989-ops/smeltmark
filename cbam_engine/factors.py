@@ -1,22 +1,24 @@
-"""Standard factors for the fuels a small Indian steel plant burns.
+"""Standard factors for the fuels a small Indian steel plant burns and the materials it melts.
 
 Annex II, point B.5.2 of (EU) 2025/2547 says which standard value to use: the one in the country's
 latest national inventory (type II) if there is one, and only otherwise the table in the
 regulation (type I). India's inventory has its own values for coal and uses the IPCC 2006 defaults
-for liquid and gaseous fuels, which are also what the regulation's table prints.
+for liquid and gaseous fuels, which are also what the regulation's table prints. It has none for the
+carbon in steelmaking materials: its section 4.4.1 reports iron and steel as "included elsewhere",
+with the fuels. So those come from the regulation's own tables.
 
 Once a plant's report has used a set, never edit it: add a new one.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from decimal import Decimal
 
-from .calc import Fuel
+from .calc import CARBON_TO_CO2, Carbon, Carbonate, Fuel
 from .units import Quantity, UnitError, q
 
-CARBON_TO_CO2 = Decimal("3.664")  # t CO2 per t C: Annex II, point B.3.1.1, equation 9
-
 TABLE_1 = "(EU) 2025/2547, Annex II, point G, Table 1 (IPCC 2006)"
+TABLE_3 = "(EU) 2025/2547, Annex II, point G, Table 3"
+TABLE_5 = "(EU) 2025/2547, Annex II, point G, Table 5 (IPCC 2006)"
 INDIA_COAL = (
     "India, Fourth Biennial Update Report (December 2024), Table 2.8, iron and steel; "
     "India's National Inventory Document of 30 April 2026, section 3.2.5.1, keeps this method"
@@ -42,6 +44,8 @@ class FuelFactor:
 class FactorSet:
     version: str
     fuels: dict[str, FuelFactor]
+    carbon: dict[str, Decimal] = field(default_factory=dict)  # t of carbon per t: TABLE_5
+    carbonates: dict[str, Quantity] = field(default_factory=dict)  # pure rock: TABLE_3
 
 
 def _coal(ncv: str, carbon: str) -> FuelFactor:
@@ -75,7 +79,28 @@ IN_2026_V1 = FactorSet(
     },
 )
 
-FACTOR_SETS = {s.version: s for s in (IN_2026_V1,)}
+# Adds what the metal, the electrodes and the fluxes give off.
+IN_2026_V2 = FactorSet(
+    version="in-2026-v2",
+    fuels=IN_2026_V1.fuels,
+    carbon={
+        "scrap": Decimal("0.0109"),
+        "billets": Decimal("0.0109"),  # they are steel
+        "steel": Decimal("0.0109"),
+        "iron_scrap": Decimal("0.0409"),
+        "pig_iron": Decimal("0.0409"),
+        "sponge_iron": Decimal("0.0191"),
+        "electrodes": Decimal("0.8188"),
+        "charge_carbon": Decimal("0.8297"),
+        "petroleum_coke": Decimal("0.8706"),
+    },
+    carbonates={
+        "limestone": q("0.440", "tCO2/t"),  # CaCO3
+        "dolomite": q("0.477", "tCO2/t"),  # CaMg(CO3)2, by the general formula under the table
+    },
+)
+
+FACTOR_SETS = {s.version: s for s in (IN_2026_V1, IN_2026_V2)}
 
 
 def standard_fuel(id: str, fuel: str, amount: Quantity, factors: FactorSet) -> Fuel:
@@ -91,3 +116,17 @@ def standard_fuel(id: str, fuel: str, amount: Quantity, factors: FactorSet) -> F
         if ncv.unit.endswith(f"/{sold_by}"):
             return Fuel(id, amount, ncv, factor.emission_factor)
     raise UnitError(f"{id}: no official way to turn {amount.unit} of {fuel} into heat")
+
+
+def standard_carbon(
+    id: str, material: str, mass: Quantity, factors: FactorSet, leaves: bool = False
+) -> Carbon:
+    if material not in factors.carbon:
+        raise ValueError(f"{id}: no standard carbon content for {material} in {factors.version}")
+    return Carbon(id, mass, factors.carbon[material], leaves)
+
+
+def standard_carbonate(id: str, rock: str, mass: Quantity, factors: FactorSet) -> Carbonate:
+    if rock not in factors.carbonates:
+        raise ValueError(f"{id}: no standard factor for {rock} in {factors.version}")
+    return Carbonate(id, mass, factors.carbonates[rock])

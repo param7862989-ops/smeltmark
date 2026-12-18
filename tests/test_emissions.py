@@ -69,10 +69,12 @@ def plant(two_orgs):
 
     Over January and February, by hand:
       Melting: 100 t sponge iron at India's default, 4.2 + 10% = 4.62 -> 462 t CO2
-               462 / 200 t made = 2.31 per tonne
+               carbon: 130 t scrap x 0.0109 + 100 t sponge iron x 0.0191 - 200 t steel x 0.0109
+                       = 1.417 + 1.91 - 2.18 = 1.147 t, x 3.664 = 4.202608 t CO2
+               466.202608 / 200 t made = 2.33101304 per tonne
       Rolling: 20 t non-coking coal x 17.09 GJ/t x 26.39 tC/TJ x 3.664 = 33.049653728
-               160 t of Melting's billets x 2.31 = 369.6
-               (33.049653728 + 369.6) / 152 t made = 2.649010879789...
+               160 t of Melting's billets x 2.33101304 = 372.9620864
+               406.011740128 / 152 t made = 2.67113...
     """
     org, _, user, _ = two_orgs
     melting, rolling = add_process(org), add_process(org, "Rolling", "rolling_mill")
@@ -104,6 +106,10 @@ def results(run):
     return {p["name"]: p for p in run.results["processes"]}
 
 
+def _sponge(run):
+    return next(x for x in results(run)["Melting"]["lines"] if x["maker"])
+
+
 # --- the numbers ------------------------------------------------------------
 
 
@@ -111,25 +117,36 @@ def test_the_whole_plant_by_hand(plant):
     org, user, *_ = plant
     run, new = calculate(org, user)
     assert new and (run.year, run.through, run.whole_year) == (2026, FEB, False)
-    assert (run.ruleset, run.factors) == ("eu-2025-2547-v2", "in-2026-v1")
+    assert (run.ruleset, run.factors) == ("eu-2025-2547-v2", "in-2026-v2")
     assert [p["name"] for p in run.results["processes"]] == ["Melting", "Rolling"]
     melting, rolling = results(run).values()
-    assert Decimal(melting["per_tonne"]) == Decimal("2.31")
+    assert Decimal(melting["per_tonne"]) == Decimal("2.33101304")
     coal, billets = rolling["lines"]
     assert Decimal(coal["emissions"]) == Decimal("33.049653728")
-    assert Decimal(billets["emissions"]) == Decimal("369.6")
-    assert Decimal(rolling["emissions"]) == Decimal("402.649653728")
-    assert Decimal(rolling["per_tonne"]) == Decimal("402.649653728") / 152
-    # everything but the coal comes from a default value
-    assert Decimal(melting["default_share"]) == 1
-    share = Decimal("369.6") / Decimal("402.649653728")
+    assert Decimal(billets["emissions"]) == Decimal("372.9620864")
+    assert Decimal(rolling["emissions"]) == Decimal("406.011740128")
+    assert Decimal(rolling["per_tonne"]) == Decimal("406.011740128") / 152
+    # the sponge iron's 4.62 is the only default value: 462 t in Melting, 160/200 of it in Rolling
+    share = Decimal(462) / Decimal("466.202608")
+    assert abs(Decimal(melting["default_share"]) - share) < Decimal("1e-20")
+    share = Decimal("369.6") / Decimal("406.011740128")
     assert abs(Decimal(rolling["default_share"]) - share) < Decimal("1e-20")
 
 
 def test_every_line_names_its_basis_and_its_documents(plant):
     org, user, *_, doc, _ = plant
     melting, rolling = results(calculate(org, user)[0]).values()
-    (sponge,) = melting["lines"]  # scrap and electricity bring nothing
+    scrap, sponge, carbon, steel = melting["lines"]  # electricity brings nothing
+    assert [line["label"] for line in (scrap, carbon, steel)] == [
+        "Carbon in steel scrap",
+        "Carbon in sponge iron",
+        "Carbon that stayed in what was made",
+    ]
+    assert [Decimal(line["emissions"]) for line in (scrap, carbon, steel)] == [
+        Decimal(tonnes) * Decimal("3.664") for tonnes in ("1.417", "1.91", "-2.18")
+    ]
+    assert all("Table 5" in line["references"][0] for line in (scrap, carbon, steel))
+    assert sponge["maker"] == "Dri Ltd" and carbon["maker"] == ""
     assert "EU default value for India" in sponge["basis"]
     assert sponge["references"] == [
         "(EU) 2026/1740: 4.200 for CN 7203, plus the 10% mark-up for 2026"
@@ -143,12 +160,14 @@ def test_every_line_names_its_basis_and_its_documents(plant):
 def test_verified_figures_replace_the_default_for_their_year_only(plant):
     org, user, *_, doc, good = plant
     add_figures(org, user, good, doc, "9", year=2027)
-    assert "default" in results(calculate(org, user)[0])["Melting"]["lines"][0]["basis"]
+    assert "default" in _sponge(calculate(org, user)[0])["basis"]
     add_figures(org, user, good, doc, "1.5")
-    melting = results(calculate(org, user)[0])["Melting"]
-    assert Decimal(melting["per_tonne"]) == Decimal("0.75")
-    assert "verified by TUV" in melting["lines"][0]["basis"]
-    assert melting["lines"][0]["report"] == str(doc.id) and melting["default_share"] == "0"
+    run = calculate(org, user)[0]
+    melting = results(run)["Melting"]
+    assert Decimal(melting["per_tonne"]) == Decimal("0.77101304")  # (150 + 4.202608) / 200
+    sponge = _sponge(run)
+    assert "verified by TUV" in sponge["basis"] and sponge["report"] == str(doc.id)
+    assert melting["default_share"] == "0"
 
 
 def test_goods_from_exempt_countries_count_as_zero_whatever_their_report_says(plant):
@@ -156,9 +175,9 @@ def test_goods_from_exempt_countries_count_as_zero_whatever_their_report_says(pl
     add_figures(org, user, good, doc, "1.5")
     with tenant(org.id):
         SuppliedGood.objects.update(country="DE")
-    melting = results(calculate(org, user)[0])["Melting"]
-    assert Decimal(melting["per_tonne"]) == 0
-    assert "Made in Germany" in melting["lines"][0]["basis"]
+    run = calculate(org, user)[0]  # only the carbon is left: 4.202608 / 200
+    assert Decimal(results(run)["Melting"]["per_tonne"]) == Decimal("0.02101304")
+    assert "Made in Germany" in _sponge(run)["basis"]
 
 
 def test_makers_of_one_code_are_averaged(plant):
@@ -167,7 +186,7 @@ def test_makers_of_one_code_are_averaged(plant):
     other = add_good(org, maker="Better Ltd")
     add_figures(org, user, other, doc, "1.65")
     record(org, user, melting, doc, FEB, "sponge_iron", "50", good=other)
-    lines = results(calculate(org, user)[0])["Melting"]["lines"]
+    lines = [x for x in results(calculate(org, user)[0])["Melting"]["lines"] if x["maker"]]
     assert [Decimal(line["rate"]) for line in lines] == [Decimal("3.63")] * 2
     assert sum(Decimal(line["emissions"]) for line in lines) == Decimal("544.5")
     assert all("Article 14(2)" in line["references"][-1] for line in lines)
@@ -180,10 +199,103 @@ def test_months_that_are_not_over_are_left_out(plant):
     assert calculate(org, user) == (before, False)
 
 
-def test_what_is_not_recorded_yet_is_said(plant):
-    melting, rolling = results(calculate(*plant[:2])[0]).values()
-    assert "carbon in scrap" in melting["left_out"] and melting["too_low_from"] == []
-    assert rolling["left_out"] == "" and rolling["too_low_from"] == ["Melting"]
+def line(process, label):
+    return next(x for x in process["lines"] if x["label"] == label)
+
+
+def test_everything_added_to_a_furnace_counts(plant):
+    """On top of the 4.202608 t, by hand:
+    electrodes 2 t x 0.8188, carbon raiser 1 t x 0.8297, petroleum coke 1 t x 0.8706,
+    cast iron scrap 10 t x 0.0409, ferro-silicon 2 t at 0.15% = 0.003 t
+      -> (1.6376 + 0.8297 + 0.8706 + 0.409 + 0.003) x 3.664 = 13.7393...
+    limestone 3 t x 0.440 + dolomite 2 t x 0.477 = 2.274"""
+    org, user, melting, _, doc, _ = plant
+    before = Decimal(results(calculate(org, user)[0])["Melting"]["emissions"])
+    record(org, user, melting, doc, FEB, "electrodes", "2000", "kg")
+    record(org, user, melting, doc, FEB, "charge_carbon", "1")
+    record(org, user, melting, doc, FEB, "petroleum_coke", "1")
+    record(org, user, melting, doc, FEB, "iron_scrap", "10")
+    record(org, user, melting, doc, FEB, "other_alloys", "2", carbon=Decimal("0.15"))
+    record(org, user, melting, doc, FEB, "limestone", "3")
+    record(org, user, melting, doc, FEB, "dolomite", "2000", "kg")
+    process = results(calculate(org, user)[0])["Melting"]
+    added = Decimal("3.7499") * Decimal("3.664") + Decimal("2.274")
+    assert Decimal(process["emissions"]) - before == added
+    assert (
+        "test certificate"
+        in line(process, "Carbon in other alloys, such as ferro-silicon")["basis"]
+    )
+    assert "Table 3" in line(process, "Dolomite (not burnt)")["references"][0]
+    assert process["not_recorded"] == []
+
+
+def test_ferro_alloys_bring_their_makers_emissions_and_their_carbon(plant):
+    org, user, melting, _, doc, _ = plant
+    good = add_good(org, item="ferro_alloys", cn_code="72021120", maker="Alloy Ltd")
+    add_figures(org, user, good, doc, "3")
+    e = record(org, user, melting, doc, FEB, "ferro_alloys", "2", good=good)
+    assert refusals(org, user) == ["Alloys with no carbon content"]
+    with tenant(org.id):
+        ActivityRecord.objects.filter(pk=e.pk).update(carbon=Decimal("7.2"))
+    process = results(calculate(org, user)[0])["Melting"]
+    label = "Ferro-manganese, chrome or nickel"
+    assert Decimal(line(process, label)["emissions"]) == 6
+    carbon = line(process, "Carbon in ferro-manganese, chrome or nickel")
+    assert Decimal(carbon["emissions"]) == Decimal("0.144") * Decimal("3.664")
+
+
+def test_rolling_keeps_no_carbon_balance(plant):
+    """Annex I, point 3.16.2: the steel going in and coming out isn't melted. Added carbon burns."""
+    org, user, _, rolling, doc, _ = plant
+    record(org, user, rolling, doc, FEB, "petroleum_coke", "1")
+    lines = results(calculate(org, user)[0])["Rolling"]["lines"]
+    assert [x["label"] for x in lines] == [
+        "Non-coking coal (steam coal)",
+        "Billets or ingots",
+        "Petroleum coke",
+    ]
+
+
+def test_a_sponge_iron_kiln_keeps_some_of_its_coal_in_the_iron(two_orgs):
+    """120 t coal x 1.6524826864 = 198.297922368; dolomite 4 t x 0.477 = 1.908;
+    100 t of iron keeps 1.91 t of carbon = 6.99824. Together 193.207682368 over 100 t."""
+    org, _, user, _ = two_orgs
+    kiln, doc = add_process(org, "Kiln", "sponge_iron"), add(org, user)
+    with tenant(org.id):
+        kiln.cn_codes = ["72031000"]
+        kiln.save()
+    for m in (JAN, FEB):
+        record(org, user, kiln, doc, m, "non_coking_coal", "60")
+        record(org, user, kiln, doc, m, "dolomite", "2")
+        record(org, user, kiln, doc, m, "output", "50")
+    process = results(calculate(org, user)[0])["Kiln"]
+    assert Decimal(process["per_tonne"]) == Decimal("1.93207682368")
+
+
+def test_more_carbon_out_than_in_counts_as_zero_and_is_said(client, two_orgs):
+    org, _, user, _ = two_orgs
+    melting, doc = add_process(org), add(org, user)
+    for m in (JAN, FEB):  # alloys with almost no carbon, so nearly nothing goes in
+        record(org, user, melting, doc, m, "other_alloys", "100", carbon=Decimal("0.1"))
+        record(org, user, melting, doc, m, "output", "90")
+    process = results(calculate(org, user)[0])["Melting"]
+    assert process["below_zero"] and process["per_tonne"] == "0"
+    sign_in(client, user, org)
+    assert b"that part counts as zero" in client.get("/emissions/").content
+
+
+def test_what_may_be_missing_is_said(client, plant):
+    org, user, melting, *_ = plant
+    first, second = results(calculate(org, user)[0]).values()
+    assert first["left_out"] == "" and "graphite electrodes" in first["not_recorded"]
+    assert second["not_recorded"] == [] and second["too_low_from"] == []
+    with tenant(org.id):
+        melting.route = "other"  # it may melt metal or not: the page has to say so
+        melting.save()
+    first, second = results(calculate(org, user)[0]).values()
+    assert "carbon in the metal" in first["left_out"] and second["too_low_from"] == ["Melting"]
+    sign_in(client, user, org)
+    assert b"Not the final figure" in client.get("/emissions/").content
 
 
 # --- refusing ---------------------------------------------------------------
@@ -337,8 +449,8 @@ def test_calculate_and_read_the_page(client, plant):
     assert b"Not calculated yet" in client.get("/emissions/").content
     html = client.post("/emissions/2026/calculate/", follow=True).content.decode()
     assert "Calculated 2026 up to February" in html
-    assert "<strong>2.31</strong>" in html and "<strong>2.64901</strong>" in html
-    assert "calculate again once December is in" in html and "Not the final figure" in html
+    assert "<strong>2.33101</strong>" in html and "<strong>2.67113</strong>" in html
+    assert "calculate again once December is in" in html and "Not the final figure" not in html
     assert f'href="/documents/{doc.id}/"' in html
     html = client.post("/emissions/2026/calculate/", follow=True).content
     assert b"Nothing has changed" in html
@@ -348,7 +460,7 @@ def test_the_page_says_when_the_numbers_have_moved_on(client, plant):
     org, user, _, rolling, doc, _ = plant
     old = calculate(org, user)[0]
     sign_in(client, user, org)
-    warning = b"numbers have changed since"
+    warning = b"have changed since this was calculated"
     assert warning not in client.get("/emissions/").content
     record(org, user, rolling, doc, FEB, "lpg", "1")
     assert warning in client.get("/emissions/").content
@@ -379,5 +491,5 @@ def test_read_only_roles_can_look_but_not_calculate(client, plant, role):
     set_role(user, role)
     sign_in(client, user, org)
     html = client.get("/emissions/").content
-    assert b"2.31" in html and b"calculate/" not in html
+    assert b"2.33101" in html and b"calculate/" not in html
     assert client.post("/emissions/2026/calculate/").status_code == 403

@@ -12,7 +12,15 @@ from decimal import Decimal
 from cbam_engine import q
 
 from .forms import months
-from .models import COAL_TYPES, ITEMS, ActivityRecord, Process, SourceDocument
+from .models import (
+    ADDED_CARBON,
+    CARBONATES,
+    COAL_TYPES,
+    ITEMS,
+    ActivityRecord,
+    Process,
+    SourceDocument,
+)
 
 # Melting and rolling usually turn well over this share of the material into steel. A rule of
 # thumb, not from the regulation, so falling below it never stops a calculation.
@@ -83,7 +91,11 @@ def _process(process, finished, entries) -> list[Finding]:
     recorded = [m for m in finished if by_month[m]]
     logged = [m for m in recorded if by_month[m]["production_log"]]
     made = {m: _tonnes(by_month[m]["production_log"]) for m in logged}
-    used = {m: _tonnes(by_month[m]["material_invoice"]) for m in logged}
+    metal = {
+        m: [e for e in by_month[m]["material_invoice"] if e.item not in ADDED_CARBON + CARBONATES]
+        for m in logged
+    }
+    used = {m: _tonnes(metal[m]) for m in logged}
     running = [m for m in logged if made[m]]
 
     found = [
@@ -110,6 +122,7 @@ def _process(process, finished, entries) -> list[Finding]:
         ),
         *_fuel(process, running, by_month),
         *_material(process, logged, made, used),
+        *_added(process, running, {e.item for e in entries}),
     ]
     return [f for f in found if f.months or f.fits]
 
@@ -140,6 +153,32 @@ def _fuel(process, running, by_month) -> list[Finding]:
         )
         for fuel in burned
     ]
+
+
+def _added(process, running, recorded) -> list[Finding]:
+    """Things a process can hardly do without, so leaving them out for a whole year is a gap."""
+    if process.route == Route.ELECTRIC_ARC_FURNACE and "electrodes" not in recorded:
+        return [
+            Finding(
+                "material_invoice",
+                f"No electrodes recorded for {process}",
+                "An arc furnace burns its electrodes away, and that counts. Enter the weight "
+                "used, which is what you bought less what is still in stock.",
+                months=running,
+            )
+        ]
+    if process.route == Route.SPONGE_IRON and not recorded & set(CARBONATES):
+        return [
+            Finding(
+                "material_invoice",
+                f"No limestone or dolomite recorded for {process}",
+                "Most kilns add one of them to take out sulphur, and it gives off CO2. If yours "
+                "does, add the invoices.",
+                must_fix=False,
+                months=running,
+            )
+        ]
+    return []
 
 
 def _name(item: str) -> str:
@@ -195,6 +234,13 @@ def _entries(entries) -> list[Finding]:
             "These bring their maker's emissions into your steel. Open each one and say who "
             "made it.",
             entries=[e for e in entries if e.needs_maker],
+        ),
+        Finding(
+            "material_invoice",
+            "Alloys with no carbon content",
+            "The carbon in them burns off in the furnace. Open each one and enter the percentage "
+            "from the supplier's test certificate.",
+            entries=[e for e in entries if e.needs_carbon],
         ),
         Finding(
             "fuel_invoice",

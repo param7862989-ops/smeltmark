@@ -4,7 +4,7 @@ Turns a small Indian steel plant's bills, logs and supplier invoices into a veri
 CBAM emissions pack. Full plan: `PLAN.md`.
 
 ## Layout
-- `cbam_engine/` — pure-Python emissions engine: `calc.py` (one process), `plant.py` (processes that feed each other), `units.py`, `rulesets.py`, `factors.py` (standard fuel factors),
+- `cbam_engine/` — pure-Python emissions engine: `calc.py` (one process), `plant.py` (processes that feed each other), `units.py`, `rulesets.py`, `factors.py` (standard factors for fuels, carbon and carbonates),
   `defaults.py` (EU default values for bought-in steel materials, read from `data/`).
 - `config/` — Django 6 project (settings read env vars; see `.env.example`).
 - `core/` — users (email OTP login), organisations, roles, tenancy (`tenancy.py`), audit log (`audit.py`).
@@ -42,7 +42,7 @@ CBAM emissions pack. Full plan: `PLAN.md`.
   an unknown conversion raises `UnitError` and stops the run.
 - Every output line keeps the ids of the inputs it came from (`Line.sources`).
 - Rule sets are versioned (`eu-2025-2547-v2` is the current one). Never edit a published rule set; add a new version. The same
-  goes for factor sets (`in-2026-v1`) and the default-value files in `cbam_engine/data/`.
+  goes for factor sets (`in-2026-v2` is the current one) and the default-value files in `cbam_engine/data/`.
 - Every standard factor names its official source. For fuels, India's latest national inventory comes before the regulation's own
   table: (EU) 2025/2547, Annex II, point B.5.2. Never take a factor from a search result or a blog; open the document.
 - The default-value files are extracted from the Official Journal text, never typed. A test checks that the "origin unknown"
@@ -77,8 +77,13 @@ CBAM emissions pack. Full plan: `PLAN.md`.
   asked for: never offer it, never give it a factor. Bill reading takes the type only from words printed on the line.
 - A `CalculationRun` is immutable (DB trigger) and holds everything its page shows, so later edits can't change it. Its
   `input_hash` is the SHA-256 of its `inputs`. Any change to the method must come with a new rule set or factor set version.
-- A process whose figure is incomplete says so on the page (`LEFT_OUT` in `emissions.py`), and so does every process that uses its
-  steel. Remove an entry only when those emissions are really recorded and calculated.
+- A process whose figure is incomplete says so on the page (`left_out` in `emissions.py`), and so does every process that uses its
+  steel. Today that is only the route "Other", which may or may not melt metal.
+- Carbon balance: furnaces and kilns count the carbon that goes in less what stays in the product, (EU) 2025/2547, Annex I, points
+  3.14.2 and 3.15.2. Rolling doesn't (3.16.2). One entry can be two inputs: sponge iron carries its maker's emissions, and the carbon
+  in it burns off here (input id ending in `:carbon`).
+- Alloys have no official carbon content, so `ActivityRecord.carbon` comes from the supplier's test certificate. Every other
+  material uses the regulation's Table 3 or 5: India's inventory prints none for steel.
 - A `Finding` with `must_fix` stops the calculation. The regulation sets no limit for yield, so `LOW_SHARE` in `checks.py` is our own
   rule of thumb and only ever a warning.
 - PDFium is not thread-safe: only call it through `capture/pdf.py`, which holds a lock.
@@ -88,7 +93,7 @@ CBAM emissions pack. Full plan: `PLAN.md`.
 - Phase 3 steps: 3a documents (done), 3b plant, entries and the confirm screen (done), 3c worker and AI bill reading (done), 3d supplier (precursor) data
   (done).
 - Phase 4, checks and calculation: 4a official factors and default values (done), 4b checks (done), 4c the calculation for the
-  whole plant (done). Next: process emissions (see below), then phase 5, the outputs.
+  whole plant (done), 4d process emissions (done). Next: phase 5, the outputs.
 - Bill reading was tried on made-up bills only. Try it on real ones from each state before relying on it.
 - Production logs are typed in, not read. Only the first 10 pages of a PDF are read.
 - The Gemini key is on the free tier for now; the user is moving it to a paid one.
@@ -109,8 +114,10 @@ CBAM emissions pack. Full plan: `PLAN.md`.
   against the CBAM Annex I list.
 - The interface is English only; Hindi is in the MVP scope.
 - Deleting a user with audit events is blocked (PROTECT); DPDP deletion will need anonymising.
-- No process emissions (carbonates, electrodes, carbon in scrap, iron and alloys) yet, so figures for furnaces and kilns are too
-  low. They must be in before any report goes to a verifier: (EU) 2025/2547, Annex I, points 3.14.2 and 3.15.2.
+- Carbon in scrap, iron and the steel made is the regulation's standard value (steel: 1.09%). Most plants measure their own steel with
+  a spectrometer, often far lower. Letting them use that needs a lab record as evidence: (EU) 2025/2547, Annex II, point B.5.4.
+- Limestone and dolomite count as pure rock. Carbon in slag, dust and kiln char isn't subtracted, which errs on the high side.
+- Electrodes and carbon are entered as used. Nothing tracks stock, so a year's purchases may be entered by mistake.
 - EU default values cover iron and steel only (CN chapters 72 and 73), from (EU) 2025/2621 as replaced by (EU) 2026/1740. The
   Commission must revise them by the end of 2027. Iron ore pellets (2601 12 00) are left out; `defaults.py` says why.
 - Bought materials of one CN code are always averaged over the plant (Article 14(2)). Proving which maker's went where, to use each

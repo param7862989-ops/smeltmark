@@ -21,7 +21,7 @@ from .calc import (
     Result,
     T,
     calculate,
-    fuel_emissions,
+    direct_emissions,
     hash_of,
 )
 from .rulesets import RuleSet
@@ -57,7 +57,8 @@ class PlantResult:
     inputs: dict  # everything the numbers came from, ready for JSON
     input_hash: str  # of `inputs`
     results: dict[str, Result]  # by production id
-    emissions: dict[str, Line]  # direct tCO2 each fuel or precursor brought, by its id
+    # Direct tCO2 each input brought, by its id. Negative for carbon that left in the product.
+    emissions: dict[str, Line]
     per_tonne: dict[str, Quantity]  # direct tCO2/t each precursor was counted at, by its id
     default_share: dict[str, Decimal]  # part of each good's emissions from EU default values
 
@@ -84,6 +85,8 @@ def _in_order(steps) -> tuple[Step, ...]:
             fuels=by_id(p.fuels),
             electricity=by_id(p.electricity),
             precursors=by_id(p.precursors),
+            carbonates=by_id(p.carbonates),
+            carbon=by_id(p.carbon),
         )
         ordered.append(Step(p, by_id(s.own)))
     return tuple(sorted(ordered, key=lambda s: s.production.id))
@@ -93,7 +96,7 @@ def _check(steps) -> None:
     seen = set()
     for s in steps:
         p = s.production
-        for item in (p, *p.fuels, *p.electricity, *p.precursors, *s.own):
+        for item in (p, *p.streams, *p.electricity, *p.precursors, *s.own):
             if item.id in seen:
                 raise ValueError(f"{item.id} is in the plant twice")
             seen.add(item.id)
@@ -191,8 +194,8 @@ def calculate_plant(steps, ruleset: RuleSet) -> PlantResult:
         result = _traced(calculate(production, ruleset), from_direct, from_indirect)
         results[pid] = result
         default[pid] = defaults / production.output.to(T).value
-        for f in production.fuels:
-            emissions[f.id] = Line(Quantity(fuel_emissions(f), TCO2), frozenset({f.id}))
+        for i in production.streams:
+            emissions[i.id] = Line(Quantity(direct_emissions(i), TCO2), frozenset({i.id}))
         for p in counted:
             per_tonne[p.id] = p.see_direct
             emissions[p.id] = Line(
@@ -208,7 +211,8 @@ def calculate_plant(steps, ruleset: RuleSet) -> PlantResult:
         emissions=emissions,
         per_tonne=per_tonne,
         default_share={
-            pid: default[pid] / r.see_direct.quantity.value
+            # Carbon that stays in the steel can bring the whole below its default part.
+            pid: min(default[pid] / r.see_direct.quantity.value, Decimal(1))
             if r.see_direct.quantity.value
             else Decimal(0)
             for pid, r in results.items()

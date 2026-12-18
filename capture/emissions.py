@@ -10,7 +10,8 @@ from django.db import transaction
 
 from cbam_engine import (
     EU_2025_2547_V2,
-    IN_2026_V1,
+    IN_2026_V2,
+    Carbon,
     Circular,
     OwnPrecursor,
     Precursor,
@@ -19,25 +20,32 @@ from cbam_engine import (
     calculate_plant,
     default_value,
     q,
+    standard_carbon,
+    standard_carbonate,
     standard_fuel,
 )
 from cbam_engine.defaults import EXEMPT
+from cbam_engine.factors import TABLE_3, TABLE_5
 from core import audit
 
 from . import checks
-from .models import ITEMS, ActivityRecord, CalculationRun, Process, SupplierFigures, format_cn
+from .models import (
+    ADDED_CARBON,
+    ALLOYS,
+    CARBONATES,
+    ITEMS,
+    ActivityRecord,
+    CalculationRun,
+    Process,
+    SupplierFigures,
+    format_cn,
+)
 
-RULESET, FACTORS = EU_2025_2547_V2, IN_2026_V1
+RULESET, FACTORS = EU_2025_2547_V2, IN_2026_V2
 
-# (EU) 2025/2547, Annex I, points 3.14.2 and 3.15.2 (system boundaries), counts these too. Nothing records them yet, so a process that has them comes out too low.
-LEFT_OUT = {
-    Process.Route.INDUCTION_FURNACE: "the carbon in scrap, iron and alloys, and any limestone or "
-    "other carbonates",
-    Process.Route.ELECTRIC_ARC_FURNACE: "the carbon in scrap, iron and alloys, the electrodes, and "
-    "any limestone or other carbonates",
-    Process.Route.SPONGE_IRON: "limestone, dolomite and other carbonates",
-    Process.Route.OTHER: "anything that gives off CO2 without being a fuel, such as carbonates",
-}
+# An entry can bring emissions in two ways: sponge iron carries its maker's, and the carbon in it
+# burns off here. This marks the second one's id.
+CARBON = ":carbon"
 
 
 @dataclass
@@ -58,7 +66,7 @@ class Plan:
     problems: list[str] = field(default_factory=list)  # why they can't be calculated
     processes: dict[str, Process] = field(default_factory=dict)
     entries: dict[str, list[ActivityRecord]] = field(default_factory=dict)  # by process id
-    basis: dict[str, Basis] = field(default_factory=dict)  # by entry id
+    basis: dict[str, Basis] = field(default_factory=dict)  # by input id
 
 
 def gather(year: int) -> Plan:
@@ -96,7 +104,7 @@ def _add(plan, process, figures, year) -> None:
     burned = [e for e in entries if e.kind == "fuel_invoice"]
     carried = [e for e in entries if ITEMS[e.item].cn]
     if not made:
-        if burned or carried:
+        if any(e.kind != "electricity_bill" for e in entries):
             plan.problems.append(
                 f"{process} used fuel or material in {year} but made no steel, so there is "
                 "nothing to share its emissions over."
@@ -134,11 +142,54 @@ def _add(plan, process, figures, year) -> None:
         mass, none = q(e.quantity, e.unit), q(0, "tCO2/t")
         bought.append(Precursor(str(e.pk), mass, direct, none, verified, e.good.cn_code))
     output = q(sum(q(e.quantity, e.unit).to("t").value for e in made), "t")
+    carbonates = []
+    for e in entries:
+        if e.item in CARBONATES:
+            mass = q(e.quantity, e.unit)
+            carbonates.append(standard_carbonate(str(e.pk), e.item, mass, FACTORS))
+            plan.basis[str(e.pk)] = Basis("Counted as pure rock", (TABLE_3,))
     production = Production(
-        str(process.pk), process.cn_codes[0], output, tuple(fuels), (), tuple(bought)
+        str(process.pk),
+        process.cn_codes[0],
+        output,
+        tuple(fuels),
+        precursors=tuple(bought),
+        carbonates=tuple(carbonates),
+        carbon=tuple(_carbon(plan, process, entries)),
     )
     plan.steps.append(Step(production, tuple(own)))
     plan.processes[str(process.pk)] = process
+
+
+def _carbon(plan, process, entries):
+    """The carbon that goes in and the carbon that stays in the product; the rest burns off.
+
+    (EU) 2025/2547, Annex I, asks for this balance where metal is melted (3.15.2) or reduced from
+    ore (3.14.2). Rolling and other work on finished steel (3.16.2) has none, but carbon that is
+    added there still burns."""
+    kiln = process.route == Process.Route.SPONGE_IRON
+    for e in entries:
+        id, mass = str(e.pk) + CARBON, q(e.quantity, e.unit)
+        if e.item == "output" and (process.melts or kiln):
+            plan.basis[id] = Basis("Standard carbon content", (TABLE_5,))
+            yield standard_carbon(id, _product(process), mass, FACTORS, leaves=True)
+        elif e.item in ADDED_CARBON or (process.melts and e.item in FACTORS.carbon):
+            plan.basis[id] = Basis("Standard carbon content", (TABLE_5,))
+            yield standard_carbon(id, e.item, mass, FACTORS)
+        elif e.item in ALLOYS and process.melts:  # the checks make sure its carbon is known
+            plan.basis[id] = Basis(
+                "Carbon content from the supplier's test certificate",
+                ("(EU) 2025/2547, Annex II, point B.5.2",),
+            )
+            yield Carbon(id, mass, e.carbon / 100)
+
+
+def _product(process) -> str:
+    """What a process makes, for its carbon. If it makes several kinds, the one that keeps the
+    least, so the figure is never too low."""
+    kinds = {"7203": "sponge_iron", "7201": "pig_iron"}
+    made = {kinds.get(code[:4], "steel") for code in process.cn_codes}
+    return min(made, key=lambda kind: FACTORS.carbon[kind])
 
 
 def _per_tonne(good, figures, year):
@@ -263,17 +314,26 @@ def _too_low(process) -> bool:
 
 def _process(plan, answer, pid, result) -> dict:
     process, entries = plan.processes[pid], plan.entries[pid]
-    total = result.direct.quantity.value + result.precursor_direct.quantity.value
-    groups = defaultdict(list)
+    groups = defaultdict(list)  # one line each -> (input id, entry)
     for e in entries:
+        key = (e.item, e.unit)
         if str(e.pk) in answer.emissions:
-            groups[(e.item, e.unit, e.good_id, e.made_in_id)].append(e)
+            groups[(*key, False, e.good_id, e.made_in_id)].append((str(e.pk), e))
+        if str(e.pk) + CARBON in answer.emissions:
+            groups[(*key, True, None, None)].append((str(e.pk) + CARBON, e))
     order = list(ITEMS)
     lines = [
-        _line(plan, answer, groups[key], total)
+        _line(plan, answer, groups[key])
         for key in sorted(groups, key=lambda k: (order.index(k[0]), str(k[1:])))
     ]
+    brought = sum(Decimal(line["emissions"]) for line in lines if not line["leaves"])
+    for line in lines:
+        share = Decimal(line["emissions"]) / brought if brought else Decimal(0)
+        line["share"] = _digits(max(share, Decimal(0)))
+    own = [answer.emissions[i.id].quantity.value for i in _step(plan, pid).production.streams]
     made = [e for e in entries if e.item == "output"]
+    total = result.direct.quantity.value + result.precursor_direct.quantity.value
+    other = process.route == Process.Route.OTHER
     return {
         "id": pid,
         "name": process.name,
@@ -283,17 +343,35 @@ def _process(plan, answer, pid, result) -> dict:
         "emissions": _digits(total),
         "per_tonne": _digits(result.see_total.quantity.value),
         "default_share": _digits(answer.default_share[pid]),
-        "left_out": LEFT_OUT.get(process.route, ""),
+        "left_out": "the carbon in the metal, if this process melts any" if other else "",
+        "not_recorded": _not_recorded(process, entries),
+        "below_zero": sum(own) < 0,
         "lines": lines,
     }
 
 
-def _line(plan, answer, entries, total) -> dict:
-    """One fuel, or one material from one maker, over the year."""
-    first = entries[0]
-    key = str(first.pk)
+def _step(plan, pid) -> Step:
+    return next(s for s in plan.steps if s.production.id == pid)
+
+
+def _not_recorded(process, entries) -> list[str]:
+    """What such a process often uses and nobody entered. It may simply not have used any."""
+    if process.route == Process.Route.ROLLING_MILL:
+        return []
+    usual = [*CARBONATES, "charge_carbon", "petroleum_coke"]
+    if process.melts:
+        usual.append("electrodes")
+    recorded = {e.item for e in entries}
+    return [ITEMS[i].label.split(" (")[0].lower() for i in usual if i not in recorded]
+
+
+def _line(plan, answer, inputs) -> dict:
+    """One fuel or material over the year, or what one maker supplied of it."""
+    key, first = inputs[0]
+    entries = [e for _, e in inputs]
+    carbon, leaves = key.endswith(CARBON), first.item == "output"
     amount = sum(e.quantity for e in entries)
-    emissions = sum(answer.emissions[str(e.pk)].quantity.value for e in entries)
+    emissions = sum(answer.emissions[id].quantity.value for id, _ in inputs)
     basis, rate, per = plan.basis[key], emissions / amount, first.unit
     if counted := answer.per_tonne.get(key):
         rate, per = counted.value, "t"
@@ -305,16 +383,23 @@ def _line(plan, answer, entries, total) -> dict:
             f"{format_cn(first.good.cn_code)} are averaged by weight: "
             "(EU) 2025/2547, Article 14(2)"
         )
+    label, maker = first.get_item_display(), ""
+    if leaves:
+        label = "Carbon that stayed in what was made"
+    elif carbon and first.item not in ADDED_CARBON:
+        label = f"Carbon in {label[0].lower()}{label[1:]}"
+    elif not carbon:
+        maker = str(first.made_in or (first.good.made_by if first.good else ""))
     return {
-        "kind": ITEMS["output"].kind if first.made_in_id else first.kind,
-        "label": first.get_item_display(),
-        "maker": str(first.made_in or (first.good.made_by if first.good else "")),
+        "kind": ITEMS["output"].kind if maker and first.made_in_id else first.kind,
+        "label": label,
+        "maker": maker,
+        "leaves": leaves,
         "amount": _digits(amount),
         "unit": first.unit,
         "rate": _digits(rate),
         "per": per,
         "emissions": _digits(emissions),
-        "share": _digits(emissions / total if total else Decimal(0)),
         "basis": basis.text,
         "references": references,
         "report": basis.document,
@@ -342,6 +427,7 @@ def _entry(e) -> dict:
         "month": e.month.isoformat(),
         "quantity": _digits(e.quantity),
         "unit": e.unit,
+        "carbon": "" if e.carbon is None else _digits(e.carbon),
         "document": str(e.document_id) if e.document_id else "",
         "name": str(e.document) if e.document_id else "",
         "note": e.note,
