@@ -70,6 +70,16 @@ class Installation(TenantModel):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     name = models.CharField("plant name", max_length=200)
     address = models.TextField(max_length=500)
+    # The rest is what the operator's emissions report needs: (EU) 2025/2547, Annex IV, point 1.1(1).
+    # Empty until someone fills it in; the report page says what is missing.
+    unlocode = models.CharField("UN/LOCODE", max_length=5, blank=True)
+    latitude = models.DecimalField(max_digits=8, decimal_places=6, null=True, blank=True)
+    longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    registry_id = models.CharField("CBAM Registry number (optional)", max_length=100, blank=True)
+    operator_registration = models.CharField(
+        "company registration number", max_length=100, blank=True
+    )
+    operator_address = models.TextField("registered address", max_length=500, blank=True)
 
     class Meta:
         constraints = [
@@ -80,7 +90,16 @@ class Installation(TenantModel):
         return self.name
 
     def facts(self) -> dict:
-        return {"name": self.name, "address": self.address}
+        fields = ("name", "address", "unlocode", "registry_id")
+        operator = ("operator_registration", "operator_address")
+        return {
+            **{name: getattr(self, name) for name in fields + operator},
+            "coordinates": self.coordinates,
+        }
+
+    @property
+    def coordinates(self) -> str:
+        return "" if self.latitude is None else f"{self.latitude:.6f}, {self.longitude:.6f}"
 
 
 def format_cn(code: str) -> str:
@@ -339,6 +358,8 @@ class ActivityRecord(TenantModel):
     carbon = models.DecimalField(  # only for ALLOYS
         "carbon content, in %", max_digits=5, decimal_places=3, null=True, blank=True
     )
+    # Which good this steel is. Only for "output" of a process that makes several; see `made_code`.
+    cn_code = models.CharField("CN code of what was made", max_length=8, blank=True)
     note = models.CharField(max_length=500, blank=True)
     confirmed_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
@@ -350,7 +371,7 @@ class ActivityRecord(TenantModel):
         constraints = [
             # A double click or a re-typed bill must not count twice.
             models.UniqueConstraint(
-                fields=["process", "month", "item", "document", "good", "made_in"],
+                fields=["process", "month", "item", "document", "good", "made_in", "cn_code"],
                 nulls_distinct=False,
                 name="one_entry_per_source",
             ),
@@ -382,6 +403,16 @@ class ActivityRecord(TenantModel):
         return bool(ITEMS[self.item].cn) and not (self.good_id or self.made_in_id)
 
     @property
+    def made_code(self) -> str:
+        """The CN code of steel made, or nothing if nobody has said which of several it is."""
+        if self.item != "output":
+            return ""
+        codes = self.process.cn_codes
+        if len(codes) == 1:
+            return codes[0]
+        return self.cn_code if self.cn_code in codes else ""
+
+    @property
     def needs_carbon(self) -> bool:
         """An alloy that was melted, and nobody has said how much carbon is in it."""
         return self.item in ALLOYS and self.process.melts and self.carbon is None
@@ -399,6 +430,7 @@ class ActivityRecord(TenantModel):
             "document": str(self.document_id) if self.document_id else None,
             "good": str(self.good_id) if self.good_id else None,
             "made_in": str(self.made_in_id) if self.made_in_id else None,
+            "cn_code": self.cn_code,
         }
 
 
@@ -428,3 +460,144 @@ class CalculationRun(TenantModel):
     @property
     def whole_year(self) -> bool:
         return self.through.month == 12
+
+
+class YearDetails(TenantModel):
+    """What the operator's emissions report must say about a year that isn't a monthly number:
+    (EU) 2025/2547, Annex IV, point 1.1. An answer nobody has given yet stays empty."""
+
+    class OwnPower(models.TextChoices):
+        NONE = "none", "No"
+        GENERATOR = "generator", "Yes, with generators, all used here"
+        RENEWABLE = "renewable", "Yes, solar or wind, all used here"
+        BOTH = "both", "Yes, generators and solar or wind, all used here"
+        OTHER = "other", "Yes, from waste heat or a steam power plant, or some is sold"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    year = models.PositiveSmallIntegerField()
+    outside_cbam = models.BooleanField(
+        "Does the plant also run processes whose goods CBAM doesn't cover?", null=True
+    )
+    measured = models.BooleanField(
+        "Do meters in a chimney measure the CO2 continuously?", null=True
+    )
+    zero_rated = models.BooleanField("Is any biomass or other zero-rated fuel burned?", null=True)
+    heat = models.BooleanField(
+        "Is steam, hot water or other heat bought from or sold to another plant, or piped from "
+        "one process to another?",
+        null=True,
+    )
+    waste_gas = models.BooleanField(
+        "Is a gas that can still burn, such as kiln or furnace gas, collected and used, bought "
+        "or sold?",
+        null=True,
+    )
+    co2_transfer = models.BooleanField("Is CO2 captured, or sent to another plant?", null=True)
+    own_power = models.CharField(
+        "Does the plant make its own electricity?",
+        max_length=10,
+        choices=OwnPower.choices,
+        blank=True,
+    )
+    own_power_mwh = models.DecimalField(
+        "Electricity made here in the year, in MWh",
+        max_digits=14,
+        decimal_places=3,
+        null=True,
+        blank=True,
+    )
+    new_plant_months = models.PositiveSmallIntegerField(
+        "If the plant started this year: how many months it was monitored (optional)",
+        null=True,
+        blank=True,
+    )
+    gaps = models.TextField("Data gaps and estimates", max_length=2000, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["organisation", "year"], name="one_details_per_year")
+        ]
+
+    def facts(self) -> dict:
+        fields = ("outside_cbam", "measured", "zero_rated", "heat", "waste_gas", "co2_transfer")
+        power = self.own_power_mwh
+        return {
+            **{name: getattr(self, name) for name in fields},
+            "own_power": self.own_power,
+            "own_power_mwh": None if power is None else f"{power.normalize():f}",
+            "new_plant_months": self.new_plant_months,
+            "gaps": self.gaps,
+        }
+
+
+def _percent_of_mass(label):
+    return models.DecimalField(label, max_digits=6, decimal_places=3, null=True, blank=True)
+
+
+class GoodDetails(TenantModel):
+    """What the report must say about one good in one year: Annex IV, point 2."""
+
+    class Agent(models.TextChoices):
+        COAL = "coal", "Coal"
+        COKE = "coke", "Coke"
+        NATURAL_GAS = "natural_gas", "Natural gas"
+        HYDROGEN = "hydrogen", "Hydrogen"
+        CHARCOAL = "charcoal", "Charcoal"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    year = models.PositiveSmallIntegerField()
+    process = models.ForeignKey(Process, on_delete=models.CASCADE, related_name="good_details")
+    cn_code = models.CharField(max_length=8)
+    manganese = _percent_of_mass("manganese, in %")
+    chromium = _percent_of_mass("chromium, in %")
+    nickel = _percent_of_mass("nickel, in %")
+    other_alloys = _percent_of_mass("all other alloying elements together, in %")
+    carbon = _percent_of_mass("carbon, in %")
+    pre_consumer = _percent_of_mass("part of the scrap that is pre-consumer, in %")
+    reducing_agent = models.CharField(
+        "main reducing agent", max_length=20, choices=Agent.choices, blank=True
+    )
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["process", "year", "cn_code"], name="one_details_per_good"
+            )
+        ]
+
+    def facts(self) -> dict:
+        numbers = ("manganese", "chromium", "nickel", "other_alloys", "carbon", "pre_consumer")
+        found = {name: getattr(self, name) for name in numbers}
+        return {
+            **{k: None if v is None else f"{v.normalize():f}" for k, v in found.items()},
+            "reducing_agent": self.get_reducing_agent_display(),
+        }
+
+
+class EmissionsReport(TenantModel):
+    """One operator's emissions report, exactly as it was made. Rows are never changed or deleted
+    (a database trigger enforces it): a correction is a new version."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    run = models.ForeignKey(CalculationRun, on_delete=models.PROTECT, related_name="reports")
+    year = models.PositiveSmallIntegerField()
+    version = models.PositiveIntegerField()
+    draft = models.BooleanField()  # made before the year was over
+    details = models.JSONField()  # everything in it that isn't in the run; see reports.py
+    file = models.FileField(max_length=200)
+    sha256 = models.CharField(max_length=64)
+    made_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    made_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-year", "-version"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["organisation", "year", "version"], name="one_report_per_version"
+            )
+        ]
+
+    def __str__(self):
+        return f"Emissions report {self.year}, version {self.version}"

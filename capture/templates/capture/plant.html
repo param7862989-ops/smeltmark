@@ -7,7 +7,14 @@
   <h1>{{ plant }}</h1>
   {% if request.can_edit %}<a class="button quiet" href="{% url 'plant_edit' %}">Edit plant</a>{% endif %}
 </div>
-<div>{{ plant.address|linebreaks }}</div>
+<dl class="facts">
+  <div><dt>Address</dt><dd>{{ plant.address|linebreaksbr }}</dd></div>
+  <div><dt>Coordinates of the main emission source</dt><dd>{{ plant.coordinates|default:"Not given yet" }}</dd></div>
+  <div><dt>UN/LOCODE</dt><dd>{{ plant.unlocode|default:"Not given yet" }}</dd></div>
+  <div><dt>CBAM Registry number</dt><dd>{{ plant.registry_id|default:"None" }}</dd></div>
+  <div><dt>Operator</dt><dd>{{ request.org.name }}<br>{{ plant.operator_address|default:"Registered address not given yet"|linebreaksbr }}</dd></div>
+  <div><dt>Company registration number</dt><dd>{{ plant.operator_registration|default:"Not given yet" }}</dd></div>
+</dl>
 <div class="desk">
   <section class="stacked">
     <h2>Processes</h2>

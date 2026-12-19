@@ -1,8 +1,12 @@
+from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 
 from django import template
 
+from ..models import format_cn
+
 register = template.Library()
+register.filter("cn", format_cn)
 
 
 @register.filter
@@ -22,3 +26,9 @@ def percent(value):
     """0.404 -> 40%"""
     share = Decimal(value) * 100
     return "under 1%" if 0 < share < 1 else f"{share.quantize(Decimal(1), ROUND_HALF_UP)}%"
+
+
+@register.filter
+def month(value):
+    """ "2026-01-01" -> January 2026. Takes the text a calculation is stored as."""
+    return f"{date.fromisoformat(value):%B %Y}"

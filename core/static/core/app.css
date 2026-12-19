@@ -54,7 +54,7 @@ a { color: var(--enamel); text-underline-offset: .15em; }
 .top a[aria-current] { border-color: #fff; }
 .top .brand { font-size: 1.25rem; font-weight: 700; }
 .top nav { display: flex; flex-wrap: wrap; gap: 0 1.25rem; white-space: nowrap; }
-.top .who { margin-left: auto; color: #cfd8df; }
+.top .who { flex: 1 1 8rem; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #cfd8df; }
 .top :focus-visible { outline-color: #fff; }
 .top button { background: none; border: 1px solid #8fa0ae; color: #fff; padding: .3rem .75rem; }
 .top button:hover { background: #33444f; }
@@ -271,3 +271,13 @@ td:first-child { white-space: nowrap; }
 @media (max-width: 36rem) { #year { --shown: 2; } }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* The report: what it still needs, and the questions it asks */
+h3 { font-size: 1.0625rem; font-weight: 600; margin: 0; }
+.needs { background: var(--sheet); padding: 1.25rem; max-width: 46rem; }
+.report-details { max-width: 46rem; gap: 1.5rem; }
+.report-details fieldset { display: grid; gap: .75rem; padding-top: 1.25rem; border-top: 1px solid var(--line); min-width: 0; }
+.report-details legend { float: left; font-size: 1.1875rem; }
+.report-details .field > select { max-width: 30rem; }
+.mix { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 1rem; align-items: start; }
+.facts { grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 1rem 2rem; }

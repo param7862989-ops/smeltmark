@@ -399,7 +399,7 @@ def test_a_stored_run_can_be_checked_and_stays_as_it_was(plant):
     [
         "UPDATE capture_calculationrun SET year = 2020",
         "DELETE FROM capture_calculationrun",
-        "TRUNCATE capture_calculationrun",
+        "TRUNCATE capture_calculationrun CASCADE",
     ],
 )
 def test_runs_are_never_changed_or_deleted(plant, sql):

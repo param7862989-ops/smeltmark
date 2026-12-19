@@ -25,7 +25,7 @@
   <p><a href="{% url 'checks_year' year %}">Open the checks</a> to see where each problem is.</p>
 </section>
 {% elif changed %}
-<p class="note error">The numbers or the rules have changed since this was calculated.{% if request.can_edit %} Calculate it again before you use it.{% endif %}</p>
+<p class="note error">The numbers, the rules or other details have changed since this was calculated.{% if request.can_edit %} Calculate it again before you use it.{% endif %}</p>
 {% endif %}
 {% if run %}
 <div class="stacked">

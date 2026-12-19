@@ -5,6 +5,7 @@ Upload bills and production logs, confirm the numbers, and get the emissions pac
 EU buyer and verifier need.
 
 ```bash
+brew install pango
 uv sync
 docker compose up -d
 uv run pytest -q
@@ -22,6 +23,9 @@ uv run python manage.py runserver
 set -a; source .env; set +a
 uv run celery -A config worker -l info
 ```
+
+`pango` draws the PDF reports. On Linux, install `libpango-1.0-0`, `libpangoft2-1.0-0` and
+`libharfbuzz-subset0` instead.
 
 The second one reads bills with AI and needs `GEMINI_API_KEY`. Without it, numbers are typed in.
 

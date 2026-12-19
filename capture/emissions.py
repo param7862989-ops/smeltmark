@@ -46,6 +46,7 @@ RULESET, FACTORS = EU_2025_2547_V2, IN_2026_V2
 # An entry can bring emissions in two ways: sponge iron carries its maker's, and the carbon in it
 # burns off here. This marks the second one's id.
 CARBON = ":carbon"
+ZERO = Decimal(0)
 
 
 @dataclass
@@ -284,11 +285,13 @@ def calculate(org, user, year: int) -> tuple[CalculationRun, bool]:
 
 
 def same(run, plan, answer) -> bool:
-    """Whether a stored run used exactly these numbers."""
-    return (run.input_hash, run.through, run.factors) == (
+    """Whether a stored run used exactly these numbers, and would be described the same way. The
+    hash doesn't cover names, CN codes of steel made or a supplier's country; a report prints them."""
+    return (run.input_hash, run.through, run.factors, run.results) == (
         answer.input_hash,
         plan.through,
         FACTORS.version,
+        _results(plan, answer),
     )
 
 
@@ -332,14 +335,22 @@ def _process(plan, answer, pid, result) -> dict:
         line["share"] = _digits(max(share, Decimal(0)))
     own = [answer.emissions[i.id].quantity.value for i in _step(plan, pid).production.streams]
     made = [e for e in entries if e.item == "output"]
+    power = [e for e in entries if e.item == "electricity"]
+    scrap = [e for e in entries if e.item in ("scrap", "iron_scrap")]
     total = result.direct.quantity.value + result.precursor_direct.quantity.value
     other = process.route == Process.Route.OTHER
     return {
         "id": pid,
         "name": process.name,
+        "route": process.get_route_display(),
         "cn_codes": process.cn_codes_display,
-        "output": _digits(sum(q(e.quantity, e.unit).to("t").value for e in made)),
+        "goods": _goods(made),
+        "output": _digits(_tonnes(made)),
         "output_entries": [_entry(e) for e in made],
+        "electricity": _digits(sum((q(e.quantity, e.unit).to("MWh").value for e in power), ZERO)),
+        "electricity_entries": [_entry(e) for e in power],
+        "scrap": _digits(_tonnes(scrap)),
+        "own_emissions": _digits(result.direct.quantity.value),
         "emissions": _digits(total),
         "per_tonne": _digits(result.see_total.quantity.value),
         "default_share": _digits(answer.default_share[pid]),
@@ -348,6 +359,19 @@ def _process(plan, answer, pid, result) -> dict:
         "below_zero": sum(own) < 0,
         "lines": lines,
     }
+
+
+def _tonnes(entries) -> Decimal:
+    return sum((q(e.quantity, e.unit).to("t").value for e in entries), ZERO)
+
+
+def _goods(made) -> list[dict]:
+    """Tonnes of each CN code. An empty code holds what nobody has given a code yet."""
+    codes = sorted({e.made_code for e in made})
+    return [
+        {"cn_code": c, "output": _digits(_tonnes(e for e in made if e.made_code == c))}
+        for c in codes
+    ]
 
 
 def _step(plan, pid) -> Step:
@@ -392,8 +416,13 @@ def _line(plan, answer, inputs) -> dict:
         maker = str(first.made_in or (first.good.made_by if first.good else ""))
     return {
         "kind": ITEMS["output"].kind if maker and first.made_in_id else first.kind,
+        "item": first.item,
         "label": label,
         "maker": maker,
+        # Only on the line that carries the maker's emissions, not on the one for its carbon.
+        "good": None if carbon or not first.good else _good(plan, first.good, key),
+        "made_in": "" if carbon or not first.made_in_id else str(first.made_in_id),
+        "carbon": carbon,
         "leaves": leaves,
         "amount": _digits(amount),
         "unit": first.unit,
@@ -404,6 +433,21 @@ def _line(plan, answer, inputs) -> dict:
         "references": references,
         "report": basis.document,
         "entries": [_entry(e) for e in entries],
+    }
+
+
+def _good(plan, good, entry_id) -> dict:
+    """Who made a bought material: (EU) 2025/2547, Annex IV, points 1.1(22), (23) and (28)."""
+    figures = good.figures.filter(year=plan.through.year).first()
+    exempt = good.country in EXEMPT
+    return {
+        "cn_code": good.cn_code,
+        "maker": good.maker,
+        "plant": good.plant,
+        "country": good.get_country_display(),
+        "registry_id": figures.registry_id if figures else "",
+        "per_tonne": _digits(_own_rate(plan, entry_id)),  # before averaging with other makers
+        "value": "zero" if exempt else "actual" if figures else "default",
     }
 
 
@@ -431,4 +475,6 @@ def _entry(e) -> dict:
         "document": str(e.document_id) if e.document_id else "",
         "name": str(e.document) if e.document_id else "",
         "note": e.note,
+        "item": e.get_item_display(),
+        "cn_code": e.made_code,
     }

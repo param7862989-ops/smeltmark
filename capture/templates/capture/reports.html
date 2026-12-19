@@ -1,0 +1,64 @@
+{% extends "core/base.html" %}
+{% block title %}Report {{ year }}{% endblock %}
+{% block nav_reports %}aria-current="page"{% endblock %}
+{% block content %}
+<div class="title-row">
+  <h1>Emissions report, {{ year }}</h1>
+  {% if years|length > 1 %}
+  <nav class="years" aria-label="Year">
+    {% for y in years %}<a href="{% url 'reports_year' y %}" {% if y == year %}aria-current="page"{% endif %}>{{ y }}</a>{% endfor %}
+  </nav>
+  {% endif %}
+  {% if request.can_edit and not missing %}
+  <form method="post" action="{% url 'report_make' year %}">{% csrf_token %}
+    <button {% if current %}class="quiet"{% endif %}>Make {% if not run.whole_year %}a draft{% else %}the report{% endif %}</button>
+  </form>
+  {% endif %}
+</div>
+<p>This is the report your verifier checks. The EU sets what must be in it: Regulation (EU) 2025/2547, Annex IV.</p>
+{% if missing %}
+<section class="stacked needs">
+  <h2>What the report still needs</h2>
+  {% if missing.cannot %}<div><h3>Smeltmark can't report this yet</h3><ul class="reasons">{% for m in missing.cannot %}<li>{{ m }}</li>{% endfor %}</ul></div>{% endif %}
+  {% if missing.emissions %}<div><h3><a href="{% url 'emissions_year' year %}">Emissions</a></h3><ul class="reasons">{% for m in missing.emissions %}<li>{{ m }}</li>{% endfor %}</ul></div>{% endif %}
+  {% if missing.checks %}<div><h3><a href="{% url 'checks_year' year %}">Checks</a></h3><ul class="reasons">{% for m in missing.checks %}<li>{{ m }}</li>{% endfor %}</ul></div>{% endif %}
+  {% if missing.plant %}<div><h3><a href="{% if request.can_edit %}{% url 'plant_edit' %}{% else %}{% url 'plant' %}{% endif %}">Plant</a></h3><ul class="reasons">{% for m in missing.plant %}<li>{{ m }}</li>{% endfor %}</ul></div>{% endif %}
+  {% if missing.year %}<div><h3>{% if request.can_edit %}<a href="#details">Details for {{ year }}</a>{% else %}Details for {{ year }}{% endif %}</h3><ul class="reasons">{% for m in missing.year %}<li>{{ m }}</li>{% endfor %}</ul></div>{% endif %}
+</section>
+{% elif not run.whole_year %}
+<p class="note plain">{{ year }} isn't over, so this makes a draft up to {{ run.through|date:"F" }}. Every page of it says so. Your verifier needs the one for the whole year.</p>
+{% endif %}
+{% if reports %}
+<section class="stacked">
+  <h2>Reports made</h2>
+  {% if not current %}<p class="note plain">Version {{ reports.0.version }} no longer matches what is recorded.{% if request.can_edit %} Make a new one before you send it.{% endif %}</p>{% endif %}
+  <ul class="entries">
+    {% for r in reports %}
+    <li class="unpainted">
+      <div>
+        <strong><a href="{% url 'report_file' r.id %}">Version {{ r.version }}{% if r.draft %}, draft{% endif %}</a></strong>
+        <p>January{% if r.run.through.month > 1 %} to {{ r.run.through|date:"F" }}{% endif %} {{ r.year }}</p>
+        <small>Made {{ r.made_at|date:"j M Y, H:i" }} by {{ r.made_by.email }} from <a href="{% url 'run' r.run_id %}">this calculation</a></small>
+        <small class="hash">SHA-256 {{ r.sha256 }}</small>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% if request.can_edit %}
+<form method="post" action="{% url 'report_details' year %}" class="stacked report-details" id="details">{% csrf_token %}
+  <h2>Details for {{ year }}</h2>
+  {% include "core/fields.html" %}
+  {% for g in goods %}
+  <fieldset>
+    <legend>{{ g.title }}</legend>
+    {% if forloop.first %}<p class="hint">Take these from your lab or spectrometer records, as the average over the year. Percentages are by weight. Enter 0 if there is none.</p>{% endif %}
+    {% for e in g.non_field_errors %}<p class="problem" role="alert">{{ e }}</p>{% endfor %}
+    <div class="mix">{% for field in g %}{% include "core/field.html" %}{% endfor %}</div>
+  </fieldset>
+  {% endfor %}
+  <div><button {% if not missing %}class="quiet"{% endif %}>Save details</button></div>
+</form>
+{% endif %}
+{% endblock %}

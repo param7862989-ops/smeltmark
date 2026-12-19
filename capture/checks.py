@@ -250,6 +250,15 @@ def _entries(entries) -> list[Finding]:
             entries=[e for e in entries if e.item == "coal"],
         ),
         Finding(
+            "production_log",
+            "Steel made with no CN code",
+            "This process makes several CN codes, and the report gives the tonnes of each. Open "
+            "each number and choose the code. If one number covers several codes, split it. The "
+            "emissions per tonne don't depend on it.",
+            must_fix=False,
+            entries=[e for e in entries if e.item == "output" and not e.made_code],
+        ),
+        Finding(
             "mixed",
             "Numbers from a file that was replaced",
             "Check each one against the new version and confirm it again.",

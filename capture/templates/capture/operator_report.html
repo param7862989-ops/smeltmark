@@ -1,0 +1,225 @@
+{% load capture_tags %}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Operator's emissions report {{ report.year }}, {{ plant.name }}</title>
+<style>
+@font-face { font-family: "Anek Latin"; src: url("fonts/anek-latin.woff2") format("woff2"); font-weight: 400 700; }
+@page {
+  size: A4; margin: 20mm 17mm 22mm;
+  @top-left { content: "{% if report.draft %}DRAFT: covers January to {{ run.through|date:'F' }} only. Not for verification.{% endif %}"; font: 700 9pt "Anek Latin", sans-serif; color: #a8141c; }
+  @bottom-left { content: string(plant) ", {{ report.year }}, version {{ report.version }}{% if report.draft %}, draft{% endif %}"; font: 8.5pt "Anek Latin", sans-serif; color: #5b6975; }
+  @bottom-right { content: "Page " counter(page) " of " counter(pages); font: 8.5pt "Anek Latin", sans-serif; color: #5b6975; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 9.5pt/1.45 "Anek Latin", "Noto Sans", "Noto Sans Devanagari", "Kohinoor Devanagari", sans-serif; color: #22303c; }
+h1 { font-size: 23pt; line-height: 1.1; font-weight: 600; margin: 0 0 2mm; }
+h1 + p { font-size: 12pt; margin: 0 0 3mm; }
+.plant { string-set: plant content(); }
+h2 { font-size: 14pt; font-weight: 600; line-height: 1.2; margin: 9mm 0 2.5mm; break-after: avoid; }
+h3 { font-size: 10.5pt; font-weight: 600; margin: 5mm 0 1.5mm; break-after: avoid; }
+.ref { font-size: 8.5pt; font-weight: 400; color: #5b6975; margin-left: 2mm; }
+p { margin: 0 0 2mm; max-width: 150mm; }
+small { font-size: 8.5pt; color: #5b6975; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8mm; }
+.two h2 { margin-top: 0; }
+.lead { margin-top: 7mm; }
+dl { margin: 0; }
+dt { font-size: 8.5pt; color: #5b6975; }
+dd { margin: 0 0 2mm; overflow-wrap: anywhere; }
+table { width: 100%; border-collapse: collapse; margin: 0 0 3mm; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; vertical-align: top; padding: 1.3mm 2.5mm 1.3mm 0; border-bottom: .3pt solid #c5cdd3; }
+thead th { font-weight: 600; font-size: 8.5pt; line-height: 1.25; vertical-align: bottom; border-bottom: .8pt solid #22303c; }
+tbody th { font-weight: 600; }
+tr { break-inside: avoid; }
+.n { text-align: right; white-space: nowrap; }
+thead .n { white-space: normal; }
+th:last-child, td:last-child { padding-right: 0; }
+tr.sum td, tr.sum th { border-bottom: 0; font-weight: 600; }
+.painted tbody th:first-child { border-left: 2.5mm solid var(--paint, transparent); padding-left: 2.5mm; }
+.painted thead th:first-child { padding-left: 5mm; }
+.fuel_invoice { --paint: #b5402a; } .material_invoice { --paint: #2b6cb0; } .production_log { --paint: #2f7d4f; }
+.strip { margin: 0 0 4mm; break-inside: avoid; }
+.strip .bar { display: flex; gap: .5mm; height: 8mm; margin: 1mm 0; }
+.strip .bar span { background: var(--paint); flex: 0 1 0; min-width: .4mm; }
+.strip .key { font-size: 8.5pt; }
+.strip .key span { white-space: nowrap; margin-right: 4mm; }
+.strip .key i { display: inline-block; width: 2.5mm; height: 2.5mm; background: var(--paint); margin-right: 1mm; }
+.strip strong { font-size: 15pt; font-weight: 600; }
+.na td { color: #5b6975; }
+ul { margin: 0 0 2mm; padding-left: 4.5mm; }
+.hash { font-size: 8.5pt; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<h1>Operator’s emissions report</h1>
+<p><span class="plant">{{ plant.name }}</span>, {% if report.draft %}January{% if run.through.month > 1 %} to {{ run.through|date:"F" }}{% endif %}{% else %}1 January to 31 December{% endif %} {{ report.year }}</p>
+
+<p>Prepared under Article 10 of Implementing Regulation (EU) 2025/2547. The numbers in grey beside each heading are points of its template, Annex IV, point 1.1.</p>
+
+<div class="two lead">
+  <section>
+    <h2>Operator <span class="ref">1(a) to (c)</span></h2>
+    <dl>
+      <dt>Name</dt><dd>{{ details.operator }}</dd>
+      <dt>Registration number</dt><dd>{{ plant.operator_registration }}</dd>
+      <dt>Address</dt><dd>{{ plant.operator_address|linebreaksbr }}</dd>
+    </dl>
+  </section>
+  <section>
+    <h2>Installation <span class="ref">1(d)</span></h2>
+    <dl>
+      <dt>Name</dt><dd>{{ plant.name }}</dd>
+      <dt>CBAM Registry identifier</dt><dd>{{ plant.registry_id|default:"Not registered" }}</dd>
+      <dt>UN/LOCODE</dt><dd>{{ plant.unlocode }}</dd>
+      <dt>Address</dt><dd>{{ plant.address|linebreaksbr }}</dd>
+      <dt>Main emission source, latitude and longitude</dt><dd>{{ plant.coordinates }}</dd>
+    </dl>
+  </section>
+</div>
+
+<h2>Result <span class="ref">7, 8, 15(a), 15(d) and 30</span></h2>
+<p>Total direct emissions of the installation: <strong>{{ total|rounded:3 }} t CO2</strong>. This doesn’t include emissions that came with precursors made elsewhere.</p>
+{% if answers.new_plant_months %}<p>This is a new installation. Its emissions were monitored for {{ answers.new_plant_months }} months.</p>{% endif %}
+{% for p in processes %}
+<div class="strip">
+  <h3>{{ p.name }}</h3>
+  <strong>{{ p.per_tonne|rounded:5 }}</strong> t CO2 per tonne, specific direct embedded emissions. {% if p.default_share != "0" %}{{ p.default_share|percent }} of it rests on default values.{% else %}No default values were used.{% endif %}
+  <div class="bar">{% for l in p.lines %}{% if not l.leaves and l.share != "0" %}<span class="{{ l.kind }}" style="flex-grow: {{ l.share }}"></span>{% endif %}{% endfor %}</div>
+  <div class="key">{% for l in p.lines %}{% if not l.leaves and l.share != "0" %}<span class="{{ l.kind }}"><i></i>{{ l.label }}{% if l.maker %}, {{ l.maker }}{% endif %}: {{ l.share|percent }}</span> {% endif %}{% endfor %}</div>
+</div>
+{% endfor %}
+<p><small>Each bar shows what the emissions of one process came from, before taking off the carbon that stayed in the product.</small></p>
+
+<h2>Summary of the monitoring <span class="ref">2</span></h2>
+<table>
+  <thead><tr><th>Production process</th><th>Route</th><th>Goods, most by mass first</th></tr></thead>
+  <tbody>{% for p in processes %}<tr><th>{{ p.name }}</th><td>{{ p.route }}</td><td>{% for g in p.goods|slice:":5" %}{{ g.category }}, CN {{ g.cn_code|cn }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</td></tr>{% endfor %}</tbody>
+</table>
+<div class="two">
+  <div>
+    <h3>Main fuels by energy</h3>
+    {% if fuels %}<table><tbody>{% for f in fuels %}<tr><td>{{ f.label }}</td><td class="n">{{ f.value|rounded:3 }} TJ</td></tr>{% endfor %}</tbody></table>{% else %}<p>No fuel was burned.</p>{% endif %}
+  </div>
+  <div>
+    <h3>Main materials by process emissions</h3>
+    {% if materials %}<table><tbody>{% for m in materials %}<tr><td>{{ m.label }}</td><td class="n">{{ m.value|rounded:3 }} t CO2</td></tr>{% endfor %}</tbody></table>{% else %}<p>No material gave off CO2.</p>{% endif %}
+  </div>
+</div>
+<ul>
+  <li>No production processes outside CBAM are carried out at the installation.</li>
+  <li>No continuous emissions measurement is used.</li>
+  <li>No zero-rated fuels are used.</li>
+  <li>No measurable heat is imported, exported or passed between processes.</li>
+</ul>
+
+<h2>Goods produced <span class="ref">13, 15(a), 15(d), 31 and 34</span></h2>
+<table>
+  <thead><tr><th>CN code</th><th>Category</th><th>Process and route</th><th class="n">Produced, t</th><th class="n">Direct, t CO2 per t</th><th class="n">From default values</th></tr></thead>
+  <tbody>{% for p in processes %}{% for g in p.goods %}<tr><th>{{ g.cn_code|cn }}</th><td>{{ g.category }}</td><td>{{ p.name }}, {{ p.route|lower }}</td><td class="n">{{ g.output|rounded:3 }}</td><td class="n">{{ p.per_tonne|rounded:5 }}</td><td class="n">{{ p.default_share|percent }}</td></tr>{% endfor %}{% endfor %}</tbody>
+</table>
+<p>The functional unit is one tonne of goods under a CN code (Article 4(2)). Goods of one process share its emissions by mass (Annex III, point A.2), so they have the same figure per tonne.</p>
+
+<h2>Details of the steel <span class="ref">35 and point 2</span></h2>
+<table>
+  <thead><tr><th>CN code and process</th><th class="n">Mn, %</th><th class="n">Cr, %</th><th class="n">Ni, %</th><th class="n">Other alloys, %</th>{% if asks_carbon %}<th class="n">C, %</th>{% endif %}<th class="n">Scrap, t per t</th><th class="n">Pre-consumer scrap, %</th><th>Reducing agent</th></tr></thead>
+  <tbody>{% for p in processes %}{% for g in p.goods %}<tr>
+    <th>{{ g.cn_code|cn }}<br><small>{{ p.name }}</small></th>
+    <td class="n">{{ g.details.manganese|default_if_none:"" }}</td><td class="n">{{ g.details.chromium|default_if_none:"" }}</td><td class="n">{{ g.details.nickel|default_if_none:"" }}</td><td class="n">{{ g.details.other_alloys|default_if_none:"" }}</td>{% if asks_carbon %}<td class="n">{{ g.details.carbon|default_if_none:"" }}</td>{% endif %}
+    <td class="n">{% if "pre_consumer" in g.asks %}{{ g.scrap_per_tonne|rounded:3 }}{% endif %}</td><td class="n">{% if "pre_consumer" in g.asks %}{% if g.scrap_per_tonne %}{{ g.details.pre_consumer }}{% else %}No scrap{% endif %}{% endif %}</td>
+    <td>{% if "reducing_agent" in g.asks %}{{ g.details.reducing_agent|default:"Not known" }}{% endif %}</td></tr>{% endfor %}{% endfor %}</tbody>
+</table>
+<p>Scrap includes what is in this plant’s own steel used by a later process. Scrap inside steel bought from others isn’t known. An empty cell means Annex IV doesn’t ask for it.</p>
+
+<h2>Emissions of each process <span class="ref">16(a), 29 and 30</span></h2>
+<p>Emissions are calculated, not measured. Fuels follow the standard method: activity data x net calorific value x emission factor x oxidation factor (Annex II, equation 5). Where metal is melted or ore is reduced, a mass balance counts the carbon that goes in less the carbon that stays in the product (equation 12). Carbonates follow equation 11. The emissions that came with precursors are added, and the sum is divided by the tonnes made (Annex III).</p>
+{% for p in processes %}
+<h3>{{ p.name }}</h3>
+{% if p.streams %}
+<table class="painted">
+  <thead><tr><th>Source stream</th><th class="n">Activity data</th><th>Calculation factors</th><th class="n">t CO2</th></tr></thead>
+  <tbody>
+  {% for s in p.streams %}<tr class="{{ s.kind }}"><th>{{ s.label }}</th><td class="n">{{ s.amount|rounded:3 }} {{ s.unit }}{% if s.converted %}<br><small>{{ s.converted|rounded:3 }} t</small>{% endif %}</td><td>{% for name, value, unit in s.factors %}{{ name }} {{ value|rounded:5 }}{% if unit %} {{ unit }}{% endif %}{% if not forloop.last %}<br>{% endif %}{% endfor %}</td><td class="n">{{ s.emissions|rounded:3 }}</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% else %}<p>No source streams: this process burned no fuel and gave off no CO2 from materials.</p>{% endif %}
+<table>
+  <tbody>
+    <tr><td>Direct emissions of the process{% if p.below_zero %}, set to zero because the balance is negative (Annex III, equation 55){% endif %}</td><td class="n">{{ p.own_emissions|rounded:3 }} t CO2</td></tr>
+    <tr><td>Emissions that came with precursors</td><td class="n">{{ p.precursor_emissions|rounded:3 }} t CO2</td></tr>
+    <tr><td>Activity level, steel made</td><td class="n">{{ p.output|rounded:3 }} t</td></tr>
+    <tr class="sum"><td>Specific direct embedded emissions</td><td class="n">{{ p.per_tonne|rounded:5 }} t CO2 per t</td></tr>
+  </tbody>
+</table>
+{% endfor %}
+
+<h2>Precursors <span class="ref">18 to 25, 27 and 28</span></h2>
+{% if own %}
+<h3>Made at this installation and used in another of its processes</h3>
+<table>
+  <thead><tr><th>Precursor</th><th>Made in</th><th>Used in</th><th class="n">Used, t</th><th class="n">Direct, t CO2 per t</th></tr></thead>
+  <tbody>{% for o in own %}<tr><th>{{ o.label }}</th><td>{{ o.made_in }}</td><td>{{ o.used_in }}</td><td class="n">{{ o.tonnes|rounded:3 }}</td><td class="n">{{ o.rate|rounded:5 }}</td></tr>{% endfor %}</tbody>
+</table>
+{% endif %}
+{% for b in bought %}
+<h3>{{ b.label }}, CN {{ b.cn_code|cn }}, made elsewhere</h3>
+<p>{{ b.tonnes|rounded:3 }} t used by the installation: {% for name, t in b.by %}{{ t|rounded:3 }} t in {{ name }}{% if not forloop.last %}, {% endif %}{% endfor %}. Counted at <strong>{{ b.counted_at|rounded:5 }} t CO2 per t</strong>{% if b.makers|length > 1 %}, the average of its makers weighted by tonnes (Article 14(2)){% endif %}.</p>
+<table>
+  <thead><tr><th>Operator and installation of origin</th><th>Country</th><th>CBAM Registry identifier</th><th class="n">Used, t</th><th class="n">Direct, t CO2 per t</th><th>Value</th></tr></thead>
+  <tbody>{% for m in b.makers %}<tr><th>{{ m.maker }}{% if m.plant %}<br><small>{{ m.plant }}</small>{% endif %}</th><td>{{ m.country }}</td><td>{{ m.registry_id|default:"Not known" }}</td><td class="n">{{ m.tonnes|rounded:3 }}</td><td class="n">{{ m.per_tonne|rounded:5 }}</td><td>{% if m.value == "default" %}Default{% elif m.value == "actual" %}Actual{% else %}Zero, exempt{% endif %}<br><small>{{ m.basis }}</small></td></tr>{% endfor %}</tbody>
+</table>
+{% endfor %}
+{% if bought %}<p>The reporting period of every precursor is the default one, the calendar year {{ report.year }} (Article 13).</p>{% elif not own %}<p>No precursors were used.</p>{% endif %}
+
+<h2>Electricity, heat and waste gases <span class="ref">5, 6, 17 and 26</span></h2>
+<table>
+  <thead><tr><th>Production process</th><th class="n">Electricity used, MWh</th></tr></thead>
+  <tbody>{% for p in processes %}<tr><td>{{ p.name }}</td><td class="n">{% if p.electricity_bought %}{{ p.electricity|rounded:3 }}{% else %}Not recorded{% endif %}</td></tr>{% endfor %}
+  <tr class="sum"><td>Installation</td><td class="n">{{ electricity|rounded:3 }}</td></tr></tbody>
+</table>
+<ul>
+  {% if answers.own_power == "none" %}<li>All of it was imported. No electricity is produced at the installation or exported from it.</li>
+  {% else %}<li>Of this, the installation produced {{ answers.own_power_mwh|rounded:3 }} MWh itself: {% if answers.own_power == "generator" %}with generators on fossil fuel{% elif answers.own_power == "renewable" %}from solar or wind{% else %}with generators on fossil fuel and from solar or wind{% endif %}, by separate generation. The rest was imported, and none was exported.</li>
+  {% if answers.own_power != "renewable" %}<li>Generator fuel counts in full as direct emissions of the process it is recorded for. Nothing is taken off for the electricity it made, which errs on the high side.</li>{% endif %}{% endif %}
+  <li>No measurable heat was imported, produced for another process, or exported.</li>
+  <li>No waste gases were recovered, imported or exported.</li>
+  <li>No CO2 was captured, received or transferred.</li>
+</ul>
+
+<h2>Data quality, gaps and estimates <span class="ref">15(c) and 16(e)</span></h2>
+<p>Emissions of the processes rest on quantities recorded month by month and confirmed by a named person, and on standard factors. {% if default_used %}Default values under Annex IV of Regulation (EU) 2023/956 were used for the precursors marked “Default” above.{% else %}No default values under Annex IV of Regulation (EU) 2023/956 were used.{% endif %}</p>
+<h3>Data gaps and estimates, as the operator states them</h3>
+<p>{{ answers.gaps|linebreaksbr }}</p>
+{% for p in processes %}{% if p.by_hand %}
+<h3>{{ p.name }}: numbers entered without a document</h3>
+<table>
+  <thead><tr><th>What</th><th>Month</th><th class="n">Quantity</th><th>Where it comes from</th></tr></thead>
+  <tbody>{% for e in p.by_hand %}<tr><td>{{ e.item }}</td><td>{{ e.month|month }}</td><td class="n">{{ e.quantity|rounded:3 }} {{ e.unit }}</td><td>{{ e.note }}</td></tr>{% endfor %}</tbody>
+</table>
+{% endif %}{% endfor %}
+
+<h2>Points of the template that don’t apply</h2>
+<table class="na">
+  <thead><tr><th>Point</th><th>Why</th></tr></thead>
+  <tbody>
+    <tr><td>3, 4, 9 to 12, 15(e), 32, 33</td><td>Indirect emissions. The goods are in Annex II to Regulation (EU) 2023/956, so only direct emissions count.</td></tr>
+    {% if not answers.new_plant_months %}<tr><td>8</td><td>This isn’t a new installation.</td></tr>{% endif %}
+    <tr><td>14</td><td>No goods outside CBAM are produced.</td></tr>
+    <tr><td>15(b)</td><td>Compositions of goods concern cement and fertilisers.</td></tr>
+    <tr><td>15(f), addendum 1.1.1</td><td>No electricity is exported to the European Union.</td></tr>
+    <tr><td>16(b), (c), (d)</td><td>No emissions were measured or determined by other methods, and no CO2 was transferred.</td></tr>
+    <tr><td>24</td><td>All precursors are counted for one reporting period.</td></tr>
+  </tbody>
+</table>
+
+<h2>How this can be checked</h2>
+<p>Figures are rounded only where they are printed.</p>
+<dl>
+  <dt>Calculated</dt><dd>{{ run.calculated_at|date:"j F Y, H:i" }}, rules {{ run.ruleset }}, factors {{ run.factors }}</dd>
+  <dt>Fingerprint of the numbers used (SHA-256)</dt><dd class="hash">{{ run.input_hash }}</dd>
+  <dt>Report made</dt><dd>{{ made_on|date:"j F Y, H:i" }}, version {{ report.version }}{% if report.draft %}, draft{% endif %}</dd>
+</dl>
+<h3>Sources of the factors and default values</h3>
+<ul>{% for s in sources %}<li>{{ s }}</li>{% endfor %}</ul>
+</body>
+</html>

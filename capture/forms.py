@@ -1,11 +1,14 @@
 import re
 from datetime import date
+from decimal import Decimal
 
 from django import forms
 from django.db.models import Q
 from django.urls import reverse
 from django.utils.html import format_html
 from django.utils.timezone import localdate
+
+from cbam_engine.goods import category
 
 from .countries import COUNTRIES
 from .models import (
@@ -15,10 +18,13 @@ from .models import (
     ITEMS,
     UNIT_CHOICES,
     ActivityRecord,
+    GoodDetails,
     Installation,
     Process,
     SuppliedGood,
     SupplierFigures,
+    YearDetails,
+    format_cn,
 )
 
 FIRST_MONTH = date(2026, 1, 1)  # CBAM's definitive phase starts here
@@ -73,13 +79,15 @@ class EntryForm(forms.ModelForm):
         help_text="It is on the supplier's test certificate. An alloy that is melted needs it.",
         error_messages={"max_value": "No steelmaking alloy has more than 10%% carbon."},
     )
+    # Which good it is, if the process makes several; with one, there is nothing to ask.
+    cn_code = forms.ChoiceField(label="Which CN code is this steel?", required=False)
     signed = forms.BooleanField(
         label="I confirm this number is right and can show where it came from."
     )
 
     class Meta:
         model = ActivityRecord
-        fields = ["item", "quantity", "unit", "carbon", "month", "process", "note"]
+        fields = ["item", "quantity", "unit", "carbon", "month", "process", "cn_code", "note"]
         labels = {"item": "What is it?", "process": "Used or made in"}
 
     def __init__(self, *args, versions=(), **kwargs):
@@ -101,6 +109,11 @@ class EntryForm(forms.ModelForm):
         if len(processes) == 1:
             self.fields["process"].initial = processes[0]
         self._add_makers(processes)
+        self.goods_made = {str(p.pk): p.cn_codes for p in processes}  # for the page's script
+        self.fields["cn_code"].choices = [
+            ("", "Choose a CN code"),
+            *((c, format_cn(c)) for c in sorted({c for p in processes for c in p.cn_codes})),
+        ]
         note = self.fields["note"]
         if self.versions:
             del self.fields["signed"]
@@ -146,10 +159,20 @@ class EntryForm(forms.ModelForm):
             self.add_error("maker", "This process used it. Choose the one that made it.")
         self.instance.good, self.instance.made_in = good, made_in
 
+    def _clean_code(self, data, item):
+        process, code = data.get("process"), data.get("cn_code")
+        if item != "output" or not process or len(process.cn_codes) == 1:
+            data["cn_code"] = ""
+        elif code and code not in process.cn_codes:
+            self.add_error("cn_code", f"{process} doesn't make {format_cn(code)}.")
+        elif not code and data.get("quantity"):
+            self.add_error("cn_code", f"{process} makes several. Choose which one this is.")
+
     def clean(self):
         data = super().clean()
         item, unit = data.get("item"), data.get("unit")
         self._clean_maker(data, item)
+        self._clean_code(data, item)
         if item not in ALLOYS:
             data["carbon"] = None
         if item and unit and unit not in ITEMS[item].units:
@@ -164,6 +187,8 @@ class EntryForm(forms.ModelForm):
                 # Coal recorded without its type is the same coal, not more of it.
                 item__in=(item, "coal") if item in COAL_TYPES else (item,),
             ).exclude(pk=self.instance.pk)
+            if code := data.get("cn_code"):  # another good's is a different number
+                same = same.filter(cn_code__in=(code, ""))
             if good or made_in:  # another maker's is a different number; one with no maker isn't
                 same = same.filter(Q(good=good, made_in=made_in) | Q(good=None, made_in=None))
             if self.versions:
@@ -183,11 +208,81 @@ class EntryForm(forms.ModelForm):
         return f"There is already a manual entry of {what}. Edit that entry instead."
 
 
+def in_english(text: str) -> str:
+    """The report must be in English: (EU) 2025/2547, Article 10(4)."""
+    if any(c.isalpha() and c > "\u024f" for c in text):
+        raise forms.ValidationError("Write this in English letters. The report must be in English.")
+    return text
+
+
 class InstallationForm(forms.ModelForm):
+    # Six decimals: (EU) 2023/956, Article 10(2)(b), and the template of the verification report.
+    coordinates = forms.CharField(
+        label="Coordinates of the main chimney or furnace",
+        required=False,
+        help_text="Latitude, then longitude, with 6 decimals: 21.764468, 72.151930. In Google "
+        "Maps, press and hold the spot and copy the numbers.",
+    )
+
     class Meta:
         model = Installation
-        fields = ["name", "address"]
-        widgets = {"address": forms.Textarea(attrs={"rows": 3})}
+        fields = [
+            "name",
+            "address",
+            "coordinates",
+            "unlocode",
+            "registry_id",
+            "operator_registration",
+            "operator_address",
+        ]
+        widgets = {
+            "address": forms.Textarea(attrs={"rows": 3}),
+            "operator_address": forms.Textarea(attrs={"rows": 3}),
+            "unlocode": forms.TextInput(attrs={"maxlength": 6}),
+        }
+        help_texts = {
+            "address": "In English, as it should stand in the emissions report.",
+            "unlocode": "The United Nations code of the plant's place, such as INBHU for "
+            "Bhavnagar. If yours isn't in the UN's list, use the nearest place that is.",
+            "registry_id": "The number the EU gave this plant, if you registered it.",
+            "operator_registration": "The company's CIN, or its Udyam number if it has no CIN.",
+            "operator_address": "The company's registered office, in English. It may be the same "
+            "as the plant's.",
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.initial["coordinates"] = self.instance.coordinates
+        self.fields["unlocode"].max_length = None
+        self.fields["unlocode"].validators = []  # checked below, after taking out the space
+
+    def clean_address(self):
+        return in_english(self.cleaned_data["address"])
+
+    def clean_operator_address(self):
+        return in_english(self.cleaned_data["operator_address"])
+
+    def clean_unlocode(self):
+        code = re.sub(r"\s", "", self.cleaned_data["unlocode"]).upper()
+        if code and not re.fullmatch(r"IN[A-Z2-9]{3}", code):
+            raise forms.ValidationError("A code in India is IN and three more characters: INBHU.")
+        return code
+
+    def clean_coordinates(self):
+        text = self.cleaned_data["coordinates"].strip()
+        self.instance.latitude = self.instance.longitude = None
+        if not text:
+            return text
+        match = re.fullmatch(r"(\d{1,2}\.\d{6,20})[,\s]+(\d{1,3}\.\d{6,20})", text)
+        if not match:
+            raise forms.ValidationError(
+                "Write two numbers with at least 6 decimals each: 21.764468, 72.151930."
+            )
+        latitude, longitude = (Decimal(n).quantize(Decimal("1E-6")) for n in match.groups())
+        if not (6 <= latitude <= 38 and 68 <= longitude <= 98):
+            raise forms.ValidationError("That isn't in India. Put the latitude first.")
+        self.instance.latitude, self.instance.longitude = latitude, longitude
+        return text
 
 
 def read_cn(text: str) -> str:
@@ -355,3 +450,138 @@ class FiguresForm(forms.ModelForm):
         return (
             f"There are already figures for {data['good']} in {data['year']}. Edit those instead."
         )
+
+
+class YearDetailsForm(forms.ModelForm):
+    """Can be saved half done. The report page says what is still missing."""
+
+    own_power_mwh = QuantityField(
+        label="Electricity made here in the year, in MWh",
+        max_digits=14,
+        decimal_places=3,
+        min_value=0,
+        required=False,
+        help_text="Only if the plant makes its own. Add up the meter readings. Enter it in "
+        "the monthly data too, as electricity of the process that used it.",
+    )
+
+    class Meta:
+        model = YearDetails
+        fields = [
+            "outside_cbam",
+            "measured",
+            "zero_rated",
+            "heat",
+            "waste_gas",
+            "co2_transfer",
+            "own_power",
+            "own_power_mwh",
+            "new_plant_months",
+            "gaps",
+        ]
+        widgets = {"gaps": forms.Textarea(attrs={"rows": 4})}
+        help_texts = {
+            "measured": "Pollution meters for dust or SO2 don't count.",
+            "gaps": "Which numbers were missing or estimated, and how you filled them in. Estimates "
+            "must be on the high side. If there were none, write None.",
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for name, field in self.fields.items():
+            if isinstance(field, forms.NullBooleanField):
+                self.fields[name] = forms.TypedChoiceField(
+                    label=field.label,
+                    help_text=field.help_text,
+                    required=False,
+                    choices=[("", "Choose"), ("False", "No"), ("True", "Yes")],
+                    coerce=lambda value: value == "True",
+                    empty_value=None,
+                )
+                answer = getattr(self.instance, name)
+                self.initial[name] = "" if answer is None else str(answer)
+        power = self.fields["own_power"]
+        power.choices = [("", "Choose"), *YearDetails.OwnPower.choices]
+        self.fields["new_plant_months"].min_value = 1
+
+    def clean_gaps(self):
+        return in_english(self.cleaned_data["gaps"])
+
+    def clean_new_plant_months(self):
+        months = self.cleaned_data["new_plant_months"]
+        if months is not None and not 1 <= months <= 12:
+            raise forms.ValidationError("Enter 1 to 12 months.")
+        return months
+
+    def clean(self):
+        data = super().clean()
+        if data.get("own_power") in ("", YearDetails.OwnPower.NONE):
+            data["own_power_mwh"] = None
+        return data
+
+
+def good_fields(cn_code: str) -> list[str]:
+    """What the report asks about a good, by its CN code."""
+    kind = category(cn_code)
+    if kind is None:
+        return []
+    return [
+        *kind.alloys,
+        *(["pre_consumer"] if kind.scrap else []),
+        *(["reducing_agent"] if kind.reducing_agent else []),
+    ]
+
+
+class GoodDetailsForm(forms.ModelForm):
+    """Can be saved half done, too."""
+
+    class Meta:
+        model = GoodDetails
+        fields = [
+            "manganese",
+            "chromium",
+            "nickel",
+            "other_alloys",
+            "carbon",
+            "pre_consumer",
+            "reducing_agent",
+        ]
+        help_texts = {
+            "other_alloys": "Such as molybdenum, vanadium and copper. Not carbon.",
+            "pre_consumer": "Scrap from factories that cut or shape steel, not from used goods.",
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        asked = good_fields(self.instance.cn_code)
+        for name in list(self.fields):
+            if name not in asked:
+                del self.fields[name]
+            elif name != "reducing_agent":
+                old = self.fields[name]
+                self.fields[name] = QuantityField(
+                    label=old.label[0].upper() + old.label[1:],
+                    help_text=old.help_text,
+                    max_digits=6,
+                    decimal_places=3,
+                    min_value=0,
+                    max_value=100,
+                    required=False,
+                )
+        if agent := self.fields.get("reducing_agent"):
+            optional = category(self.instance.cn_code).reducing_agent == "known"
+            agent.label = "Main reducing agent"
+            if optional:
+                agent.label += " of the iron it was made from (optional)"
+            agent.help_text = "What took the oxygen out of the iron ore."
+            agent.choices = [
+                ("", "Not known" if optional else "Choose"),
+                *GoodDetails.Agent.choices,
+            ]
+
+    def clean(self):
+        data = super().clean()
+        alloys = ("manganese", "chromium", "nickel", "other_alloys", "carbon")
+        if sum(data.get(name) or 0 for name in alloys) > 100:
+            self.add_error(None, "Together these come to more than 100%.")
+        return data

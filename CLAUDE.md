@@ -5,7 +5,7 @@ CBAM emissions pack. Full plan: `PLAN.md`.
 
 ## Layout
 - `cbam_engine/` — pure-Python emissions engine: `calc.py` (one process), `plant.py` (processes that feed each other), `units.py`, `rulesets.py`, `factors.py` (standard factors for fuels, carbon and carbonates),
-  `defaults.py` (EU default values for bought-in steel materials, read from `data/`).
+  `defaults.py` (EU default values for bought-in steel materials, read from `data/`), `goods.py` (which CBAM good a CN code is, and what a report must say about it).
 - `config/` — Django 6 project (settings read env vars; see `.env.example`).
 - `core/` — users (email OTP login), organisations, roles, tenancy (`tenancy.py`), audit log (`audit.py`).
 - `core/access.py` — `org_required` / `edit_required` view decorators (owner, editor and consultant may edit; viewer and verifier are read-only).
@@ -17,11 +17,14 @@ CBAM emissions pack. Full plan: `PLAN.md`.
 - `capture/checks.py` — what is missing from a year or doesn't fit together (`run(year)` gives `Finding`s; `check_views.py` is the page).
 - `capture/emissions.py` — gathers a year's entries, has the engine calculate them, and stores a `CalculationRun`;
   `emission_views.py` is the page.
+- `capture/reports.py` — the operator's emissions report: what is still missing (`missing(year)`), and the PDF made with WeasyPrint from
+  `operator_report.html`. `report_views.py` is the page.
 - `core/static/core/app.css` — the one stylesheet. Paint colours mark document kinds, always with a text label.
 - `docker/init.sql`, `compose.yml` — local Postgres with a non-superuser app role, and Redis for the worker.
 - `tests/` — pytest (`config/settings_test.py` supplies test env defaults).
 
 ## Commands
+- `brew install pango` — once; the PDF reports need it (`apt-get install libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0` on Linux)
 - `uv sync` — install
 - `docker compose up -d` — local Postgres and Redis (needs Docker Desktop running)
 - `cp .env.example .env`, then `set -a; source .env; set +a; uv run python manage.py migrate`
@@ -86,6 +89,12 @@ CBAM emissions pack. Full plan: `PLAN.md`.
   material uses the regulation's Table 3 or 5: India's inventory prints none for steel.
 - A `Finding` with `must_fix` stops the calculation. The regulation sets no limit for yield, so `LOW_SHARE` in `checks.py` is our own
   rule of thumb and only ever a warning.
+- The report's contents are the template in (EU) 2025/2547, Annex IV, point 1.1, with its point numbers printed beside each heading.
+  Everything in it comes from a `CalculationRun` and the report's own stored `details`, never from live tables.
+- An `EmissionsReport` is immutable (DB trigger); a correction is a new version. It is a draft until December is in the calculation.
+- If the plant does something the calculation can't handle (`CANNOT` in `reports.py`), there is no report. Never print a figure that
+  is known to be wrong, and never assume an answer: a question nobody answered stops the report.
+- `emissions.same` compares the stored results too, so a renamed supplier or a new CN code also asks for a new calculation.
 - PDFium is not thread-safe: only call it through `capture/pdf.py`, which holds a lock.
 
 ## Known gaps
@@ -93,7 +102,10 @@ CBAM emissions pack. Full plan: `PLAN.md`.
 - Phase 3 steps: 3a documents (done), 3b plant, entries and the confirm screen (done), 3c worker and AI bill reading (done), 3d supplier (precursor) data
   (done).
 - Phase 4, checks and calculation: 4a official factors and default values (done), 4b checks (done), 4c the calculation for the
-  whole plant (done), 4d process emissions (done). Next: phase 5, the outputs.
+  whole plant (done), 4d process emissions (done).
+- Phase 5, the outputs: 5a the operator's emissions report (done). Still to come: its summary (Annex IV, point 1.2), which Article 10(1)
+  also requires and which needs the CBAM benchmarks for free allocation; the monitoring plan; the evidence binder; the buyer's
+  spreadsheet; share links.
 - Bill reading was tried on made-up bills only. Try it on real ones from each state before relying on it.
 - Production logs are typed in, not read. Only the first 10 pages of a PDF are read.
 - The Gemini key is on the free tier for now; the user is moving it to a paid one.
@@ -105,7 +117,13 @@ CBAM emissions pack. Full plan: `PLAN.md`.
 - India's coal factors are printed in its 2024 report (BUR-4, Table 2.8). The April 2026 inventory says it uses the same method but
   prints no numbers. Its Common Reporting Tables should have them: check before the first paid report.
 - An entry belongs to one calendar month. A bill that spans two months is not split by days.
-- No `ReportingPeriod` table yet: it exists to lock a period once a report is issued, so it comes with reports.
+- No `ReportingPeriod` table: a report keeps its own copy of everything, so later edits can't change it. Nothing stops edits to a year
+  that has been reported; the report page then says the report no longer matches.
+- No report for plants with processes outside CBAM, continuous CO2 meters, biomass, bought, sold or shared heat, waste gases, CO2
+  capture, power from waste heat or steam, or a process with the route "Other".
+- Generator fuel counts in full; the method allows taking off the electricity made (Annex III, equation 55).
+- UN/LOCODEs are checked for their form only, not against the UN's list. The operator's name is the organisation's name, set in the admin.
+- Alloy percentages and the pre-consumer share of scrap are typed in once a year, with no document behind them.
 - Nothing checks that a bill split across processes adds up to the bill's total: the total isn't stored as a confirmed number.
 - The checks don't compare steel with material for a sponge iron kiln (its ore isn't recorded), and don't check that a process
   used no more of another process's steel than was made. A warning can't be dismissed with a reason yet.
@@ -115,7 +133,7 @@ CBAM emissions pack. Full plan: `PLAN.md`.
 - The interface is English only; Hindi is in the MVP scope.
 - Deleting a user with audit events is blocked (PROTECT); DPDP deletion will need anonymising.
 - Carbon in scrap, iron and the steel made is the regulation's standard value (steel: 1.09%). Most plants measure their own steel with
-  a spectrometer, often far lower. Letting them use that needs a lab record as evidence: (EU) 2025/2547, Annex II, point B.5.4.
+  a spectrometer, often far lower. **Needed before the first paid report.** Letting them use that needs a lab record as evidence: (EU) 2025/2547, Annex II, point B.5.4.
 - Limestone and dolomite count as pure rock. Carbon in slag, dust and kiln char isn't subtracted, which errs on the high side.
 - Electrodes and carbon are entered as used. Nothing tracks stock, so a year's purchases may be entered by mistake.
 - EU default values cover iron and steel only (CN chapters 72 and 73), from (EU) 2025/2621 as replaced by (EU) 2026/1740. The

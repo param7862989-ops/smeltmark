@@ -10,9 +10,11 @@
 <div id="maker">{% include "core/field.html" with field=form.maker %}</div>
 {% include "core/field.html" with field=form.month %}
 {% include "core/field.html" with field=form.process %}
+<div id="made">{% include "core/field.html" with field=form.cn_code %}</div>
 {% include "core/field.html" with field=form.note %}
 {% if form.signed %}{% include "core/field.html" with field=form.signed %}{% endif %}
 {{ form.item_units|json_script:"item-units" }}
 {{ form.makers|json_script:"makers" }}
 {{ form.alloys|json_script:"alloys" }}
+{{ form.goods_made|json_script:"goods-made" }}
 <script src="{% static 'capture/entry.js' %}" defer></script>

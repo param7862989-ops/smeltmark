@@ -34,8 +34,24 @@ const alloys = JSON.parse(document.getElementById("alloys").textContent);
 
 function fitCarbon() { carbonBox.hidden = !alloys.includes(item.value); }
 
-function fit() { fitUnits(); fitMakers(); fitCarbon(); }
+// Steel made needs its CN code only if the process makes more than one.
+const madeBox = document.getElementById("made");
+const made = document.querySelector("select[name=cn_code]");
+const process = document.querySelector("select[name=process]");
+const goodsMade = JSON.parse(document.getElementById("goods-made").textContent);
+
+function fitMade() {
+  const codes = goodsMade[process.value] ?? [];
+  madeBox.hidden = item.value !== "output" || codes.length < 2;
+  for (const option of made.options) {
+    option.hidden = option.disabled = Boolean(option.value && !codes.includes(option.value));
+  }
+  if (made.selectedOptions[0]?.disabled) made.value = "";
+}
+
+function fit() { fitUnits(); fitMakers(); fitCarbon(); fitMade(); }
 item.addEventListener("change", fit);
+process.addEventListener("change", fitMade);
 fit();
 
 // After a refused entry, go to the first problem; on a phone it is far down the page.
