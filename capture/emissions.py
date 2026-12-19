@@ -19,6 +19,7 @@ from cbam_engine import (
     Step,
     calculate_plant,
     default_value,
+    measured_carbon,
     q,
     standard_carbon,
     standard_carbonate,
@@ -36,6 +37,7 @@ from .models import (
     ITEMS,
     ActivityRecord,
     CalculationRun,
+    CarbonReading,
     Process,
     SupplierFigures,
     format_cn,
@@ -56,6 +58,7 @@ class Basis:
     text: str
     references: tuple[str, ...] = ()
     document: str = ""  # the verification report
+    readings: tuple[CarbonReading, ...] = ()  # a laboratory's, for a carbon content
 
 
 @dataclass
@@ -68,6 +71,7 @@ class Plan:
     processes: dict[str, Process] = field(default_factory=dict)
     entries: dict[str, list[ActivityRecord]] = field(default_factory=dict)  # by process id
     basis: dict[str, Basis] = field(default_factory=dict)  # by input id
+    readings: list[CarbonReading] = field(default_factory=list)
 
 
 def gather(year: int) -> Plan:
@@ -84,6 +88,7 @@ def gather(year: int) -> Plan:
     )
     for e in entries:
         plan.entries.setdefault(str(e.process_id), []).append(e)
+    plan.readings = list(CarbonReading.in_year(year))
     figures = {f.good_id: f for f in SupplierFigures.objects.filter(year=year)}
     for process in Process.objects.all():
         _add(plan, process, figures, year)
@@ -171,7 +176,19 @@ def _carbon(plan, process, entries):
     kiln = process.route == Process.Route.SPONGE_IRON
     for e in entries:
         id, mass = str(e.pk) + CARBON, q(e.quantity, e.unit)
-        if e.item == "output" and (process.melts or kiln):
+        readings = [
+            r
+            for r in plan.readings
+            if (r.process_id, r.item) == (process.pk, e.item) and r.covers(e.month)
+        ]
+        if readings and e.item in process.carbon_items:
+            plan.basis[id] = Basis(
+                "Carbon content from laboratory analyses",
+                ("(EU) 2025/2547, Annex II, point B.5.4",),
+                readings=tuple(readings),
+            )
+            yield measured_carbon(id, mass, [r.carbon for r in readings], leaves=e.item == "output")
+        elif e.item == "output" and (process.melts or kiln):
             plan.basis[id] = Basis("Standard carbon content", (TABLE_5,))
             yield standard_carbon(id, _product(process), mass, FACTORS, leaves=True)
         elif e.item in ADDED_CARBON or (process.melts and e.item in FACTORS.carbon):
@@ -321,9 +338,10 @@ def _process(plan, answer, pid, result) -> dict:
     for e in entries:
         key = (e.item, e.unit)
         if str(e.pk) in answer.emissions:
-            groups[(*key, False, e.good_id, e.made_in_id)].append((str(e.pk), e))
+            groups[(*key, False, e.good_id, e.made_in_id, False)].append((str(e.pk), e))
         if str(e.pk) + CARBON in answer.emissions:
-            groups[(*key, True, None, None)].append((str(e.pk) + CARBON, e))
+            measured = bool(plan.basis[str(e.pk) + CARBON].readings)
+            groups[(*key, True, None, None, measured)].append((str(e.pk) + CARBON, e))
     order = list(ITEMS)
     lines = [
         _line(plan, answer, groups[key])
@@ -414,6 +432,7 @@ def _line(plan, answer, inputs) -> dict:
         label = f"Carbon in {label[0].lower()}{label[1:]}"
     elif not carbon:
         maker = str(first.made_in or (first.good.made_by if first.good else ""))
+    readings = {r.pk: r for id, _ in inputs for r in plan.basis[id].readings}
     return {
         "kind": ITEMS["output"].kind if maker and first.made_in_id else first.kind,
         "item": first.item,
@@ -433,6 +452,19 @@ def _line(plan, answer, inputs) -> dict:
         "references": references,
         "report": basis.document,
         "entries": [_entry(e) for e in entries],
+        # Left out if there are none, so calculations from before there were any still match.
+        **({"readings": [_reading(r) for r in readings.values()]} if readings else {}),
+    }
+
+
+def _reading(r) -> dict:
+    names = ("sample", "lab", "accreditation", "reason", "method", "period")
+    return {
+        **{name: getattr(r, name) for name in names},
+        "id": str(r.pk),
+        "carbon": _digits(r.carbon),
+        "document": str(r.document_id),
+        "name": str(r.document),
     }
 
 

@@ -1,0 +1,37 @@
+{% extends "capture/document.html" %}
+{% load capture_tags %}
+{% block numbers %}
+<section class="stacked">
+  <h2>Carbon readings from this report</h2>
+  {% if readings %}
+  <ul class="entries">
+    {% for r in readings %}
+    <li class="lab_report">
+      <span class="paint"></span>
+      <div>
+        <strong>{{ r.carbon|amount }}% carbon</strong>
+        <p>{{ r.get_item_display }}, {{ r.process }}, {{ r.period }}</p>
+        <p>Sample {{ r.sample }}, {{ r.lab }}</p>
+        <small>Confirmed by {{ r.confirmed_by.email }}, {{ r.confirmed_at|date:"j M Y" }}</small>
+        {% if r.document_id != doc.id %}<p class="problem">Taken from version {{ r.document.version }}.{% if doc == latest %} Check it against this one.{% endif %}</p>{% endif %}
+      </div>
+      {% if request.can_edit %}<a href="{% url 'carbon' r.id %}" aria-label="Edit {{ r }}">Edit</a>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p>Nothing recorded yet.</p>
+  {% endif %}
+</section>
+{% if form %}
+<form method="post" action="{% url 'carbon_add' doc.id %}" class="stacked">{% csrf_token %}
+  <h2>Add a reading</h2>
+  <p>Add each sample on the report. If several cover the same month, their average is used. Months no sample covers keep the EU's standard value.</p>
+  {% include "core/fields.html" %}
+  <p class="hint">Check it against the report first. Your name is recorded with it.</p>
+  <div><button>Confirm reading</button></div>
+</form>
+{% elif request.can_edit and not has_process %}
+<p class="note plain">Carbon only counts where metal is melted or made from ore. <a href="{% url 'plant' %}">Add your furnace or kiln</a></p>
+{% endif %}
+{% endblock %}

@@ -3,6 +3,7 @@ from django.urls import path
 from . import (
     check_views,
     emission_views,
+    lab_views,
     plant_views,
     record_views,
     report_views,
@@ -21,6 +22,13 @@ urlpatterns = [
     path("documents/<uuid:doc_id>/pages/<int:number>/", views.document_page, name="document_page"),
     path("documents/<uuid:doc_id>/entries/", record_views.entry_from_document, name="entry_add"),
     path("documents/<uuid:doc_id>/figures/", supplier_views.figures_add, name="figures_add"),
+    path("documents/<uuid:doc_id>/carbon/", lab_views.carbon_add, name="carbon_add"),
+    path("documents/carbon/<uuid:reading_id>/", lab_views.carbon_edit, name="carbon"),
+    path(
+        "documents/carbon/<uuid:reading_id>/remove/",
+        lab_views.carbon_remove,
+        name="carbon_remove",
+    ),
     path("data/", record_views.year, name="data"),
     path("data/add/", record_views.entry_manual, name="entry_manual"),
     path("data/<int:year>/", record_views.year, name="year"),

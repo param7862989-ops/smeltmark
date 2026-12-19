@@ -18,6 +18,7 @@ from .models import (
     COAL_TYPES,
     ITEMS,
     ActivityRecord,
+    CarbonReading,
     Process,
     SourceDocument,
 )
@@ -25,6 +26,8 @@ from .models import (
 # Melting and rolling usually turn well over this share of the material into steel. A rule of
 # thumb, not from the regulation, so falling below it never stops a calculation.
 LOW_SHARE = Decimal("0.7")
+
+ANALYSES_A_YEAR = 4  # recommended: (EU) 2025/2547, Annex II, point B.5.4.2, Table 1
 
 Route = Process.Route
 
@@ -71,10 +74,15 @@ def run(year: int) -> list[Finding]:
         ActivityRecord.objects.filter(month__year=year).select_related("process", "document")
     )
     finished = finished_months(year)
+    readings = list(CarbonReading.in_year(year))
     found = []
     for process in Process.objects.all():
-        found += _process(process, finished, [e for e in entries if e.process_id == process.pk])
+        mine = [e for e in entries if e.process_id == process.pk]
+        found += _process(process, finished, mine)
+        measured = [r for r in readings if r.process_id == process.pk]
+        found += _carbon(process, finished, [e for e in mine if e.quantity], measured)
     found += _entries([e for e in entries if e.quantity])  # a recorded zero needs no proof
+    found += _readings(readings)
     found += _documents()
     return sorted(found, key=lambda f: not f.must_fix)
 
@@ -153,6 +161,59 @@ def _fuel(process, running, by_month) -> list[Finding]:
         )
         for fuel in burned
     ]
+
+
+def _carbon(process, finished, entries, readings) -> list[Finding]:
+    """Laboratory readings of carbon: do they cover the year, and both sides of the balance?"""
+    readings = [r for r in readings if r.item in process.carbon_items]
+    if not readings:
+        return []
+    covered, open_months = set(), defaultdict(set)  # (item, month); item -> months
+    for e in entries:
+        if e.month in finished and e.item in process.carbon_items:
+            if any(r.item == e.item and r.covers(e.month) for r in readings):
+                covered.add((e.item, e.month))
+            else:
+                open_months[e.item].add(e.month)
+    one_sided = {m for item, m in covered if item != "output" and m in open_months["output"]}
+    measured = sorted({r.item for r in readings})
+    wanted = -(-ANALYSES_A_YEAR * len(finished) // 12)  # rounded up
+    found = [
+        Finding(
+            "lab_report",
+            f"Carbon measured in what goes into {process}, but not in what it makes",
+            "Counting a measured value on one side and the EU's standard value on the other can "
+            "make the figure too low. Add a laboratory report on what was made in these months "
+            "too, or remove the readings of the material.",
+            months=sorted(one_sided),
+        )
+    ]
+    for item in measured:
+        name, count = _name(item), sum(r.item == item for r in readings)
+        found.append(
+            Finding(
+                "lab_report",
+                f"Some months with no laboratory reading of {name} in {process}",
+                "These months use the EU's standard value, because a reading holds only for the "
+                "months its sample stands for. If there are more analyses, add them.",
+                must_fix=False,
+                months=sorted(open_months[item] - one_sided),
+            )
+        )
+        if count < wanted:
+            places = {r.document_id: r.document for r in readings if r.item == item}
+            found.append(
+                Finding(
+                    "lab_report",
+                    f"Few laboratory readings of {name} in {process}",
+                    f"The EU recommends at least {ANALYSES_A_YEAR} analyses a year, spread over it. "
+                    f"So far there {'is' if count == 1 else 'are'} {count}, and your verifier may "
+                    "ask why.",
+                    must_fix=False,
+                    documents=list(places.values()),
+                )
+            )
+    return [f for f in found if f.months or f.documents]
 
 
 def _added(process, running, recorded) -> list[Finding]:
@@ -276,6 +337,20 @@ def _entries(entries) -> list[Finding]:
     return [f for f in found if f.entries]
 
 
+def _readings(readings) -> list[Finding]:
+    old = {r.document.versions()[0] for r in readings if hasattr(r.document, "replaced_by")}
+    if not old:
+        return []
+    return [
+        Finding(
+            "lab_report",
+            "Laboratory readings from a file that was replaced",
+            "Check each one against the new version and confirm it again.",
+            documents=sorted(old, key=str),
+        )
+    ]
+
+
 def _documents() -> list[Finding]:
     """Documents nobody has taken a number from. They have no month, so they show in every year."""
     unused = [
@@ -283,7 +358,10 @@ def _documents() -> list[Finding]:
         for d in SourceDocument.objects.filter(replaced_by=None, entries=None).exclude(
             kind=SourceDocument.Kind.VERIFICATION_REPORT
         )
-        if not ActivityRecord.objects.filter(document__in=d.versions()).exists()
+        if not any(
+            model.objects.filter(document__in=d.versions()).exists()
+            for model in (ActivityRecord, CarbonReading)
+        )
     ]
     if not unused:
         return []

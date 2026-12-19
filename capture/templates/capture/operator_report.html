@@ -122,7 +122,15 @@
 </ul>
 
 <h2>Data quality, gaps and estimates <span class="ref">15(c) and 16(e)</span></h2>
-<p>Emissions of the processes rest on quantities recorded month by month and confirmed by a named person, and on standard factors. {% if default_used %}Default values under Annex IV of Regulation (EU) 2023/956 were used for the precursors marked “Default” above.{% else %}No default values under Annex IV of Regulation (EU) 2023/956 were used.{% endif %}</p>
+<p>Emissions of the processes rest on quantities recorded month by month and confirmed by a named person, and on standard factors{% if analyses %}, except for the carbon contents below, which a laboratory analysed (Annex II, point B.5.4){% endif %}. {% if default_used %}Default values under Annex IV of Regulation (EU) 2023/956 were used for the precursors marked “Default” above.{% else %}No default values under Annex IV of Regulation (EU) 2023/956 were used.{% endif %}</p>
+{% for p in processes %}{% if p.analyses %}
+<h3>{{ p.name }}: laboratory analyses of carbon</h3>
+<table>
+  <thead><tr><th>What and which sample</th><th>Stands for</th><th class="n">Carbon, %</th><th>Laboratory and method</th></tr></thead>
+  <tbody>{% for a in p.analyses %}<tr><td>{{ a.label }}<br><small>Sample {{ a.sample }}</small></td><td>{{ a.period }}</td><td class="n">{{ a.carbon }}</td><td>{{ a.lab }}, {{ a.method }}<br><small>{% if a.accreditation %}Accredited to ISO/IEC 17025, {{ a.accreditation }}{% else %}Not accredited, independent of the operator. {{ a.reason }}{% endif %}</small></td></tr>{% endfor %}</tbody>
+</table>
+<p>Where several samples stand for one month, their average was used. Months without one use the standard value.</p>
+{% endif %}{% endfor %}
 <h3>Data gaps and estimates, as the operator states them</h3>
 <p>{{ answers.gaps|linebreaksbr }}</p>
 {% for p in processes %}{% if p.by_hand %}

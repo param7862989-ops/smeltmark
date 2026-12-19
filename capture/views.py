@@ -9,6 +9,7 @@ from core.access import edit_required, org_required
 
 from . import documents, pdf, reading
 from .forms import EntryForm
+from .lab_views import LAB_REPORT, render_lab_report
 from .models import ActivityRecord, Process, Reading, SourceDocument
 from .supplier_views import REPORT, render_report
 
@@ -27,7 +28,9 @@ def document_list(request):
         SourceDocument.objects.filter(replaced_by=None)
         .select_related("uploaded_by")
         .annotate(
-            entry_count=Count("entries", distinct=True) + Count("figures", distinct=True),
+            entry_count=Count("entries", distinct=True)
+            + Count("figures", distinct=True)
+            + Count("carbon_readings", distinct=True),
             reading=reading.latest_status(),
         )
     )
@@ -67,7 +70,8 @@ def document_add(request):
 @require_GET
 def document_detail(request, doc_id):
     doc = get_object_or_404(SourceDocument.objects.select_related("uploaded_by"), pk=doc_id)
-    return render_report(request, doc) if doc.kind == REPORT else render_document(request, doc)
+    pages = {REPORT: render_report, LAB_REPORT: render_lab_report}
+    return pages.get(doc.kind, render_document)(request, doc)
 
 
 def render_document(request, doc, form=None):

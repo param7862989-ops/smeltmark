@@ -18,6 +18,7 @@ from .models import (
     ITEMS,
     UNIT_CHOICES,
     ActivityRecord,
+    CarbonReading,
     GoodDetails,
     Installation,
     Process,
@@ -213,6 +214,119 @@ def in_english(text: str) -> str:
     if any(c.isalpha() and c > "\u024f" for c in text):
         raise forms.ValidationError("Write this in English letters. The report must be in English.")
     return text
+
+
+class CarbonForm(forms.ModelForm):
+    """One sample on a laboratory's report. Pass the `versions` of the report, newest first."""
+
+    DUPLICATE = "This report already has that sample. Edit that reading instead."
+
+    material = forms.ChoiceField(label="What was analysed?")
+    carbon = QuantityField(
+        label="Carbon, in %",
+        max_digits=6,
+        decimal_places=4,
+        min_value=0,
+        max_value=7,
+        help_text="By weight, as the report prints it: 0.22 for 0.22%.",
+        error_messages={"max_value": "No iron or steel has more than 7%% carbon."},
+    )
+    first = forms.TypedChoiceField(
+        label="First month the sample stands for", coerce=date.fromisoformat
+    )
+    last = forms.TypedChoiceField(
+        label="Last month it stands for",
+        coerce=date.fromisoformat,
+        help_text="Only the months whose steel or material the sample was taken from.",
+    )
+    complete = forms.BooleanField(
+        label="The sample represents what was made or used in those months, and every analysis "
+        "made of it is being entered, not only the good ones.",
+    )
+
+    class Meta:
+        model = CarbonReading
+        fields = [
+            "sample",
+            "carbon",
+            "first",
+            "last",
+            "lab",
+            "lab_type",
+            "accreditation",
+            "reason",
+            "method",
+        ]
+        labels = {
+            "lab": "Laboratory",
+            "lab_type": "What kind of laboratory is it?",
+            "accreditation": "Its accreditation number, if it is accredited",
+            "reason": "If it isn't, why couldn't you use one that is?",
+            "method": "Test method",
+        }
+        help_texts = {
+            "lab_type": "Your own spectrometer doesn't count, unless your laboratory is "
+            "accredited to ISO/IEC 17025. Independent means you don't own or control it.",
+            "accreditation": "For example: TC-1234.",
+            "reason": "For example: the nearest one is 400 km away and its price is out of "
+            "proportion. Your verifier will ask for proof of this, and that the "
+            "laboratory is competent.",
+            "method": "The standard printed on the report, such as ISO 15350 or IS 228.",
+        }
+
+    field_order = ["material"]
+
+    def __init__(self, *args, versions=(), **kwargs):
+        super().__init__(*args, **kwargs)
+        self.versions = list(versions)
+        labels = dict(CarbonReading._meta.get_field("item").choices)
+        self.materials = {}
+        groups = []
+        for p in Process.objects.all():  # limited by RLS
+            mine = {f"{p.pk}:{item}": (p, item) for item in p.carbon_items}
+            self.materials |= mine
+            names = [(k, f"{labels[item]} ({p})") for k, (_, item) in mine.items()]
+            groups += [(str(p), names)] if names else []
+        self.fields["material"].choices = [("", "Choose"), *groups]
+        if not self.instance._state.adding:
+            self.initial["material"] = self.instance.material
+        choices = [("", "Choose a month"), *((m.isoformat(), f"{m:%B %Y}") for m in months())]
+        self.fields["first"].choices = self.fields["last"].choices = choices
+        self.fields["lab_type"].choices = [("", "Choose"), *CarbonReading.Lab.choices]
+
+    def clean_lab(self):
+        return in_english(self.cleaned_data["lab"])
+
+    def clean_reason(self):
+        return in_english(self.cleaned_data["reason"])
+
+    def clean_method(self):
+        return in_english(self.cleaned_data["method"])
+
+    def clean(self):
+        data = super().clean()
+        if data.get("material"):
+            self.instance.process, self.instance.item = self.materials[data["material"]]
+        if data.get("first") and data.get("last") and data["first"] > data["last"]:
+            self.add_error("last", "This is before the first month.")
+        if data.get("lab_type") == CarbonReading.Lab.ACCREDITED:
+            data["reason"] = ""
+            if not data.get("accreditation"):
+                self.add_error("accreditation", "It is on the laboratory's report. Enter it.")
+        elif data.get("lab_type"):
+            data["accreditation"] = ""
+            if not data.get("reason") and "reason" not in self.errors:
+                self.add_error("reason", "The EU accepts this laboratory only with a reason.")
+        if data.get("material") and data.get("sample"):
+            same = CarbonReading.objects.filter(
+                document__in=self.versions,
+                process=self.instance.process,
+                item=self.instance.item,
+                sample__iexact=data["sample"],
+            )
+            if same.exclude(pk=self.instance.pk).exists():
+                self.add_error("sample", self.DUPLICATE)
+        return data
 
 
 class InstallationForm(forms.ModelForm):

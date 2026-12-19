@@ -17,7 +17,7 @@ from .models import SourceDocument, SuppliedGood, SupplierFigures
 REPORT = SourceDocument.Kind.VERIFICATION_REPORT
 
 
-def _save(request, form, what, duplicate, before=None, **fixed) -> bool:
+def save_form(request, form, what, duplicate, before=None, **fixed) -> bool:
     """Save a valid form. False if someone else got there first."""
     row = form.save(commit=False)
     row.organisation = request.org
@@ -43,7 +43,7 @@ def _save(request, form, what, duplicate, before=None, **fixed) -> bool:
     return True
 
 
-def _remove(request, row, what):
+def remove_row(request, row, what):
     row_id, name, before = str(row.id), str(row), row.facts()
     with transaction.atomic():
         row.delete()
@@ -92,7 +92,7 @@ def suppliers(request):
 @require_POST
 def good_add(request):
     form = SuppliedGoodForm(request.POST)
-    if form.is_valid() and _save(request, form, "supplier", "This is already in the list."):
+    if form.is_valid() and save_form(request, form, "supplier", "This is already in the list."):
         return redirect("suppliers")
     return _render_suppliers(request, form)
 
@@ -106,7 +106,7 @@ def good_edit(request, good_id):
     if (
         request.method == "POST"
         and form.is_valid()
-        and _save(request, form, "supplier", "This is already in the list.", before)
+        and save_form(request, form, "supplier", "This is already in the list.", before)
     ):
         return redirect("suppliers")
     return render(request, "capture/good.html", {"form": form, "title": title, "good_id": good_id})
@@ -119,7 +119,7 @@ def good_remove(request, good_id):
     if good.entries.exists() or good.figures.exists():
         messages.error(request, f"{good} has numbers recorded against it, so it can't be removed.")
         return redirect("good", good.id)
-    _remove(request, good, "supplier")
+    remove_row(request, good, "supplier")
     return redirect("suppliers")
 
 
@@ -162,7 +162,7 @@ def figures_add(request, doc_id):
         messages.error(request, "This file was replaced. Enter the figures from this version.")
         return redirect("document", latest.id)
     form = FiguresForm(request.POST)
-    if form.is_valid() and _save(
+    if form.is_valid() and save_form(
         request,
         form,
         "figures",
@@ -186,7 +186,7 @@ def figures_edit(request, figures_id):
     if (
         request.method == "POST"
         and form.is_valid()
-        and _save(
+        and save_form(
             request,
             form,
             "figures",
@@ -211,5 +211,5 @@ def figures_remove(request, figures_id):
         SupplierFigures.objects.select_related("good", "document"), pk=figures_id
     )
     doc = figures.document.versions()[0]
-    _remove(request, figures, "figures")
+    remove_row(request, figures, "figures")
     return redirect("document", doc.id)

@@ -99,7 +99,8 @@ def process_edit(request, process_id):
 @require_POST
 def process_remove(request, process_id):
     process = get_object_or_404(Process, pk=process_id)
-    if process.entries.exists() or process.passed_on.exists():
+    used = (process.entries, process.passed_on, process.carbon_readings)
+    if any(rows.exists() for rows in used):
         messages.error(
             request, f"{process} has numbers recorded against it, so it can't be removed."
         )

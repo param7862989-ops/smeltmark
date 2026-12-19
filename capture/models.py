@@ -1,4 +1,5 @@
 import uuid
+from datetime import date
 from typing import NamedTuple
 
 from django.conf import settings
@@ -20,6 +21,7 @@ class SourceDocument(TenantModel):
         MATERIAL_INVOICE = "material_invoice", "Raw material invoice"
         PRODUCTION_LOG = "production_log", "Production log"
         VERIFICATION_REPORT = "verification_report", "Supplier's verification report"
+        LAB_REPORT = "lab_report", "Laboratory report on carbon"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     kind = models.CharField(max_length=20, choices=Kind.choices)
@@ -136,6 +138,14 @@ class Process(TenantModel):
     def melts(self) -> bool:
         return self.route in (self.Route.INDUCTION_FURNACE, self.Route.ELECTRIC_ARC_FURNACE)
 
+    @property
+    def carbon_items(self) -> tuple[str, ...]:
+        """Whose carbon the calculation counts, apart from what is added to burn. Only melting and
+        making iron from ore have a carbon balance; see `_carbon` in emissions.py."""
+        if self.melts:
+            return ("output", *METALS)
+        return ("output",) if self.route == self.Route.SPONGE_IRON else ()
+
     def facts(self) -> dict:
         return {"name": self.name, "route": self.route, "cn_codes": self.cn_codes}
 
@@ -190,6 +200,7 @@ ITEMS = {
 COAL_TYPES = ("non_coking_coal", "coking_coal", "lignite")
 # Used in making steel, but steel isn't made of them.
 CARBONATES = ("limestone", "dolomite")
+METALS = ("scrap", "iron_scrap", "sponge_iron", "pig_iron", "billets")
 ADDED_CARBON = ("electrodes", "charge_carbon", "petroleum_coke")
 # Their carbon depends on the grade, so it comes from the supplier's test certificate.
 ALLOYS = ("ferro_alloys", "other_alloys")
@@ -438,6 +449,94 @@ class ActivityRecord(TenantModel):
             "good": str(self.good_id) if self.good_id else None,
             "made_in": str(self.made_in_id) if self.made_in_id else None,
             "cn_code": self.cn_code,
+        }
+
+
+class CarbonReading(TenantModel):
+    """The carbon in one sample, from a laboratory's report: (EU) 2025/2547, Annex II, point B.5.4.
+
+    It holds only for the months its sample stands for. A laboratory that isn't accredited must be
+    economically independent of the plant (point B.5.4.3), so a plant's own spectrometer doesn't
+    count unless its laboratory is accredited."""
+
+    class Lab(models.TextChoices):
+        ACCREDITED = "accredited", "Accredited, such as by NABL"
+        INDEPENDENT = "independent", "Independent, not accredited"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    process = models.ForeignKey(Process, on_delete=models.PROTECT, related_name="carbon_readings")
+    item = models.CharField(
+        max_length=30, choices=[(key, ITEMS[key].label) for key in ("output", *METALS)]
+    )
+    sample = models.CharField("sample or heat number", max_length=100)
+    carbon = models.DecimalField("carbon, in %", max_digits=6, decimal_places=4)
+    first = models.DateField()  # the months the sample stands for, both always the 1st
+    last = models.DateField()
+    lab = models.CharField("laboratory", max_length=200)
+    lab_type = models.CharField(max_length=20, choices=Lab.choices)
+    accreditation = models.CharField(max_length=100, blank=True)
+    reason = models.CharField(max_length=500, blank=True)  # why no accredited laboratory was used
+    method = models.CharField(max_length=200)
+    document = models.ForeignKey(
+        SourceDocument, on_delete=models.PROTECT, related_name="carbon_readings"
+    )
+    confirmed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    confirmed_at = models.DateTimeField(auto_now=True)  # saving is confirming
+
+    class Meta:
+        ordering = ["first", "process__name", "item", "sample"]
+        constraints = [
+            models.UniqueConstraint(  # a sample typed twice would weigh double
+                fields=["document", "process", "item", "sample"], name="one_reading_per_sample"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(carbon__gte=0, carbon__lte=7), name="reading_carbon_is_possible"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(first__day=1, last__day=1, first__lte=models.F("last")),
+                name="reading_months_in_order",
+            ),
+            models.CheckConstraint(
+                condition=(models.Q(lab_type="accredited") & ~models.Q(accreditation=""))
+                | (models.Q(lab_type="independent") & ~models.Q(reason="")),
+                name="reading_lab_is_accepted",
+            ),
+        ]
+
+    def __str__(self):
+        return f"Carbon in {self.get_item_display().lower()}, {self.process}, sample {self.sample}"
+
+    @classmethod
+    def in_year(cls, year):
+        january, december = (date(year, month, 1) for month in (1, 12))
+        rows = cls.objects.filter(first__lte=december, last__gte=january)
+        return rows.select_related("process", "document")
+
+    def covers(self, month) -> bool:
+        return self.first <= month <= self.last
+
+    @property
+    def material(self) -> str:
+        """What was analysed, as the form names it."""
+        return f"{self.process_id}:{self.item}"
+
+    @property
+    def period(self) -> str:
+        if self.first == self.last:
+            return f"{self.first:%B %Y}"
+        return f"{self.first:%B %Y} to {self.last:%B %Y}"
+
+    def facts(self) -> dict:
+        names = ("item", "sample", "lab", "lab_type", "accreditation", "reason", "method")
+        return {
+            **{name: getattr(self, name) for name in names},
+            "process": str(self.process_id),
+            "carbon": f"{self.carbon.normalize():f}",
+            "first": f"{self.first:%Y-%m}",
+            "last": f"{self.last:%Y-%m}",
+            "document": str(self.document_id),
         }
 
 

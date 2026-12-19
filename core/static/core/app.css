@@ -24,6 +24,7 @@
   --paint-material_invoice: #2b6cb0;
   --paint-production_log: #2f7d4f;
   --paint-verification_report: #7a4a9c;
+  --paint-lab_report: #c2578f;
 }
 
 * { box-sizing: border-box; }
@@ -123,6 +124,7 @@ input[type=file]::file-selector-button {
 .material_invoice { --paint: var(--paint-material_invoice); }
 .production_log { --paint: var(--paint-production_log); }
 .verification_report { --paint: var(--paint-verification_report); }
+.lab_report { --paint: var(--paint-lab_report); }
 
 .kinds { display: grid; gap: 2px; margin-top: .35rem; }
 .kinds label {

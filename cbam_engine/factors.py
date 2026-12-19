@@ -126,6 +126,14 @@ def standard_carbon(
     return Carbon(id, mass, factors.carbon[material], leaves)
 
 
+def measured_carbon(id: str, mass: Quantity, percents, leaves: bool = False) -> Carbon:
+    """From laboratory analyses, in %. Every analysis made counts, so it is their average:
+    (EU) 2025/2547, Annex II, point B.5.4."""
+    if not percents:
+        raise ValueError(f"{id}: no analysis of its carbon")
+    return Carbon(id, mass, sum(percents, Decimal(0)) / len(percents) / 100, leaves)
+
+
 def standard_carbonate(id: str, rock: str, mass: Quantity, factors: FactorSet) -> Carbonate:
     if rock not in factors.carbonates:
         raise ValueError(f"{id}: no standard factor for {rock} in {factors.version}")

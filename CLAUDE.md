@@ -12,7 +12,7 @@ CBAM emissions pack. Full plan: `PLAN.md`.
 - `core/access.py` — `org_required` / `edit_required` view decorators (owner, editor and consultant may edit; viewer and verifier are read-only).
 - `capture/` — `models.py` (documents, plant, processes, `ActivityRecord` entries, and `ITEMS`: what can be recorded and in
   which units), `documents.py` (taking in uploads), `pdf.py` (page images), `forms.py`, and views for documents (`views.py`),
-  entries (`record_views.py`), the plant (`plant_views.py`) and suppliers (`supplier_views.py`).
+  entries (`record_views.py`), the plant (`plant_views.py`), suppliers (`supplier_views.py`) and laboratory reports (`lab_views.py`).
 - `capture/reading.py` — AI bill reading: the questions, and the rules that turn an answer into a suggestion. `gemini.py` is the only
   file that knows the AI provider; `tasks.py` is the Celery job (`config/celery.py` is the worker app).
 - `capture/checks.py` — what is missing from a year or doesn't fit together (`run(year)` gives `Finding`s; `check_views.py` is the page).
@@ -87,7 +87,12 @@ CBAM emissions pack. Full plan: `PLAN.md`.
   3.14.2 and 3.15.2. Rolling doesn't (3.16.2). One entry can be two inputs: sponge iron carries its maker's emissions, and the carbon
   in it burns off here (input id ending in `:carbon`).
 - Alloys have no official carbon content, so `ActivityRecord.carbon` comes from the supplier's test certificate. Every other
-  material uses the regulation's Table 3 or 5: India's inventory prints none for steel.
+  material uses the regulation's Table 3 or 5 (India's inventory prints none for steel), unless a laboratory analysed it.
+- A `CarbonReading` is one sample on a laboratory's report: (EU) 2025/2547, Annex II, point B.5.4. It counts only for the months its
+  sample stands for; several in one month are averaged; other months keep the standard value. The laboratory is accredited to ISO/IEC
+  17025, or economically independent with a reason why no accredited one was used (B.5.4.3). Never accept a plant's own spectrometer.
+- Carbon measured in the material but not in the steel stops the calculation, because it can make the figure too low. That is our own
+  rule, not the regulation's. Measuring only the steel is allowed.
 - A `Finding` with `must_fix` stops the calculation. The regulation sets no limit for yield, so `LOW_SHARE` in `checks.py` is our own
   rule of thumb and only ever a warning.
 - The report's contents are the template in (EU) 2025/2547, Annex IV, point 1.1, and the summary's point 1.2, with the point numbers
@@ -108,8 +113,8 @@ CBAM emissions pack. Full plan: `PLAN.md`.
   (done).
 - Phase 4, checks and calculation: 4a official factors and default values (done), 4b checks (done), 4c the calculation for the
   whole plant (done), 4d process emissions (done).
-- Phase 5, the outputs: 5a the operator's emissions report (done), 5b its summary with free allocation (done). Still to come: 5c lab
-  carbon readings, 5d the monitoring plan, 5e the evidence binder, 5f the buyer's spreadsheet, 5g share links.
+- Phase 5, the outputs: 5a the operator's emissions report (done), 5b its summary with free allocation (done), 5c laboratory
+  readings of carbon (done). Still to come: 5d the monitoring plan, 5e the evidence binder, 5f the buyer's spreadsheet, 5g share links.
 - The Commission must revise the CBAM benchmarks in 2027 ((EU) 2025/2620, recital 19). Check for a replacement before each year's first
   final report. Steel counts as high alloy from 8% alloys; the "high surface quality" part of that definition (point 5.2.3) isn't asked.
 - The total in the summary (its point 5) with the emissions per tonne lets a buyer estimate output. The regulation requires both.
@@ -139,8 +144,10 @@ CBAM emissions pack. Full plan: `PLAN.md`.
   against the CBAM Annex I list.
 - The interface is English only; Hindi is in the MVP scope.
 - Deleting a user with audit events is blocked (PROTECT); DPDP deletion will need anonymising.
-- Carbon in scrap, iron and the steel made is the regulation's standard value (steel: 1.09%). Most plants measure their own steel with
-  a spectrometer, often far lower. **Needed before the first paid report.** Letting them use that needs a lab record as evidence: (EU) 2025/2547, Annex II, point B.5.4.
+- Without laboratory readings, carbon in scrap, iron and the steel made is the regulation's standard value (steel: 1.09%). Most steel
+  holds far less, so the standard value can make the figure too low. The regulation allows it; the emissions page offers the other way.
+- Laboratory readings are typed in, not read by AI. Several in one month are averaged evenly, not by the size of each heat. They are per
+  process, not per CN code. The regulation's proof that an unaccredited laboratory is competent isn't stored, only the reason.
 - Limestone and dolomite count as pure rock. Carbon in slag, dust and kiln char isn't subtracted, which errs on the high side.
 - Electrodes and carbon are entered as used. Nothing tracks stock, so a year's purchases may be entered by mistake.
 - EU default values cover iron and steel only (CN chapters 72 and 73), from (EU) 2025/2621 as replaced by (EU) 2026/1740. The

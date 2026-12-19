@@ -243,6 +243,11 @@ def contents(run, details) -> dict:
                     {**line, "tonnes": _tonnes(line)} for line in lines if _precursor(line)
                 ],
                 "precursor_emissions": Decimal(p["emissions"]) - Decimal(p["own_emissions"]),
+                "analyses": [
+                    {**r, "label": line["label"]}
+                    for line in lines
+                    for r in line.get("readings", [])
+                ],
                 "electricity_bought": bool(Decimal(p["electricity"])),
                 "by_hand": [e for e in _entries(p) if not e["document"] and Decimal(e["quantity"])],
             }
@@ -265,6 +270,7 @@ def contents(run, details) -> dict:
         "bought": _bought(processes, details["allocation"]["bought"]),
         "own": _own(processes),
         "electricity": _electricity(run),
+        "analyses": any(p["analyses"] for p in processes),
         "default_used": any(Decimal(p["default_share"]) for p in processes),
         "asks_carbon": "carbon" in asked,
         "sources": sorted(references),

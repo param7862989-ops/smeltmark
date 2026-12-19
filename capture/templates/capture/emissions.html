@@ -60,6 +60,7 @@
         <p>{{ l.amount|rounded:3 }} {{ l.unit }} at {{ l.rate|rounded:5 }} t CO2e per {{ l.per }}</p>
         <p>{% if l.report %}<a href="{% url 'document' l.report %}">{{ l.basis }}</a>{% else %}{{ l.basis }}{% endif %}</p>
         {% for r in l.references %}<small>{{ r }}</small>{% endfor %}
+        {% if l.readings %}{% include "capture/_analyses.html" with readings=l.readings %}{% elif l.leaves and request.can_edit %}<small>If a laboratory has measured yours, <a href="{% url 'documents' %}?kind=lab_report">add its report</a>.</small>{% endif %}
         {% include "capture/_sources.html" with entries=l.entries %}
       </div>
       <span>{% if not l.leaves %}{{ l.share|percent }}{% endif %}</span>

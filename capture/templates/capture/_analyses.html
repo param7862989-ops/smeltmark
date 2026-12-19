@@ -1,0 +1,10 @@
+{# The laboratory readings behind a carbon content. Needs `readings` from a stored calculation. #}
+{% load capture_tags %}
+<details>
+  <summary>{{ readings|length }} lab reading{{ readings|pluralize }} behind this</summary>
+  <ul class="versions">
+    {% for r in readings %}
+    <li><a href="{% url 'document' r.document %}">Sample {{ r.sample }}</a>: {{ r.carbon }}% carbon, {{ r.period }} <small>{{ r.lab }}</small></li>
+    {% endfor %}
+  </ul>
+</details>
