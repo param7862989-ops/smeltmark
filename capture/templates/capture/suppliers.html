@@ -24,7 +24,7 @@
           {% else %}
           {% for y in g.years %}
           {% if y.figures %}
-          <p><a href="{% url 'document' y.figures.document_id %}">{{ y.year }} report</a>: {{ y.figures.direct|amount }} direct{% if y.figures.indirect is not None %}, {{ y.figures.indirect|amount }} indirect{% endif %}</p>
+          <p><a href="{% url 'document' y.figures.document_id %}">{{ y.year }} report</a>: {{ y.figures.direct|amount }} direct{% if y.figures.indirect is not None %}, {{ y.figures.indirect|amount }} indirect{% endif %}{% if y.figures.free_allocation is not None %}, {{ y.figures.free_allocation|amount }} free allocation{% endif %}</p>
           {% elif y.default is not None %}
           <p>No report for {{ y.year }}, so the EU default applies: {{ y.default|amount }}</p>
           {% else %}

@@ -237,6 +237,7 @@ def test_confirm_figures_from_a_report(client, two_orgs):
         {"direct": "1,92"},
         {"direct": "1920"},  # kg, not tonnes
         {"indirect": "410"},
+        {"free_allocation": "387"},
     ],
 )
 def test_bad_figures_are_refused(client, two_orgs, bad):
@@ -281,7 +282,7 @@ def test_edit_and_remove_figures_keep_the_old_ones_in_the_log(client, two_orgs):
     assert client.get(f"/documents/{v1.id}/").context["form"] is None
     url = f"/suppliers/figures/{row.id}/"
     assert client.get(url).status_code == 200
-    client.post(url, figures(good, direct="2.05", indirect=""))
+    client.post(url, figures(good, direct="2.05", indirect="", free_allocation="0.3871"))
     (row,) = rows(a, SupplierFigures)
     assert (row.direct, row.indirect, row.document_id) == (Decimal("2.05"), None, v2.id)
     client.post(f"{url}remove/")

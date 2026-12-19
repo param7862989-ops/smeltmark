@@ -29,6 +29,12 @@ def percent(value):
 
 
 @register.filter
+def percent_exact(value):
+    """ "0.975" -> 97.5%"""
+    return f"{amount(Decimal(value) * 100)}%"
+
+
+@register.filter
 def month(value):
     """ "2026-01-01" -> January 2026. Takes the text a calculation is stored as."""
     return f"{date.fromisoformat(value):%B %Y}"

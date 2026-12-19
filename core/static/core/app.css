@@ -281,3 +281,4 @@ h3 { font-size: 1.0625rem; font-weight: 600; margin: 0; }
 .report-details .field > select { max-width: 30rem; }
 .mix { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 1rem; align-items: start; }
 .facts { grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 1rem 2rem; }
+.files { display: flex; gap: 1.25rem; }

@@ -266,6 +266,9 @@ class SupplierFigures(TenantModel):
     year = models.PositiveSmallIntegerField("year the report covers")
     direct = models.DecimalField(max_digits=12, decimal_places=6)  # both in t CO2e per tonne
     indirect = models.DecimalField(max_digits=12, decimal_places=6, null=True, blank=True)
+    # Tonnes of CO2e per tonne, from the same report: (EU) 2025/2546, Annex, point 2.4(b). Without
+    # it, (EU) 2025/2620 has a standard value.
+    free_allocation = models.DecimalField(max_digits=12, decimal_places=6, null=True, blank=True)
     verifier = models.CharField("verifier", max_length=200)
     registry_id = models.CharField(
         "CBAM Registry number of their plant", max_length=100, blank=True
@@ -282,7 +285,8 @@ class SupplierFigures(TenantModel):
             models.UniqueConstraint(fields=["good", "year"], name="one_set_of_figures_per_year"),
             models.CheckConstraint(
                 condition=models.Q(direct__gte=0)
-                & (models.Q(indirect__isnull=True) | models.Q(indirect__gte=0)),
+                & (models.Q(indirect__isnull=True) | models.Q(indirect__gte=0))
+                & (models.Q(free_allocation__isnull=True) | models.Q(free_allocation__gte=0)),
                 name="figures_not_negative",
             ),
         ]
@@ -296,6 +300,9 @@ class SupplierFigures(TenantModel):
             "year": self.year,
             "direct": f"{self.direct.normalize():f}",
             "indirect": None if self.indirect is None else f"{self.indirect.normalize():f}",
+            "free_allocation": None
+            if self.free_allocation is None
+            else f"{self.free_allocation.normalize():f}",
             "verifier": self.verifier,
             "registry_id": self.registry_id,
             "document": str(self.document_id),
@@ -575,7 +582,7 @@ class GoodDetails(TenantModel):
 
 
 class EmissionsReport(TenantModel):
-    """One operator's emissions report, exactly as it was made. Rows are never changed or deleted
+    """One operator's emissions report and its summary, exactly as it was made. Rows are never changed or deleted
     (a database trigger enforces it): a correction is a new version."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -586,6 +593,9 @@ class EmissionsReport(TenantModel):
     details = models.JSONField()  # everything in it that isn't in the run; see reports.py
     file = models.FileField(max_length=200)
     sha256 = models.CharField(max_length=64)
+    # Made together with the report. Empty only on reports from before there was a summary.
+    summary_file = models.FileField(max_length=200, blank=True)
+    summary_sha256 = models.CharField(max_length=64, blank=True)
     made_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
     )

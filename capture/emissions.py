@@ -437,7 +437,8 @@ def _line(plan, answer, inputs) -> dict:
 
 
 def _good(plan, good, entry_id) -> dict:
-    """Who made a bought material: (EU) 2025/2547, Annex IV, points 1.1(22), (23) and (28)."""
+    """Who made a bought material: (EU) 2025/2547, Annex IV, points 1.1(22), (23) and (28), and the
+    free allocation its maker's report gives."""
     figures = good.figures.filter(year=plan.through.year).first()
     exempt = good.country in EXEMPT
     return {
@@ -445,7 +446,11 @@ def _good(plan, good, entry_id) -> dict:
         "maker": good.maker,
         "plant": good.plant,
         "country": good.get_country_display(),
+        "country_code": good.country,
         "registry_id": figures.registry_id if figures else "",
+        "free_allocation": ""
+        if not figures or figures.free_allocation is None
+        else _digits(figures.free_allocation),
         "per_tonne": _digits(_own_rate(plan, entry_id)),  # before averaging with other makers
         "value": "zero" if exempt else "actual" if figures else "default",
     }

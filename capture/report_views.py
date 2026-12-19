@@ -2,7 +2,7 @@
 
 from django.contrib import messages
 from django.db import transaction
-from django.http import FileResponse
+from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.timezone import localdate
 from django.views.decorators.cache import cache_control
@@ -102,7 +102,12 @@ def report_make(request, year):
 @org_required
 @require_GET
 @cache_control(private=True, no_store=True)
-def report_file(request, report_id):
+def report_file(request, report_id, summary=False):
     report = get_object_or_404(EmissionsReport, pk=report_id)
-    name = f"{'Draft emissions' if report.draft else 'Emissions'} report {report.year} v{report.version}.pdf"
-    return FileResponse(report.file.open("rb"), content_type="application/pdf", filename=name)
+    file = report.summary_file if summary else report.file
+    if not file:
+        raise Http404
+    kind = "Summary emissions report" if summary else "Emissions report"
+    draft = ", draft" if report.draft else ""
+    name = f"{kind} {report.year} v{report.version}{draft}.pdf"
+    return FileResponse(file.open("rb"), content_type="application/pdf", filename=name)

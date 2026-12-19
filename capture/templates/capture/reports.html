@@ -15,7 +15,7 @@
   </form>
   {% endif %}
 </div>
-<p>This is the report your verifier checks. The EU sets what must be in it: Regulation (EU) 2025/2547, Annex IV.</p>
+<p>Your verifier checks the full report. The summary is the part your EU buyers may see: it leaves out how much you made, burned and bought. The EU sets what must be in both: Regulation (EU) 2025/2547, Annex IV.</p>
 {% if missing %}
 <section class="stacked needs">
   <h2>What the report still needs</h2>
@@ -36,10 +36,12 @@
     {% for r in reports %}
     <li class="unpainted">
       <div>
-        <strong><a href="{% url 'report_file' r.id %}">Version {{ r.version }}{% if r.draft %}, draft{% endif %}</a></strong>
+        <strong>Version {{ r.version }}{% if r.draft %}, draft{% endif %}</strong>
+        <p class="files"><a href="{% url 'report_file' r.id %}" aria-label="Full report, version {{ r.version }}">Full report</a>{% if r.summary_file %} <a href="{% url 'report_summary' r.id %}" aria-label="Summary, version {{ r.version }}">Summary</a>{% endif %}</p>
         <p>January{% if r.run.through.month > 1 %} to {{ r.run.through|date:"F" }}{% endif %} {{ r.year }}</p>
         <small>Made {{ r.made_at|date:"j M Y, H:i" }} by {{ r.made_by.email }} from <a href="{% url 'run' r.run_id %}">this calculation</a></small>
-        <small class="hash">SHA-256 {{ r.sha256 }}</small>
+        <small class="hash">Full report, SHA-256 {{ r.sha256 }}</small>
+        {% if r.summary_sha256 %}<small class="hash">Summary, SHA-256 {{ r.summary_sha256 }}</small>{% endif %}
       </div>
     </li>
     {% endfor %}

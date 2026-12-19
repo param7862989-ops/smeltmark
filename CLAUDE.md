@@ -5,7 +5,8 @@ CBAM emissions pack. Full plan: `PLAN.md`.
 
 ## Layout
 - `cbam_engine/` — pure-Python emissions engine: `calc.py` (one process), `plant.py` (processes that feed each other), `units.py`, `rulesets.py`, `factors.py` (standard factors for fuels, carbon and carbonates),
-  `defaults.py` (EU default values for bought-in steel materials, read from `data/`), `goods.py` (which CBAM good a CN code is, and what a report must say about it).
+  `defaults.py` (EU default values for bought-in steel materials, read from `data/`), `goods.py` (which CBAM good a CN code is, and what a report must say about it),
+  `allocation.py` (the free allocation that comes with each good; benchmarks in `data/eu-2025-2620.csv`).
 - `config/` — Django 6 project (settings read env vars; see `.env.example`).
 - `core/` — users (email OTP login), organisations, roles, tenancy (`tenancy.py`), audit log (`audit.py`).
 - `core/access.py` — `org_required` / `edit_required` view decorators (owner, editor and consultant may edit; viewer and verifier are read-only).
@@ -17,8 +18,8 @@ CBAM emissions pack. Full plan: `PLAN.md`.
 - `capture/checks.py` — what is missing from a year or doesn't fit together (`run(year)` gives `Finding`s; `check_views.py` is the page).
 - `capture/emissions.py` — gathers a year's entries, has the engine calculate them, and stores a `CalculationRun`;
   `emission_views.py` is the page.
-- `capture/reports.py` — the operator's emissions report: what is still missing (`missing(year)`), and the PDF made with WeasyPrint from
-  `operator_report.html`. `report_views.py` is the page.
+- `capture/reports.py` — the operator's emissions report and its summary: what is still missing (`missing(year)`), and the two PDFs made
+  with WeasyPrint from `operator_report.html` and `operator_summary.html`. `report_views.py` is the page.
 - `core/static/core/app.css` — the one stylesheet. Paint colours mark document kinds, always with a text label.
 - `docker/init.sql`, `compose.yml` — local Postgres with a non-superuser app role, and Redis for the worker.
 - `tests/` — pytest (`config/settings_test.py` supplies test env defaults).
@@ -89,7 +90,11 @@ CBAM emissions pack. Full plan: `PLAN.md`.
   material uses the regulation's Table 3 or 5: India's inventory prints none for steel.
 - A `Finding` with `must_fix` stops the calculation. The regulation sets no limit for yield, so `LOW_SHARE` in `checks.py` is our own
   rule of thumb and only ever a warning.
-- The report's contents are the template in (EU) 2025/2547, Annex IV, point 1.1, with its point numbers printed beside each heading.
+- The report's contents are the template in (EU) 2025/2547, Annex IV, point 1.1, and the summary's point 1.2, with the point numbers
+  printed beside each heading. EU buyers may see the summary, so it never shows tonnes made, fuel, electricity or materials bought.
+- Free allocation follows (EU) 2025/2620 and is worked out when a report is made, then stored in its `details`. Column A of the
+  benchmarks is for the plant's own processes; column B is only for bought materials whose maker has no verified figure, by the
+  route in the default-value file. Its rules are versioned too (`eu-2025-2620-v1`). It is not netted off the emissions anywhere.
   Everything in it comes from a `CalculationRun` and the report's own stored `details`, never from live tables.
 - An `EmissionsReport` is immutable (DB trigger); a correction is a new version. It is a draft until December is in the calculation.
 - If the plant does something the calculation can't handle (`CANNOT` in `reports.py`), there is no report. Never print a figure that
@@ -103,9 +108,11 @@ CBAM emissions pack. Full plan: `PLAN.md`.
   (done).
 - Phase 4, checks and calculation: 4a official factors and default values (done), 4b checks (done), 4c the calculation for the
   whole plant (done), 4d process emissions (done).
-- Phase 5, the outputs: 5a the operator's emissions report (done). Still to come: its summary (Annex IV, point 1.2), which Article 10(1)
-  also requires and which needs the CBAM benchmarks for free allocation; the monitoring plan; the evidence binder; the buyer's
-  spreadsheet; share links.
+- Phase 5, the outputs: 5a the operator's emissions report (done), 5b its summary with free allocation (done). Still to come: 5c lab
+  carbon readings, 5d the monitoring plan, 5e the evidence binder, 5f the buyer's spreadsheet, 5g share links.
+- The Commission must revise the CBAM benchmarks in 2027 ((EU) 2025/2620, recital 19). Check for a replacement before each year's first
+  final report. Steel counts as high alloy from 8% alloys; the "high surface quality" part of that definition (point 5.2.3) isn't asked.
+- The total in the summary (its point 5) with the emissions per tonne lets a buyer estimate output. The regulation requires both.
 - Bill reading was tried on made-up bills only. Try it on real ones from each state before relying on it.
 - Production logs are typed in, not read. Only the first 10 pages of a PDF are read.
 - The Gemini key is on the free tier for now; the user is moving it to a paid one.

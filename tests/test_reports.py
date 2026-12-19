@@ -1,4 +1,5 @@
 import hashlib
+from copy import deepcopy
 from datetime import date
 from decimal import Decimal
 
@@ -17,6 +18,7 @@ from capture.models import (
     GoodDetails,
     Installation,
     SuppliedGood,
+    SupplierFigures,
     YearDetails,
 )
 from cbam_engine.goods import CATEGORIES, category
@@ -75,8 +77,9 @@ def make(org, user, year=2026):
         return reports.make(org, user, year)
 
 
-def text_of(report):
-    pdf = pdfium.PdfDocument(report.file.open("rb").read())
+def text_of(report, summary=False):
+    file = report.summary_file if summary else report.file
+    pdf = pdfium.PdfDocument(file.open("rb").read())
     return " ".join(" ".join(p.get_textpage().get_text_range().split()) for p in pdf)
 
 
@@ -279,6 +282,121 @@ def test_makers_of_one_code_are_listed_with_their_own_values_and_the_average(rea
     assert values == {"Dri Ltd": (100, "4.62", "default"), "Better Ltd": (50, "1.65", "actual")}
 
 
+# --- free allocation and the summary ----------------------------------------
+
+
+def allocated(org, run):
+    with tenant(org.id):
+        return reports._details(org, run)["allocation"]
+
+
+def test_free_allocation_of_the_whole_plant(ready):
+    """The plant of test_allocation.py: 0.2569125 for the billets. Rolling makes the same code here,
+    so 0.063375 of its own, and 160 t of billets over 152 t made."""
+    org, user, melting, rolling, *_ = ready
+    found = allocated(org, calculate(org, user)[0])
+    assert found["bought"] == {"72031000": "0.387075"}
+    goods = found["goods"]
+    assert goods[f"{melting.pk}:72071114"]["total"] == "0.2569125"
+    total = Decimal(goods[f"{rolling.pk}:72071114"]["total"])
+    assert total == Decimal("0.063375") + 160 * Decimal("0.2569125") / 152
+
+
+def test_a_makers_verified_free_allocation_is_used(ready):
+    org, user, melting, _, doc, good = ready
+    add_figures(org, user, good, doc, "1.65")
+    run = calculate(org, user)[0]
+    assert allocated(org, run)["bought"] == {"72031000": "0.387075"}  # not in its report
+    change(org, SupplierFigures, free_allocation=Decimal("0.25"))
+    assert "Something has changed" in missing(org)["emissions"][0]
+    found = allocated(org, calculate(org, user)[0])
+    assert Decimal(found["bought"]["72031000"]) == Decimal("0.25")
+    billet = found["goods"][f"{melting.pk}:72071114"]
+    assert Decimal(billet["precursors"]) == Decimal("0.125")
+
+
+def test_the_summary_has_the_results_and_keeps_the_rest_private(ready):
+    org, user, *_ = ready
+    report, _ = make(org, user)
+    assert hashlib.sha256(report.summary_file.open("rb").read()).hexdigest() == (
+        report.summary_sha256
+    )
+    text = text_of(report, summary=True)
+    for expected in (
+        "summary emissions report",
+        "DRAFT: covers January to February only",
+        "U27100GJ2004PTC012345",
+        "21.764468, 72.151930",
+        "2.33101",
+        "2.67113",
+        "0.25691",
+        "0.065 (E)",
+        "97.5%",
+        "37.252 t CO2",
+        "Dri Ltd",
+        "4.62",
+    ):
+        assert expected in text, expected
+    for private in ("200", "152", "130 t", "MWh", "coal", "Scrap", "scrap", "0.65"):
+        assert private not in text.replace("2004", "").replace("E) 0.065", ""), private
+    full = text_of(report)
+    assert "Free allocation" in full and "0.387" in full and "eu-2025-2620-v1" in full
+
+
+def test_a_code_the_eu_does_not_list_stops_the_report(ready):
+    org, user, _, rolling, *_ = ready
+    with tenant(org.id):
+        rolling.cn_codes = ["72142001"]
+        rolling.save()
+    calculate(org, user)
+    assert "CN 7214 20 01 isn't in the EU's list" in missing(org)["cannot"][0]
+
+
+def test_a_report_from_before_there_was_a_summary(client, ready):
+    org, user, *_ = ready
+    new, _ = make(org, user)
+    with tenant(org.id):
+        old = EmissionsReport.objects.create(
+            organisation=org,
+            run=new.run,
+            year=2026,
+            version=2,
+            draft=True,
+            details={k: v for k, v in new.details.items() if k != "allocation"},
+            file=new.file.name,
+            sha256=new.sha256,
+            made_by=user,
+        )
+    with tenant(org.id):  # nor did its calculation keep the country codes
+        results = deepcopy(new.run.results)
+        for line in (line for p in results["processes"] for line in p["lines"] if line["good"]):
+            del line["good"]["country_code"], line["good"]["free_allocation"]
+        fields = {f.name: getattr(new.run, f.name) for f in new.run._meta.fields}
+        for name in ("id", "results", "created_at", "made_at", "ran_at", "at"):
+            fields.pop(name, None)
+        run = type(new.run).objects.create(**fields, results=results)
+        oldest = EmissionsReport.objects.create(
+            organisation=org,
+            run=run,
+            year=2026,
+            version=3,
+            draft=True,
+            details=old.details,
+            file=new.file.name,
+            sha256=new.sha256,
+            made_by=user,
+        )
+    sign_in(client, user, org)
+    html = client.get("/reports/").content.decode()
+    assert f"/reports/{oldest.id}/file/" in html and "Something has changed" in html
+    calculate(org, user)
+    html = client.get("/reports/").content.decode()
+    assert f"/reports/{old.id}/file/" in html and f"/reports/{old.id}/summary/" not in html
+    assert client.get(f"/reports/{old.id}/summary/").status_code == 404
+    again, made = make(org, user)
+    assert made and again.version == 4 and again.summary_file
+
+
 def test_a_fuel_sold_by_the_litre_shows_its_tonnes(ready):
     """1,210 L of diesel at 1.21 kL per tonne is 1 t, 0.043 TJ."""
     org, user, _, rolling, doc, _ = ready
@@ -365,12 +483,12 @@ def test_tenants_cannot_see_or_write_each_others_reports(client, ready, two_orgs
         transaction.atomic(),
     ):
         YearDetails.objects.create(organisation=other, year=2026)
-    url = f"/reports/{report.id}/file/"
+    urls = [f"/reports/{report.id}/{name}/" for name in ("file", "summary")]
     sign_in(client, stranger, other)
-    assert client.get(url).status_code == 404
+    assert [client.get(url).status_code for url in urls] == [404, 404]
     assert b"Version 1" not in client.get("/reports/").content
     client.logout()
-    assert client.get(url).status_code == 302
+    assert [client.get(url).status_code for url in urls] == [302, 302]
 
 
 # --- the pages --------------------------------------------------------------
@@ -414,7 +532,7 @@ def test_answer_the_questions_and_make_the_report(client, plant):
     response = client.get(f"/reports/{report.id}/file/")
     assert b"".join(response.streaming_content).startswith(b"%PDF-")
     assert "no-store" in response["Cache-Control"]
-    assert "Draft emissions report 2026 v1.pdf" in response["Content-Disposition"]
+    assert "Emissions report 2026 v1, draft.pdf" in response["Content-Disposition"]
 
 
 def test_wrong_answers_are_refused(client, ready):
@@ -453,6 +571,7 @@ def test_read_only_roles_can_open_reports_but_not_make_them(client, ready, role)
     html = client.get("/reports/").content
     assert b"Version 1" in html and b"/make/" not in html and b"Save details" not in html
     assert client.get(f"/reports/{report.id}/file/").status_code == 200
+    assert client.get(f"/reports/{report.id}/summary/").status_code == 200
     assert client.post("/reports/2026/make/").status_code == 403
     assert client.post("/reports/2026/details/").status_code == 403
 

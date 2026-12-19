@@ -401,6 +401,15 @@ class FiguresForm(forms.ModelForm):
         required=False,
         help_text="From the electricity they used. Leave it empty if the report doesn't give it.",
     )
+    free_allocation = QuantityField(
+        label="Specific embedded free allocation, in tonnes of CO2e per tonne (optional)",
+        max_digits=12,
+        decimal_places=6,
+        min_value=0,
+        required=False,
+        help_text="Newer reports give it beside the emissions. It lowers what your EU buyer pays. "
+        "Without it, the EU's standard value is used.",
+    )
     accredited = forms.BooleanField(
         label="This report is from a verifier accredited for CBAM, and it covers this good for "
         "the whole year.",
@@ -408,7 +417,15 @@ class FiguresForm(forms.ModelForm):
 
     class Meta:
         model = SupplierFigures
-        fields = ["good", "year", "direct", "indirect", "verifier", "registry_id"]
+        fields = [
+            "good",
+            "year",
+            "direct",
+            "indirect",
+            "free_allocation",
+            "verifier",
+            "registry_id",
+        ]
         labels = {
             "good": "Which good is it for?",
             "verifier": "Who verified it?",
@@ -437,6 +454,9 @@ class FiguresForm(forms.ModelForm):
 
     def clean_indirect(self):
         return self._tonnes("indirect")
+
+    def clean_free_allocation(self):
+        return self._tonnes("free_allocation")
 
     def clean(self):
         data = super().clean()

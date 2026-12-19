@@ -10,7 +10,7 @@
       <span class="paint"></span>
       <div>
         <strong>{{ f.good }}</strong>
-        <p>{{ f.direct|amount }} direct{% if f.indirect is not None %}, {{ f.indirect|amount }} indirect{% endif %}, in tonnes of CO2e per tonne, {{ f.year }}</p>
+        <p>{{ f.direct|amount }} direct{% if f.indirect is not None %}, {{ f.indirect|amount }} indirect{% endif %}{% if f.free_allocation is not None %}, {{ f.free_allocation|amount }} free allocation{% endif %}, in tonnes of CO2e per tonne, {{ f.year }}</p>
         <p>Verified by {{ f.verifier }}</p>
         <small>Confirmed by {{ f.confirmed_by.email }}, {{ f.confirmed_at|date:"j M Y" }}</small>
         {% if f.document_id != doc.id %}<p class="problem">Taken from version {{ f.document.version }}.{% if doc == latest %} Check it against this one.{% endif %}</p>{% endif %}

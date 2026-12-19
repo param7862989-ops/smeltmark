@@ -1,7 +1,7 @@
-"""The operator's emissions report: a PDF made from a stored calculation.
+"""The operator's emissions report and its summary: two PDFs made from a stored calculation.
 
-Its contents are the template in (EU) 2025/2547, Annex IV, point 1.1, and for steel point 2. The
-section numbers printed in it are that template's. Everything comes from the run and from
+Their contents are the templates in (EU) 2025/2547, Annex IV, points 1.1 and 1.2, and for steel
+point 2. The section numbers printed in them are those templates'. Everything comes from the run and from
 `details`, which are both stored, so a report can always be explained later."""
 
 import hashlib
@@ -16,6 +16,7 @@ from django.db import IntegrityError, transaction
 from django.template.loader import render_to_string
 from django.utils.timezone import localtime
 
+from cbam_engine import RULESETS, allocation
 from cbam_engine.goods import category
 from core import audit
 
@@ -130,8 +131,22 @@ def _codes(run) -> tuple[list[str], list[str]]:
         [
             f"CBAM doesn't cover CN {emissions.format_cn(code)}, so it can't be in the report."
             for code in sorted(set(outside))
+        ]
+        + [
+            f"CN {emissions.format_cn(code)} isn't in the EU's list of steel codes, so it has no "
+            "free allocation benchmark. Check all 8 digits."
+            for code in sorted(_unlisted(run) - set(outside))
         ],
     )
+
+
+def _unlisted(run) -> set[str]:
+    codes = {g["cn_code"] for _, g in goods_of(run) if g["cn_code"]}
+    for p in run.results["processes"]:
+        for line in p["lines"]:
+            if line["good"]:
+                codes.add(line["good"]["cn_code"])
+    return {code for code in codes if not allocation.has_benchmark(code)}
 
 
 def _electricity(run) -> Decimal:
@@ -201,7 +216,6 @@ def contents(run, details) -> dict:
     """Everything the report prints, worked out from what is stored and nothing else."""
     inputs = _inputs(run)
     scrap = scrap_per_tonne(run)
-    names = {p["id"]: p["name"] for p in run.results["processes"]}
     processes = []
     for p in run.results["processes"]:
         lines = p["lines"]
@@ -216,6 +230,9 @@ def contents(run, details) -> dict:
                             "details": details["goods"].get(f"{p['id']}:{g['cn_code']}", {}),
                             "asks": good_fields(g["cn_code"]),
                             "scrap_per_tonne": scrap[p["id"]],
+                            "allocation": details["allocation"]["goods"][
+                                f"{p['id']}:{g['cn_code']}"
+                            ],
                         }
                         for g in p["goods"]
                     ),
@@ -245,8 +262,8 @@ def contents(run, details) -> dict:
             (s for p in processes for s in p["streams"] if not s["energy"] and not s["leaves"]),
             "tonnes_co2",
         ),
-        "bought": _bought(processes),
-        "own": _own(processes, names),
+        "bought": _bought(processes, details["allocation"]["bought"]),
+        "own": _own(processes),
         "electricity": _electricity(run),
         "default_used": any(Decimal(p["default_share"]) for p in processes),
         "asks_carbon": "carbon" in asked,
@@ -329,7 +346,7 @@ def _top(streams, by) -> list[dict]:
     return sorted(found.values(), key=lambda row: -row["value"])[:5]
 
 
-def _bought(processes) -> list[dict]:
+def _bought(processes, allocated) -> list[dict]:
     """Points 20 to 25 and 28: each bought precursor by CN code, then by maker."""
     codes = {}
     for p in processes:
@@ -349,14 +366,19 @@ def _bought(processes) -> list[dict]:
             )
             maker["tonnes"] += line["tonnes"]
     return [
-        {**row, "makers": list(row["makers"].values()), "by": list(row["by"].items())}
+        {
+            **row,
+            "allocation": allocated[row["cn_code"]],
+            "makers": list(row["makers"].values()),
+            "by": list(row["by"].items()),
+        }
         for _, row in sorted(codes.items())
     ]
 
 
-def _own(processes, names) -> list[dict]:
+def _own(processes) -> list[dict]:
     """Points 18, 19 and 27: what one process made and another used."""
-    rows = {}
+    rows, made = {}, {p["id"]: p for p in processes}
     for p in processes:
         for line in p["precursors"]:
             if line["made_in"]:
@@ -365,7 +387,8 @@ def _own(processes, names) -> list[dict]:
                     key,
                     {
                         "label": line["label"],
-                        "made_in": names[line["made_in"]],
+                        "made_in": made[line["made_in"]]["name"],
+                        "cn_codes": made[line["made_in"]]["cn_codes"],
                         "used_in": p["name"],
                         "tonnes": ZERO,
                         "rate": line["rate"],
@@ -381,15 +404,68 @@ def _own(processes, names) -> list[dict]:
 def _details(org, run) -> dict:
     """What is in the report but not in the calculation, as it stands now."""
     year = YearDetails.objects.get(year=run.year)
+    goods = {
+        f"{d.process_id}:{d.cn_code}": d.facts() for d in GoodDetails.objects.filter(year=run.year)
+    }
     return {
         "operator": org.name,
         "plant": Installation.objects.get().facts(),
         "year": year.facts() | {"own_power_text": year.get_own_power_display()},
-        "goods": {
-            f"{d.process_id}:{d.cn_code}": d.facts()
-            for d in GoodDetails.objects.filter(year=run.year)
-        },
+        "goods": goods,
+        "allocation": _allocation(run, goods),
     }
+
+
+def _allocation(run, details) -> dict:
+    """The free allocation behind each good and each bought material, in text."""
+    processes = []
+    for p in run.results["processes"]:
+        bought, own = [], []
+        for line in filter(_precursor, p["lines"]):
+            if good := line["good"]:
+                verified = good["free_allocation"]
+                bought.append(
+                    allocation.Bought(
+                        good["cn_code"],
+                        good["country_code"],
+                        _tonnes(line),
+                        Decimal(verified) if verified else None,
+                    )
+                )
+            else:
+                own.append((line["made_in"], _tonnes(line)))
+        goods = [
+            allocation.Good(
+                g["cn_code"],
+                Decimal(g["output"]),
+                _alloys(details.get(f"{p['id']}:{g['cn_code']}", {})),
+            )
+            for g in p["goods"]
+        ]
+        processes.append(allocation.Process(p["id"], tuple(goods), tuple(bought), tuple(own)))
+    rules = allocation.EU_2025_2620_V1
+    goods, bought = allocation.allocate(processes, run.year, RULESETS[run.ruleset], rules)
+    return {
+        "version": rules.version,
+        "cbam_factor": str(rules.cbam_factors[run.year]),
+        "correction": str(rules.correction),
+        "goods": {
+            f"{pid}:{code}": {
+                "benchmark": str(a.benchmark.value),
+                "route": a.benchmark.route,
+                "process": f"{a.process:f}",
+                "precursors": f"{a.precursors:f}",
+                "total": f"{a.total:f}",
+            }
+            for (pid, code), a in goods.items()
+        },
+        "bought": {code: f"{value:f}" for code, value in bought.items()},
+    }
+
+
+def _alloys(details) -> Decimal:
+    names = ("manganese", "chromium", "nickel", "other_alloys")
+    return sum((Decimal(details.get(n) or 0) for n in names), ZERO)
 
 
 def is_current(report, org) -> bool:
@@ -418,11 +494,15 @@ def make(org, user, year: int) -> tuple[EmissionsReport, bool]:
         details=details,
         made_by=user,
     )
-    data = _pdf(_html(report))
-    report.sha256 = hashlib.sha256(data).hexdigest()
-    path = default_storage.save(f"{org.id}/reports/{report.id}.pdf", ContentFile(data))
-    report.file = path
+    full = _pdf(_html(report, "capture/operator_report.html"))
+    summary = _pdf(_html(report, "capture/operator_summary.html"))
+    report.sha256 = hashlib.sha256(full).hexdigest()
+    report.summary_sha256 = hashlib.sha256(summary).hexdigest()
+    folder, saved = f"{org.id}/reports/{report.id}", []
     try:
+        for name, data in ((f"{folder}.pdf", full), (f"{folder}-summary.pdf", summary)):
+            saved.append(default_storage.save(name, ContentFile(data)))
+        report.file, report.summary_file = saved
         with transaction.atomic():
             report.save(force_insert=True)
             audit.record(
@@ -434,18 +514,20 @@ def make(org, user, year: int) -> tuple[EmissionsReport, bool]:
                 run=str(run.id),
                 draft=report.draft,
                 sha256=report.sha256,
+                summary_sha256=report.summary_sha256,
             )
     except Exception as e:
-        default_storage.delete(path)
+        for path in saved:
+            default_storage.delete(path)
         if isinstance(e, IntegrityError):  # someone else made this version a moment ago
             return EmissionsReport.objects.filter(year=year).first(), False
         raise
     return report, True
 
 
-def _html(report) -> str:
+def _html(report, template) -> str:
     return render_to_string(
-        "capture/operator_report.html",
+        template,
         {
             **contents(report.run, report.details),
             "report": report,

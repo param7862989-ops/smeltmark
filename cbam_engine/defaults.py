@@ -3,8 +3,8 @@
 `data/eu-2026-1740.csv` is Annexes I and IV of (EU) 2025/2621 as replaced by (EU) 2026/1740,
 which applies from 1 January 2026: the iron and steel codes in chapters 72 and 73, total emissions
 in t CO2e per tonne, before the mark-up. `country` is an ISO code, "other" (Other countries and
-territories) or "unknown" (Annex IV). `route` is the production route behind the value, which the
-free allocation step will need. A dash in the act means "use Other countries", so those rows are
+territories) or "unknown" (Annex IV). `route` is the production route behind the value, which free
+allocation (`allocation.py`) needs. A dash in the act means "use Other countries", so those rows are
 left out here.
 
 For these goods total emissions are direct emissions only. Iron ore pellets (2601 12 00) also count
@@ -38,6 +38,19 @@ class DefaultValue:
     cn_code: str  # the row's code, often shorter than the good's
     listed: Quantity  # as the act prints it
     value: Quantity  # with the year's mark-up: what the calculation uses
+
+
+@cache
+def _routes(name: str) -> dict[tuple[str, str], str]:
+    with (Path(__file__).parent / "data" / f"{name}.csv").open(newline="") as f:
+        return {(row["country"], row["cn"]): row["route"] for row in csv.DictReader(f)}
+
+
+def default_route(cn_code: str, country: str, ruleset: RuleSet) -> str:
+    """The production route behind a default value, such as C, or C/F where the act gives two."""
+    code, routes = cn_code.replace(" ", ""), _routes(ruleset.default_values)
+    keys = ((origin, code[:digits]) for origin in (country, "other") for digits in (8, 6, 4))
+    return next((routes[key] for key in keys if key in routes), "")
 
 
 @cache

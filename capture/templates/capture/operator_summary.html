@@ -1,0 +1,66 @@
+{% load capture_tags %}{% include "capture/_report_start.html" with title="Operator’s summary emissions report" point="1.2" operator_ref="1" plant_ref="2" %}
+<h2>Goods and their emissions <span class="ref">3, 4(a), 4(b) and 4(e)</span></h2>
+{% for p in processes %}
+<h3>{{ p.name }}, {{ p.route|lower }}</h3>
+<table>
+  <thead><tr><th>CN code</th><th>Category</th><th class="n">Direct emissions, t CO2 per&nbsp;t</th><th class="n">From default values</th><th class="n">Free allocation, t CO2 per&nbsp;t</th></tr></thead>
+  <tbody>{% for g in p.goods %}<tr><th>{{ g.cn_code|cn }}</th><td>{{ g.category }}</td><td class="n"><strong>{{ p.per_tonne|rounded:5 }}</strong></td><td class="n">{{ p.default_share|percent }}</td><td class="n"><strong>{{ g.allocation.total|rounded:5 }}</strong></td></tr>{% endfor %}</tbody>
+</table>
+{% endfor %}
+<p>Both figures are specific embedded values, per tonne of the good. Only direct emissions count for these goods, because they are in Annex II to Regulation (EU) 2023/956.</p>
+
+<h2>Benchmarks used for the free allocation <span class="ref">4(f)</span></h2>
+<p>The operator confirms that the applicable CBAM benchmarks in column A of point 5.3 of the Annex to Implementing Regulation (EU) 2025/2620 were used, with the method for actual data in point 3 of that Annex. The CBAM factor for {{ report.year }} is {{ details.allocation.cbam_factor|percent_exact }} and the cross-sectoral correction factor {{ details.allocation.correction|percent_exact }}.</p>
+<table>
+  <thead><tr><th>CN code</th><th>Process</th><th class="n">Benchmark, t CO2 per&nbsp;t</th></tr></thead>
+  <tbody>{% for p in processes %}{% for g in p.goods %}<tr><th>{{ g.cn_code|cn }}</th><td>{{ p.name }}</td><td class="n">{{ g.allocation.benchmark }}{% if g.allocation.route %} ({{ g.allocation.route }}){% endif %}</td></tr>{% endfor %}{% endfor %}</tbody>
+</table>
+{% if bought %}<p>For precursors, the figure verified for the maker was used where there is one. Otherwise it is the benchmark in column B, for the production route the EU assumes for the country of origin.</p>{% endif %}
+
+<h2>Total direct emissions <span class="ref">5</span></h2>
+<table>
+  <tbody>{% for p in processes %}<tr><td>{{ p.name }}</td><td class="n">{{ p.own_emissions|rounded:3 }} t CO2</td></tr>{% endfor %}<tr class="sum"><td>Installation</td><td class="n">{{ total|rounded:3 }} t CO2</td></tr></tbody>
+</table>
+<p>These don’t include emissions that came with precursors made elsewhere.</p>
+
+<h2>Precursors <span class="ref">12, 13, 15 and 16</span></h2>
+{% if own %}
+<h3>Made at this installation, actual values</h3>
+<table>
+  <thead><tr><th>Precursor</th><th>CN code</th><th>Made in</th><th>Used in</th><th class="n">Direct, t CO2 per&nbsp;t</th></tr></thead>
+  <tbody>{% for o in own %}<tr><th>{{ o.label }}</th><td>{{ o.cn_codes|join:", " }}</td><td>{{ o.made_in }}</td><td>{{ o.used_in }}</td><td class="n">{{ o.rate|rounded:5 }}</td></tr>{% endfor %}</tbody>
+</table>
+{% endif %}
+{% if bought %}
+<h3>Made elsewhere</h3>
+<table>
+  <thead><tr><th>Precursor</th><th>Operator and installation of origin</th><th>Country</th><th>CBAM Registry identifier</th><th class="n">Direct, t CO2 per&nbsp;t</th><th>Value</th></tr></thead>
+  <tbody>{% for b in bought %}{% for m in b.makers %}<tr><th>{{ b.label }}<br><small>CN {{ b.cn_code|cn }}</small></th><td>{{ m.maker }}{% if m.plant %}<br><small>{{ m.plant }}</small>{% endif %}</td><td>{{ m.country }}</td><td>{{ m.registry_id|default:"Not known" }}</td><td class="n">{{ m.per_tonne|rounded:5 }}</td><td>{% if m.value == "default" %}Default{% elif m.value == "actual" %}Actual{% else %}Zero, exempt{% endif %}</td></tr>{% endfor %}{% endfor %}</tbody>
+</table>
+{% for b in bought %}{% if b.makers|length > 1 %}<p>{{ b.label }}, CN {{ b.cn_code|cn }}, came from several installations. It was counted at {{ b.counted_at|rounded:5 }} t CO2 per t, their average weighted by tonnes: the default method in Article 14(2).</p>{% endif %}{% endfor %}
+{% endif %}
+{% if own or bought %}<p>All precursors were made and used in the default reporting period, the calendar year {{ report.year }} (Article 13).</p>{% else %}<p>No precursors were used.</p>{% endif %}
+
+<h2>Heat, fuels and gases <span class="ref">7 to 10</span></h2>
+<ul>
+  <li>No measurable heat is imported from or exported to other installations.</li>
+  <li>No zero-rated fuels are used.</li>
+  <li>No waste gases are recovered, imported or exported.</li>
+  <li>No CO2 is captured or transferred.</li>
+</ul>
+
+<h2>Points of the template that don’t apply</h2>
+<table class="na">
+  <thead><tr><th>Point</th><th>Why</th></tr></thead>
+  <tbody>
+    <tr><td>4(c), 6 and 11</td><td>Indirect emissions, which don’t count for these goods.</td></tr>
+    <tr><td>4(d)</td><td>No electricity is exported to the European Union.</td></tr>
+    <tr><td>14</td><td>All precursors are counted for one reporting period.</td></tr>
+  </tbody>
+</table>
+
+<h2>The report behind this summary</h2>
+<p>Summary of the operator’s emissions report for {{ report.year }}, version {{ report.version }}{% if report.draft %}, draft{% endif %}, made {{ made_on|date:"j F Y" }} with rules {{ run.ruleset }}, factors {{ run.factors }} and free allocation {{ details.allocation.version }}.</p>
+<dl><dt>Fingerprint of the numbers used (SHA-256)</dt><dd class="hash">{{ run.input_hash }}</dd></dl>
+</body>
+</html>

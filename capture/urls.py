@@ -38,6 +38,12 @@ urlpatterns = [
     path("reports/<int:year>/details/", report_views.details_save, name="report_details"),
     path("reports/<int:year>/make/", report_views.report_make, name="report_make"),
     path("reports/<uuid:report_id>/file/", report_views.report_file, name="report_file"),
+    path(
+        "reports/<uuid:report_id>/summary/",
+        report_views.report_file,
+        {"summary": True},
+        name="report_summary",
+    ),
     path("suppliers/", supplier_views.suppliers, name="suppliers"),
     path("suppliers/add/", supplier_views.good_add, name="good_add"),
     path("suppliers/<uuid:good_id>/", supplier_views.good_edit, name="good"),
