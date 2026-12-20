@@ -20,6 +20,8 @@ CBAM emissions pack. Full plan: `PLAN.md`.
   `emission_views.py` is the page.
 - `capture/reports.py` — the operator's emissions report and its summary: what is still missing (`missing(year)`), and the two PDFs made
   with WeasyPrint from `operator_report.html` and `operator_summary.html`. `report_views.py` is the page.
+- `capture/monitoring.py` — the monitoring plan: its source streams (`streams(year)`), what is missing, its contents, and the PDF from
+  `monitoring_plan.html`. `monitoring_views.py` has the page and its forms. `_pdf_style.html` and `_identity.html` are shared by all PDFs.
 - `core/static/core/app.css` — the one stylesheet. Paint colours mark document kinds, always with a text label.
 - `docker/init.sql`, `compose.yml` — local Postgres with a non-superuser app role, and Redis for the worker.
 - `tests/` — pytest (`config/settings_test.py` supplies test env defaults).
@@ -105,6 +107,13 @@ CBAM emissions pack. Full plan: `PLAN.md`.
 - If the plant does something the calculation can't handle (`CANNOT` in `reports.py`), there is no report. Never print a figure that
   is known to be wrong, and never assume an answer: a question nobody answered stops the report.
 - `emissions.same` compares the stored results too, so a renamed supplier or a new CN code also asks for a new calculation.
+- The monitoring plan's contents are the template in (EU) 2025/2547, Annex II, point A.5, with its 22 point numbers printed beside the
+  headings. It needs no calculation, so it can be made before the year's data is in. What the calculation can't handle stops it too.
+- `method_of` and `factors_of` in `monitoring.py` say in words what `emissions.py` does. Change them together; a test compares the two.
+- A `MonitoringPlan` is immutable (DB trigger). A new version needs a reason for the change (points A.2(2) and (3)). A supplier's new
+  figures or another lab sample must not change the plan: it states the rule, not the data.
+- The plan says only what Smeltmark really does. Don't add a claim, such as backups, before it is true.
+- One CN code belongs to one process (Article 4(1) and (6)). The plan refuses two processes that make the same code.
 - PDFium is not thread-safe: only call it through `capture/pdf.py`, which holds a lock.
 
 ## Known gaps
@@ -114,7 +123,18 @@ CBAM emissions pack. Full plan: `PLAN.md`.
 - Phase 4, checks and calculation: 4a official factors and default values (done), 4b checks (done), 4c the calculation for the
   whole plant (done), 4d process emissions (done).
 - Phase 5, the outputs: 5a the operator's emissions report (done), 5b its summary with free allocation (done), 5c laboratory
-  readings of carbon (done). Still to come: 5d the monitoring plan, 5e the evidence binder, 5f the buyer's spreadsheet, 5g share links.
+  readings of carbon (done), 5d the monitoring plan (done). Still to come: 5e the evidence binder, 5f the buyer's spreadsheet, 5g share
+  links.
+- The emissions report doesn't check for one CN code in two processes; only the monitoring plan does. Entries can't be moved to another
+  process in bulk, so merging two processes means editing each entry.
+- What the plan says about meters, methods and controls isn't kept per year, only in the plans made from it. A new version for a past
+  year would describe today's methods.
+- A stream has one meter. If two scales weigh the same thing, they have to be set up as one. The plan doesn't store calibration dates.
+- Iron ore isn't recorded, so it is missing from the plan's diagram for a sponge iron kiln. The process description has to mention it.
+- A supplier's UN/LOCODE, address, coordinates and production route (Annex II, point E(2)) aren't stored. They are in its verification
+  report; without one, the EU default value applies (point E(3)).
+- Whether electricity made in one process is used in another (point A.5(17)(d)) isn't asked. It only matters for indirect emissions.
+- The stock correction (point B.4.1(b)) is described in the plan, but the app doesn't record stock or check that it was done.
 - The Commission must revise the CBAM benchmarks in 2027 ((EU) 2025/2620, recital 19). Check for a replacement before each year's first
   final report. Steel counts as high alloy from 8% alloys; the "high surface quality" part of that definition (point 5.2.3) isn't asked.
 - The total in the summary (its point 5) with the emissions per tonne lets a buyer estimate output. The regulation requires both.

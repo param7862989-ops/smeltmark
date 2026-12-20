@@ -124,6 +124,13 @@ class Process(TenantModel):
     name = models.CharField(max_length=100)
     route = models.CharField("production route", max_length=30, choices=Route.choices)
     cn_codes = ArrayField(models.CharField(max_length=8))
+    # The rest is for the monitoring plan: (EU) 2025/2547, Annex II, points A.5(2), (3) and (9).
+    # Empty until someone fills it in; the plan page says what is missing.
+    description = models.TextField("what happens in it", max_length=2000, blank=True)
+    emission_sources = models.TextField("where CO2 comes out", max_length=2000, blank=True)
+    # Article 4(9): what it makes may include a precursor it uses up itself.
+    joint = models.BooleanField(null=True)
+    joint_codes = ArrayField(models.CharField(max_length=8), default=list, blank=True)
 
     class Meta:
         ordering = ["name"]
@@ -147,7 +154,8 @@ class Process(TenantModel):
         return ("output",) if self.route == self.Route.SPONGE_IRON else ()
 
     def facts(self) -> dict:
-        return {"name": self.name, "route": self.route, "cn_codes": self.cn_codes}
+        plan = ("description", "emission_sources", "joint", "joint_codes")
+        return {name: getattr(self, name) for name in ("name", "route", "cn_codes", *plan)}
 
     @property
     def cn_codes_display(self) -> list[str]:
@@ -710,3 +718,154 @@ class EmissionsReport(TenantModel):
 
     def __str__(self):
         return f"Emissions report {self.year}, version {self.version}"
+
+
+# --- the monitoring plan ----------------------------------------------------
+
+
+class Meter(TenantModel):
+    """A meter or scale the plan relies on: (EU) 2025/2547, Annex II, points A.5(7)(b) and (22)(a)."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    name = models.CharField("what you call it", max_length=100)
+    serial = models.CharField("make and serial number (optional)", max_length=200, blank=True)
+    location = models.CharField("exactly where it is", max_length=300)
+    error = models.CharField("its largest error (optional)", max_length=100, blank=True)
+    calibration = models.TextField("how it is calibrated and checked", max_length=1000)
+
+    class Meta:
+        ordering = ["name"]
+        constraints = [
+            models.UniqueConstraint(fields=["organisation", "name"], name="one_name_per_meter")
+        ]
+
+    def __str__(self):
+        return self.name
+
+    def facts(self) -> dict:
+        fields = ("name", "serial", "location", "error", "calibration")
+        return {name: getattr(self, name) for name in fields}
+
+
+# Everything whose quantity needs a method. Electricity doesn't count for steel, and coal of no
+# known type can't be calculated.
+MEASURED = [key for key in ITEMS if key not in ("electricity", "coal")]
+
+
+class StreamMethod(TenantModel):
+    """How the quantity of one fuel, material or product of one process is found: (EU) 2025/2547,
+    Annex II, points A.5(7), (8) and (10), and B.4."""
+
+    class Source(models.TextChoices):
+        POINT = "point", "Our own meter or scale, right where it is used or made"
+        BATCH = "batch", "Our own scale, each delivery or batch"
+        INVOICE = "invoice", "The supplier's invoices"
+        THEIRS = "theirs", "Readings of a supplier's meter"
+
+    class Why(models.TextChoices):  # point B.4.2
+        NONE_HERE = "none_here", "We have no meter or scale for it"
+        COST = "cost", "Our own isn't technically possible or would cost too much"
+        BETTER = "better", "Theirs is more reliable, and we have evidence"
+
+    # Added up from deliveries or batches, so stock has to be corrected for: point B.4.1(b).
+    BATCHWISE = (Source.BATCH, Source.INVOICE)
+    NOT_OURS = (Source.INVOICE, Source.THEIRS)
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    process = models.ForeignKey(Process, on_delete=models.CASCADE, related_name="methods")
+    item = models.CharField(max_length=30, choices=[(key, ITEMS[key].label) for key in MEASURED])
+    source = models.CharField(max_length=10, choices=Source.choices)
+    meter = models.ForeignKey(Meter, null=True, blank=True, on_delete=models.PROTECT)
+    stock = models.TextField(max_length=1000, blank=True)
+    why = models.CharField(max_length=10, choices=Why.choices, blank=True)
+    justification = models.TextField(max_length=1000, blank=True)
+    split = models.TextField(max_length=1000, blank=True)
+    cross_check = models.TextField(max_length=1000, blank=True)
+    sampling = models.TextField(max_length=2000, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["process", "item"], name="one_method_per_stream")
+        ]
+
+    def __str__(self):
+        return f"{self.get_item_display()}, {self.process}"
+
+    def facts(self) -> dict:
+        texts = ("stock", "why", "justification", "split", "cross_check", "sampling")
+        return {
+            "process": str(self.process_id),
+            "item": self.item,
+            "source": self.source,
+            "meter": str(self.meter_id) if self.meter_id else None,
+            **{name: getattr(self, name) for name in texts},
+        }
+
+
+class PlanDetails(TenantModel):
+    """What the plan says about the whole plant: (EU) 2025/2547, Annex II, point A.5, its points 2, 13
+    and 22."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    description = models.TextField("What the plant makes, and how", max_length=3000, blank=True)
+    boundary = models.TextField("What is on the site but not counted", max_length=2000, blank=True)
+    duties = models.TextField("Who does what", max_length=2000, blank=True)
+    risks = models.TextField("What could go wrong with the numbers", max_length=3000, blank=True)
+    reviews = models.TextField("How the numbers are reviewed", max_length=2000, blank=True)
+    corrections = models.TextField(
+        "What happens when something is wrong", max_length=2000, blank=True
+    )
+    outsourced = models.TextField("Work done by others", max_length=2000, blank=True)
+    systems = models.TextField("Other computer systems", max_length=2000, blank=True)
+    records = models.TextField("Where the papers are kept", max_length=2000, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["organisation"], name="one_plan_details_per_org")
+        ]
+
+    TEXTS = (
+        "description",
+        "boundary",
+        "duties",
+        "risks",
+        "reviews",
+        "corrections",
+        "outsourced",
+        "systems",
+        "records",
+    )
+
+    def __str__(self):
+        return "Plant and controls"
+
+    def facts(self) -> dict:
+        return {name: getattr(self, name) for name in self.TEXTS}
+
+
+class MonitoringPlan(TenantModel):
+    """One version of the monitoring plan, exactly as it was made. Rows are never changed or deleted
+    (a database trigger enforces it): a change is a new version that says what changed and why."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    year = models.PositiveSmallIntegerField()
+    version = models.PositiveIntegerField()
+    changes = models.TextField(max_length=2000, blank=True)  # empty only on a plant's first plan
+    details = models.JSONField()  # everything in it; see monitoring.py
+    file = models.FileField(max_length=200)
+    sha256 = models.CharField(max_length=64)
+    made_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    made_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-year", "-version"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["organisation", "year", "version"], name="one_plan_per_version"
+            )
+        ]
+
+    def __str__(self):
+        return f"Monitoring plan {self.year}, version {self.version}"

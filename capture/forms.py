@@ -21,7 +21,10 @@ from .models import (
     CarbonReading,
     GoodDetails,
     Installation,
+    Meter,
+    PlanDetails,
     Process,
+    StreamMethod,
     SuppliedGood,
     SupplierFigures,
     YearDetails,
@@ -210,9 +213,10 @@ class EntryForm(forms.ModelForm):
 
 
 def in_english(text: str) -> str:
-    """The report must be in English: (EU) 2025/2547, Article 10(4)."""
+    """The report and the monitoring plan must be in English: (EU) 2025/2547, Articles 10(4) and
+    5(6)."""
     if any(c.isalpha() and c > "\u024f" for c in text):
-        raise forms.ValidationError("Write this in English letters. The report must be in English.")
+        raise forms.ValidationError("Write this in English letters. The EU wants it in English.")
     return text
 
 
@@ -586,6 +590,22 @@ class FiguresForm(forms.ModelForm):
         )
 
 
+def ask_yes_or_no(form):
+    """A question with no answer yet looks like one, not like a No."""
+    for name, field in form.fields.items():
+        if isinstance(field, forms.NullBooleanField):
+            form.fields[name] = forms.TypedChoiceField(
+                label=field.label,
+                help_text=field.help_text,
+                required=False,
+                choices=[("", "Choose"), ("False", "No"), ("True", "Yes")],
+                coerce=lambda value: value == "True",
+                empty_value=None,
+            )
+            answer = getattr(form.instance, name)
+            form.initial[name] = "" if answer is None else str(answer)
+
+
 class YearDetailsForm(forms.ModelForm):
     """Can be saved half done. The report page says what is still missing."""
 
@@ -622,18 +642,7 @@ class YearDetailsForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        for name, field in self.fields.items():
-            if isinstance(field, forms.NullBooleanField):
-                self.fields[name] = forms.TypedChoiceField(
-                    label=field.label,
-                    help_text=field.help_text,
-                    required=False,
-                    choices=[("", "Choose"), ("False", "No"), ("True", "Yes")],
-                    coerce=lambda value: value == "True",
-                    empty_value=None,
-                )
-                answer = getattr(self.instance, name)
-                self.initial[name] = "" if answer is None else str(answer)
+        ask_yes_or_no(self)
         power = self.fields["own_power"]
         power.choices = [("", "Choose"), *YearDetails.OwnPower.choices]
         self.fields["new_plant_months"].min_value = 1
@@ -719,3 +728,224 @@ class GoodDetailsForm(forms.ModelForm):
         if sum(data.get(name) or 0 for name in alloys) > 100:
             self.add_error(None, "Together these come to more than 100%.")
         return data
+
+
+# --- the monitoring plan ----------------------------------------------------
+
+
+class PlanForm(forms.ModelForm):
+    """A form whose texts are printed in the monitoring plan, so they must be in English."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            if type(field) is forms.CharField:
+                field.validators.append(in_english)
+
+
+class MeterForm(PlanForm):
+    class Meta:
+        model = Meter
+        fields = ["name", "serial", "location", "error", "calibration"]
+        widgets = {"calibration": forms.Textarea(attrs={"rows": 4})}
+        help_texts = {
+            "name": "Such as Weighbridge, Crane scale or Gas meter.",
+            "location": "So that a visitor could walk to it: At the main gate, left of the "
+            "security cabin.",
+            "error": "From its certificate, such as 0.5% or 20 kg. Your verifier will ask for it.",
+            "calibration": "How often, by whom, and against what. For example: Checked before first "
+            "use and stamped every year by the Legal Metrology department, with weights traceable "
+            "to national standards. If it is a supplier's meter, say who looks after it.",
+        }
+
+
+class ProcessPlanForm(PlanForm):
+    """What the plan says about one process."""
+
+    joint_codes = CnCodesField(
+        label="If yes, its CN codes",
+        required=False,
+        help_text="8 digits, one per line.",
+    )
+
+    class Meta:
+        model = Process
+        fields = ["description", "emission_sources", "joint", "joint_codes"]
+        labels = {
+            "joint": "Does it also make iron or steel that it uses up itself?",
+        }
+        widgets = {
+            "description": forms.Textarea(attrs={"rows": 6}),
+            "emission_sources": forms.Textarea(attrs={"rows": 4}),
+        }
+        help_texts = {
+            "description": "The steps in order, from what goes in to what comes out, with the main "
+            "machines and their size.",
+            "emission_sources": "One per line, such as: Induction furnace 1, 10 t, chimney 1. "
+            "Include reheating furnaces, ladle heaters, dryers and generators. If nothing in it "
+            "gives off CO2, write None.",
+            "joint": "For example billets that go straight into your own rolling mill, when melting "
+            "and rolling are set up here as one process. The EU allows that only if none of it is "
+            "sold or used in another process.",
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        ask_yes_or_no(self)
+
+    def clean_joint_codes(self):
+        codes = self.cleaned_data["joint_codes"]
+        for code in codes:
+            if code in self.instance.cn_codes:
+                raise forms.ValidationError(
+                    f"{format_cn(code)} is what this process sells or passes on, so it doesn't "
+                    "belong here."
+                )
+            if not category(code):
+                raise forms.ValidationError(f"CBAM doesn't cover CN {format_cn(code)}.")
+        return codes
+
+    def clean(self):
+        data = super().clean()
+        if not data.get("joint"):
+            data["joint_codes"] = []
+        elif not data.get("joint_codes") and "joint_codes" not in self.errors:
+            self.add_error("joint_codes", "Enter the CN code of what it makes and uses up.")
+        return data
+
+
+class MethodForm(PlanForm):
+    """How the quantity of one fuel, material or product is found. Pass the `stream`; which of
+    these questions matter depends on the answer to the first one."""
+
+    class Meta:
+        model = StreamMethod
+        fields = [
+            "source",
+            "meter",
+            "stock",
+            "why",
+            "justification",
+            "split",
+            "cross_check",
+            "sampling",
+        ]
+        labels = {
+            "source": "Where does the quantity come from?",
+            "meter": "Which meter or scale?",
+            "stock": "How do you correct for stock?",
+            "why": "Why don't you use your own meter or scale?",
+            "justification": "Explain why, and what shows it",
+            "split": "If another process shares this meter or bill: how do you divide it?",
+            "cross_check": "What else can you compare it with? (optional)",
+            "sampling": "Sampling plan, if a laboratory analyses its carbon",
+        }
+        widgets = {
+            "source": forms.RadioSelect,
+            **{
+                name: forms.Textarea(attrs={"rows": 3})
+                for name in ("stock", "justification", "split", "cross_check")
+            },
+            "sampling": forms.Textarea(attrs={"rows": 5}),
+        }
+        help_texts = {
+            "stock": "How you find what was lying in the yard on 1 January and 31 December, so that "
+            "only what was used or made in the year counts.",
+            "why": "Invoices count only if the seller is independent of your company.",
+            "justification": "For example, quotes for a meter, or a calibration certificate of "
+            "theirs.",
+            "split": "Such as by hours run, or by tonnes made. Leave it empty if nothing else "
+            "shares it.",
+            "cross_check": "A second source, such as the furnace log against the invoices.",
+            "sampling": "Who takes the samples, where, how often and how much, how they are "
+            "prepared, stored and sent, and by which standard.",
+        }
+
+    def __init__(self, *args, stream, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.stream = stream
+        sources = StreamMethod.Source.choices
+        if stream.item == "output":  # nobody else weighs what this plant makes
+            sources = [c for c in sources if c[0] not in StreamMethod.NOT_OURS]
+        self.fields["source"].choices = sources
+        self.fields["why"].choices = [("", "Choose"), *StreamMethod.Why.choices]
+        meter = self.fields["meter"]
+        meter.queryset = Meter.objects.all()  # limited by RLS
+        meter.empty_label = "Choose"
+        if stream.item not in stream.process.carbon_items:
+            del self.fields["sampling"]
+
+    def clean(self):
+        data = super().clean()
+        source, why = data.get("source"), data.get("why")
+        if not source:
+            return data
+
+        def needs(name, wanted, message):
+            if not wanted:
+                data[name] = None if name == "meter" else ""
+            elif not data.get(name) and name not in self.errors:
+                self.add_error(name, message)
+
+        bought = source == StreamMethod.Source.INVOICE
+        needs("meter", not bought, "Choose one. If it isn't in the list, add it to the plan first.")
+        needs(
+            "stock",
+            source in StreamMethod.BATCHWISE,
+            "Deliveries aren't what was used in the year. Say how you correct for stock.",
+        )
+        needs("why", source in StreamMethod.NOT_OURS, "The EU allows this only for one of these.")
+        needs(
+            "justification",
+            source in StreamMethod.NOT_OURS
+            and why in (StreamMethod.Why.COST, StreamMethod.Why.BETTER),
+            "The plan must give the reason.",
+        )
+        if self.stream.shared and not data.get("split") and "split" not in self.errors:
+            self.add_error("split", "One document is used here and in another process. Say how.")
+        if self.stream.labs and not data.get("sampling") and "sampling" not in self.errors:
+            self.add_error("sampling", "There are laboratory readings of it, so this is needed.")
+        return data
+
+
+class PlanDetailsForm(PlanForm):
+    """Can be saved half done. The plan page says what is still missing."""
+
+    class Meta:
+        model = PlanDetails
+        fields = PlanDetails.TEXTS
+        widgets = {name: forms.Textarea(attrs={"rows": 5}) for name in PlanDetails.TEXTS}
+        help_texts = {
+            "description": "From the raw material to the gate: what comes in, the main steps, and "
+            "what is sold.",
+            "boundary": "Such as trucks and loaders, offices, or another firm on the same land. "
+            "Write None if there is nothing. Vehicles that only move things aren't counted.",
+            "duties": "Who writes down the numbers, who enters them, and who checks them. The "
+            "checker should be someone else. Add how they are trained.",
+            "risks": "Where a mistake could slip in between the meter and the final figure, how "
+            "likely and how serious it is, and what you do about it.",
+            "reviews": "Who compares the numbers with the papers, and how often. Include a look, at "
+            "least once a year, at whether a better way to measure is available.",
+            "corrections": "What you do when a meter fails, a bill is missing or a number is wrong. "
+            "An estimate must be on the high side.",
+            "outsourced": "Such as laboratories, calibration firms or a consultant, and how you "
+            "check their work. Write None if there are none.",
+            "systems": "Such as Tally, spreadsheets or weighbridge software that numbers pass "
+            "through, and how you keep them correct and backed up. Smeltmark is described for "
+            "you. Write None if there are none.",
+            "records": "Where the original bills and logs are, who keeps them, and for how long. The "
+            "EU wants at least 6 years after the year they are for.",
+        }
+
+
+class ChangesForm(forms.Form):
+    """Why there is a new version of the plan."""
+
+    changes = forms.CharField(
+        label="What changed, when, and why?",
+        max_length=2000,
+        validators=[in_english],
+        widget=forms.Textarea(attrs={"rows": 4}),
+        help_text="The EU allows a new method only for a reason, such as a new furnace, fuel, "
+        "supplier or meter, or a more accurate way to measure. This is printed in the plan.",
+    )

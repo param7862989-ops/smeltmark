@@ -284,3 +284,24 @@ h3 { font-size: 1.0625rem; font-weight: 600; margin: 0; }
 .mix { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 1rem; align-items: start; }
 .facts { grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 1rem 2rem; }
 .files { display: flex; gap: 1.25rem; }
+
+/* The monitoring plan. A stream is dashed, like a chalk mark, until someone says how it is measured. */
+.plan-streams a { align-self: center; }
+.told { display: grid; gap: 2px; }
+.told details { background: var(--sheet); padding: .35rem .9rem; }
+.told details p { padding: .25rem 0 .6rem; overflow-wrap: anywhere; }
+.told summary { color: inherit; }
+.told > p { background: var(--sheet); padding: .6rem .9rem; color: var(--dust); }
+.later { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: .75rem; align-items: end; background: var(--sheet); padding: 1rem .9rem; }
+/* Each choice of how something is measured shows only the questions that go with it. The server
+   checks them too, so a browser that can't do this just shows them all. */
+.method { max-width: 40rem; gap: 1.5rem; }
+.method [type=radio] { width: 1.15rem; height: 1.15rem; margin: .2rem 0 0; accent-color: var(--enamel); }
+.method #id_source { display: grid; gap: 2px; }
+.method #id_source label { display: grid; grid-template-columns: auto 1fr; gap: .75rem; padding: .6rem .9rem; background: var(--sheet); font-weight: 400; cursor: pointer; }
+.method #id_source label:has(:checked) { font-weight: 600; }
+.method:not(:has([name=source]:checked)) .if { display: none; }
+.method:has([value=invoice]:checked) .if-meter,
+.method:has([value=point]:checked, [name=source][value=theirs]:checked) .if-stock,
+.method:has([value=point]:checked, [value=batch]:checked) .if-not-ours,
+.method:has([value=none_here]:checked) .if-reason { display: none; }

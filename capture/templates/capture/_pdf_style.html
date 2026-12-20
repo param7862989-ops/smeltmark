@@ -1,0 +1,49 @@
+{# What every PDF looks like. Needs `report`: its year and version are in the margin. #}
+<style>
+@font-face { font-family: "Anek Latin"; src: url("fonts/anek-latin.woff2") format("woff2"); font-weight: 400 700; }
+@page {
+  size: A4; margin: 20mm 17mm 22mm;
+  @top-left { content: "{% if report.draft %}DRAFT: covers January to {{ run.through|date:'F' }} only. Not for verification.{% endif %}"; font: 700 9pt "Anek Latin", sans-serif; color: #a8141c; }
+  @bottom-left { content: string(plant) ", {{ report.year }}, version {{ report.version }}{% if report.draft %}, draft{% endif %}"; font: 8.5pt "Anek Latin", sans-serif; color: #5b6975; }
+  @bottom-right { content: "Page " counter(page) " of " counter(pages); font: 8.5pt "Anek Latin", sans-serif; color: #5b6975; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 9.5pt/1.45 "Anek Latin", "Noto Sans", "Noto Sans Devanagari", "Kohinoor Devanagari", sans-serif; color: #22303c; }
+h1 { font-size: 23pt; line-height: 1.1; font-weight: 600; margin: 0 0 2mm; }
+h1 + p { font-size: 12pt; margin: 0 0 3mm; }
+.plant { string-set: plant content(); }
+h2 { font-size: 14pt; font-weight: 600; line-height: 1.2; margin: 9mm 0 2.5mm; break-after: avoid; }
+h3 { font-size: 10.5pt; font-weight: 600; margin: 5mm 0 1.5mm; break-after: avoid; }
+.ref { font-size: 8.5pt; font-weight: 400; color: #5b6975; margin-left: 2mm; }
+p { margin: 0 0 2mm; max-width: 150mm; }
+small { font-size: 8.5pt; color: #5b6975; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8mm; }
+.two h2 { margin-top: 0; }
+.lead { margin-top: 7mm; }
+dl { margin: 0; }
+dt { font-size: 8.5pt; color: #5b6975; }
+dd { margin: 0 0 2mm; overflow-wrap: anywhere; }
+table { width: 100%; border-collapse: collapse; margin: 0 0 3mm; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; vertical-align: top; padding: 1.3mm 2.5mm 1.3mm 0; border-bottom: .3pt solid #c5cdd3; }
+thead th { font-weight: 600; font-size: 8.5pt; line-height: 1.25; vertical-align: bottom; border-bottom: .8pt solid #22303c; }
+tbody th { font-weight: 600; }
+tr { break-inside: avoid; }
+.n { text-align: right; white-space: nowrap; }
+thead .n { white-space: normal; }
+th:last-child, td:last-child { padding-right: 0; }
+tr.sum td, tr.sum th { border-bottom: 0; font-weight: 600; }
+.painted tbody th:first-child { border-left: 2.5mm solid var(--paint, transparent); padding-left: 2.5mm; }
+.painted thead th:first-child { padding-left: 5mm; }
+.fuel_invoice { --paint: #b5402a; } .material_invoice { --paint: #2b6cb0; } .production_log { --paint: #2f7d4f; }
+.strip { margin: 0 0 4mm; break-inside: avoid; }
+.strip .bar { display: flex; gap: .5mm; height: 8mm; margin: 1mm 0; }
+.strip .bar span { background: var(--paint); flex: 0 1 0; min-width: .4mm; }
+.strip .key { font-size: 8.5pt; }
+.strip .key span { white-space: nowrap; margin-right: 4mm; }
+.strip .key i { display: inline-block; width: 2.5mm; height: 2.5mm; background: var(--paint); margin-right: 1mm; }
+.strip strong { font-size: 15pt; font-weight: 600; }
+table.na { break-inside: avoid; }
+.na td { color: #5b6975; }
+ul { margin: 0 0 2mm; padding-left: 4.5mm; }
+.hash { font-size: 8.5pt; overflow-wrap: anywhere; }
+</style>

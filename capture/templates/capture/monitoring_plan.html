@@ -1,0 +1,202 @@
+{% load capture_tags %}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Monitoring plan {{ report.year }}, version {{ report.version }}, {{ plant.name }}</title>
+{% include "capture/_pdf_style.html" %}
+<style>
+/* Point 13. The solid frame is the plant and the dashed ones its processes. What is drawn outside the frame crosses its boundary. */
+.map { margin: 3mm 0 2mm; }
+.map thead th { border: 0; padding-bottom: 1.5mm; } .map thead .site { border: 0; padding-top: 0; }
+.map td { border: 0; padding: 2.5mm 3mm; vertical-align: middle; width: 27%; }
+.map .in { padding-left: 0; } .map .out { padding-right: 0; }
+.map .site { width: 46%; border-left: 1.2pt solid #22303c; border-right: 1.2pt solid #22303c; padding: 2mm 3mm; }
+.map tr.top .site { border-top: 1.2pt solid #22303c; } .map tr.end .site { border-bottom: 1.2pt solid #22303c; }
+.map .site strong { font-size: 11pt; font-weight: 600; }
+.map .box { border: .8pt dashed #22303c; padding: 2mm 3mm; }
+.map .flow { display: flex; align-items: center; margin: 0 0 .8mm; line-height: 1.25; }
+.map .flow > span { flex: 1; background: #eef1f3; border-left: 2.5mm solid var(--paint, #8fa0ae); padding: .9mm 1.5mm; }
+.map .flow::after { content: ""; border: 1.6mm solid transparent; border-left-color: #22303c; border-right: 0; margin-left: 1mm; }
+.map .own { margin: 1.5mm 0 0; }
+.gas { --paint: #8fa0ae; }
+.formula { font-size: 10.5pt; }
+.formula td:first-child { white-space: nowrap; font-weight: 600; }
+td p { margin: 0 0 .8mm; }
+.cn { white-space: nowrap; }
+.streams th { width: 20%; } .streams th + th, .streams td { width: 28%; } .streams th:last-child, .streams td:last-child { width: 52%; }
+.standard td { white-space: nowrap; } .standard td:last-child { white-space: normal; padding-left: 3mm; } .standard th:last-child { padding-left: 3mm; }
+</style>
+</head>
+<body>
+<h1>Monitoring plan</h1>
+<p><span class="plant">{{ plant.name }}</span>, reporting period {{ report.year }}</p>
+<p>Prepared under Article 5(5) of Implementing Regulation (EU) 2025/2547. The numbers in grey beside each heading are points of its template, Annex II, point A.5. Other points named in the text are in Annex II too, unless it says otherwise.</p>
+
+<div class="two lead">
+  <section>
+    <h2>This version <span class="ref">1</span></h2>
+    <dl><dt>Version</dt><dd>{{ report.version }}, for {{ report.year }}</dd><dt>Date</dt><dd>{{ made_on|date:"j F Y" }}</dd></dl>
+  </section>
+  <section>
+    {% if report.changes %}<h2>What changed <span class="ref">A.2(2) and (3)</span></h2><p>{{ report.changes|linebreaksbr }}</p>{% else %}<h2>Earlier versions</h2><p>None. This is the first monitoring plan of the installation.</p>{% endif %}
+  </section>
+</div>
+{% include "capture/_identity.html" with operator_ref="" plant_ref="2" %}
+
+<h2>The installation and its processes <span class="ref">2</span></h2>
+<p>{{ controls.description|linebreaksbr }}</p>
+{% for p in processes %}<h3>{{ p.name }}</h3><p>{{ p.description|linebreaksbr }}</p>{% endfor %}
+
+<h2>Diagram and system boundaries <span class="ref">13</span></h2>
+<table class="map">
+  <thead><tr><th>Comes in</th><th class="site">Inside the installation</th><th>Goes out</th></tr></thead>
+  <tbody>{% for f in flows %}<tr class="{% if forloop.first %}top{% endif %}{% if forloop.last %} end{% endif %}">
+    <td class="in">{% for s in f.bought %}<div class="flow {{ s.kind }}"><span>{{ s.label }}</span></div>{% endfor %}</td>
+    <td class="site"><div class="box"><strong>{{ f.name }}</strong><br>{{ f.route }}{% if f.own %}<div class="own">{% for o in f.own %}<div class="flow production_log"><span>{{ o.item }} from {{ o.made_in }}</span></div>{% endfor %}</div>{% endif %}</div></td>
+    <td class="out">{% if f.gives_off %}<div class="flow gas"><span>CO2</span></div>{% endif %}{% for g in f.goods %}<div class="flow production_log"><span>{{ g.category }}, <span class="cn">CN {{ g.cn_code|cn }}</span></span></div>{% endfor %}</td>
+  </tr>{% endfor %}</tbody>
+</table>
+<p><small>The solid frame is the system boundary of the installation, and each dashed frame that of one production process. Arrows on the left are fuels and materials from outside. A bar inside a dashed frame is steel or iron from another process of the installation. Arrows on the right are what each process gives off and makes.</small></p>
+<h3>On the site, but outside the system boundary</h3>
+<p>{{ controls.boundary|linebreaksbr }}</p>
+<p>Mobile machinery for transport isn’t counted (point B.1(c)). Start-ups, shut-downs and emergencies are (point B.1(b)).</p>
+<h3>No double counting and no data gaps</h3>
+<ul>
+  <li>Each fuel and material is recorded for the process that uses it. Where one meter or bill serves several processes, the shares must add up to the whole. How it is divided is stated below.</li>
+  <li>Iron or steel that one process passes to another brings its embedded emissions into that process. They aren’t added again to the installation’s total.</li>
+  <li>For bought precursors, the emissions of making them and the carbon that burns off here are different emissions, so each is counted once.</li>
+  <li>Emissions are calculated only if every month that is over has data for every process. A month without production is recorded as zero.</li>
+</ul>
+
+<h2>Processes, routes and goods <span class="ref">3, 4 and 5</span></h2>
+<table>
+  <thead><tr><th>Production process</th><th>Route</th><th>Goods by CN code</th><th>Functional unit</th></tr></thead>
+  <tbody>{% for p in processes %}<tr><th>{{ p.name }}</th><td>{{ p.route }}</td><td>{% for g in p.goods %}{{ g.cn_code|cn }}, {{ g.category|lower }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</td><td>Tonnes of goods under the CN code</td></tr>{% endfor %}</tbody>
+</table>
+<ul>
+  {% for p in processes %}{% if p.joint %}<li>{{ p.name }} is a joint production process (Article 4(9)). It also makes {% for j in p.joint %}{{ j.category|lower }}, CN {{ j.cn_code|cn }}{% if not forloop.last %}, {% endif %}{% endfor %}, as a precursor. None of it is sold or used in another process.</li>{% endif %}{% if p.goods|length > 1 %}<li>{{ p.name }} makes goods under several CN codes. Its emissions are shared among them by mass (Annex III, point A.2).</li>{% endif %}{% endfor %}
+  <li>No goods outside CBAM are produced.</li>
+  <li>Clinker and nitrogen contents concern cement and fertilisers only.</li>
+  {% for p in processes %}{% if p.route == "Induction furnace" %}<li>{{ p.name }} melts in an induction furnace. Annex I doesn’t name that route for crude steel, so the system boundary of the electric arc furnace is applied (Annex I, point 3.15.2.2).</li>{% endif %}{% endfor %}
+</ul>
+
+<h2>CBAM benchmarks <span class="ref">6</span></h2>
+<p>From Implementing Regulation (EU) 2025/2620, Annex, point 5.3, for {{ report.year }}. Column A is used for the installation’s own processes.</p>
+<table>
+  <thead><tr><th>CN code</th><th>Process</th><th class="n">Column A, t CO2 per&nbsp;t</th></tr></thead>
+  <tbody>{% for p in processes %}{% for g in p.goods %}<tr><th>{{ g.cn_code|cn }}</th><td>{{ p.name }}</td><td class="n">{% for b in g.benchmarks %}{{ b.value }}{% if b.route %} ({{ b.route }}){% endif %}{% if g.benchmarks|length > 1 %}{% if forloop.first %} with under 8% alloys<br>{% else %} with 8% or more{% endif %}{% endif %}{% endfor %}</td></tr>{% endfor %}{% endfor %}</tbody>
+</table>
+
+<h2>How emissions are calculated <span class="ref">7(a)</span></h2>
+<p>All emissions are calculated, not measured in the chimney. The input data are the quantities in the tables below, recorded month by month, and the calculation factors listed after them.</p>
+<table class="formula"><tbody>
+  <tr><td>Em = FQ × NCV × EF × OF</td><td>Fuels, standard method (equations 5 and 6). FQ is the fuel quantity, NCV the net calorific value, EF the emission factor and OF the oxidation factor.</td></tr>
+  <tr><td>Em = AD × EF × CF</td><td>Carbonates, standard method for process emissions, method A (equation 11). AD is the quantity and CF the conversion factor.</td></tr>
+  <tr><td>Em = f × AD × CC</td><td>Mass balance, where metal is melted or ore is reduced (equation 12). CC is the carbon content and f is 3.664 t CO2 per tonne of carbon. AD is negative for carbon that leaves in the product.</td></tr>
+  <tr><td>AttrEm = sum of Em</td><td>Direct emissions of one process. If the sum is below zero, it is set to zero (Annex III, equation 55). No heat or waste gas is shared, so its other terms are zero.</td></tr>
+  <tr><td>SEE = (AttrEm + sum of M × SEE<sub>i</sub>) / AL</td><td>Specific embedded emissions per tonne made (Annex III, equations 59 and 60). M is the mass of a precursor used, SEE<sub>i</sub> its own specific embedded emissions and AL the tonnes made.</td></tr>
+</tbody></table>
+<p>In the mass balance, carbon in slag and dust isn’t taken off. That errs on the high side.</p>
+
+{% for p in processes %}
+<h2>{{ p.name }}: sources, streams and measurement <span class="ref">7(b), 9 and 10</span></h2>
+<h3>Emission sources</h3>
+<ul>{% for s in p.sources %}<li>{{ s }}</li>{% endfor %}</ul>
+<h3>Source streams, precursors and product</h3>
+<table class="painted streams">
+  <thead><tr><th>What</th><th>How it counts</th><th>How its quantity is found</th></tr></thead>
+  <tbody>{% for s in p.streams %}<tr class="{{ s.kind }}">
+    <th>{{ s.label }}</th>
+    <td>{% if s.item == "output" %}<p>Activity level of the process (point F). Only goods that can be sold or used in another process count, not scrap, off-spec steel or waste.</p>{% if s.method %}<p>Its carbon leaves the mass balance (equation 12).</p>{% endif %}{% else %}{% if s.precursor %}<p>Precursor: its embedded emissions (Annex III, equation 60).</p>{% endif %}{% if s.method == "standard" %}<p>Fuel, standard method (equation 5).</p>{% elif s.method == "process" %}<p>Process emissions (equation 11).</p>{% elif s.method == "balance" %}<p>Its carbon, by mass balance (equation 12).</p>{% elif not s.precursor %}<p>No emissions here: it isn’t melted or burned in this process.</p>{% endif %}{% endif %}</td>
+    <td><p>{{ s.source }}</p>{% if s.meter %}<p>{{ s.meter }}: {{ s.location }}</p>{% endif %}{% if s.stock %}<p>Stock: {{ s.stock|linebreaksbr }}</p>{% endif %}{% if s.why %}<p>{{ s.why }} {{ s.justification|linebreaksbr }}</p>{% endif %}{% if s.split %}<p>Shared with another process: {{ s.split|linebreaksbr }}</p>{% endif %}{% if s.cross_check %}<p>Compared with: {{ s.cross_check|linebreaksbr }}</p>{% endif %}</td>
+  </tr>{% endfor %}</tbody>
+</table>
+{% endfor %}
+
+<h2>Measuring instruments <span class="ref">7(b) and 22(a)</span></h2>
+{% if meters %}<table>
+  <thead><tr><th>Instrument</th><th>Exact location</th><th>Largest error</th><th>Calibration and checks</th></tr></thead>
+  <tbody>{% for m in meters %}<tr><th>{{ m.name }}{% if m.serial %}<br><small>{{ m.serial }}</small>{% endif %}</th><td>{{ m.location }}</td><td>{{ m.error|default:"Not stated" }}</td><td>{{ m.calibration|linebreaksbr }}</td></tr>{% endfor %}</tbody>
+</table>{% else %}<p>None of the operator’s own. All quantities come from invoices.</p>{% endif %}
+
+<h2>Calculation factors <span class="ref">8 and 10</span></h2>
+<p>Standard values are used (point B.5.1(a)), taken in the order of point B.5.2: first those of India’s latest national inventory or published by its public authorities (type II), then those in point G (type I). They are laid down here and change only if there is evidence that another value is more representative.{% if analysed %} Carbon contents that a laboratory analyses replace the standard value, as the next section says.{% endif %}</p>
+<table class="painted standard">
+  <thead><tr><th>For</th><th>Factor</th><th class="n">Value</th><th>Source</th></tr></thead>
+  <tbody>{% for f in standard %}<tr class="{{ f.kind }}"><th>{{ f.label }}</th><td>{{ f.name }}</td><td class="n">{% if f.value %}{{ f.value }} {{ f.unit }}{% else %}By delivery{% endif %}</td><td>{{ f.sources|join:"; " }}</td></tr>{% endfor %}</tbody>
+</table>
+
+<h2>Laboratory analyses and sampling plan <span class="ref">8</span></h2>
+{% if analysed %}
+<p>An analysis is used only for the months its sample stands for (point B.5.4). Several in one month are averaged, and every analysis made is used. Other months use the standard value.</p>
+{% for p in processes %}{% for s in p.streams %}{% if s.sampling %}
+<h3>Carbon in {{ s.label|lower }}, {{ p.name }}</h3>
+<p>{{ s.sampling|linebreaksbr }}</p>
+{% for l in s.labs %}<p>Laboratory: {{ l.lab }}, {{ l.method }}. {% if l.accreditation %}Accredited to ISO/IEC 17025, {{ l.accreditation }}.{% else %}Not accredited, independent of the operator. {{ l.reason }}{% endif %}</p>{% endfor %}
+{% endif %}{% endfor %}{% endfor %}
+{% else %}<p>No laboratory analyses are used, so there is no sampling plan.</p>{% endif %}
+
+<h2>Precursors and their suppliers <span class="ref">14</span></h2>
+<table>
+  <thead><tr><th>Precursor and CN code</th><th>Used in</th><th>Supplier</th><th>Country of origin</th><th class="n">Benchmark, column B</th></tr></thead>
+  <tbody>{% for p in processes %}{% for o in p.own %}<tr><th>{{ o.item }}</th><td>{{ p.name }}</td><td>Made here, in {{ o.made_in }}</td><td>India</td><td class="n"></td></tr>{% endfor %}{% for b in p.bought %}<tr><th>{{ b.item }}<br><small>CN {{ b.cn_code|cn }}</small></th><td>{{ p.name }}</td><td>{{ b.maker }}{% if b.plant %}<br><small>{{ b.plant }}</small>{% endif %}</td><td>{{ b.country }}</td><td class="n">{{ b.benchmark|default:"Not needed" }}</td></tr>{% endfor %}{% endfor %}</tbody>
+</table>
+<ul>
+  <li>A supplier’s own figures are used only if an accredited verifier’s report covers them for the reporting period. Otherwise the default value under Annex IV of Regulation (EU) 2023/956 is used (point E(3)). Goods from the Union and exempt countries count as zero (Annex III, point B).</li>
+  <li>Suppliers of one CN code are averaged by weight (Article 14(2)).</li>
+  <li>The free allocation of a precursor is the figure its supplier had verified, or else it is worked out from the benchmark in column B.</li>
+</ul>
+
+<h2>What else the template asks <span class="ref">11, 12 and 15 to 21</span></h2>
+<table>
+  <thead><tr><th>Point</th><th>Answer</th></tr></thead>
+  <tbody>
+    <tr><td>11</td><td>No emission source is measured continuously.</td></tr>
+    <tr><td>12</td><td>No primary aluminium is produced, so no perfluorocarbons are monitored.</td></tr>
+    <tr><td>15</td><td>No zero-rated fuels are used.</td></tr>
+    <tr><td>16</td><td>No measurable heat is imported, exported or passed between processes.</td></tr>
+    <tr><td>17</td><td>{% if own_power == "none" %}No electricity is produced inside the installation.{% else %}Electricity is produced inside the installation {% if own_power == "generator" %}with generators on fossil fuel{% elif own_power == "renewable" %}from solar or wind{% else %}with generators on fossil fuel and from solar or wind{% endif %}, by separate generation, not co-generation. All of it is used in the installation and none leaves it. Whether one process supplies another isn’t tracked, because indirect emissions don’t count for these goods.{% if own_power != "renewable" %} Generator fuel counts in full as direct emissions of the process it is recorded for, which errs on the high side.{% endif %}{% endif %}</td></tr>
+    <tr><td>18</td><td>Doesn’t apply. The goods are in Annex II to Regulation (EU) 2023/956, so indirect emissions don’t count.</td></tr>
+    <tr><td>19</td><td>Doesn’t apply. No electricity is exported to the European Union.</td></tr>
+    <tr><td>20</td><td>No waste gases are recovered and used, imported or exported.</td></tr>
+    <tr><td>21</td><td>No CO2 is captured, stored, used or transferred.</td></tr>
+  </tbody>
+</table>
+
+<h2>Control system <span class="ref">22</span></h2>
+<h3>Measuring equipment <span class="ref">22(a)</span></h3>
+<p>Calibration and checks are listed for each instrument above.</p>
+<h3>Risk assessment <span class="ref">22(b)</span></h3>
+<p>{{ controls.risks|linebreaksbr }}</p>
+<h3>Computer systems <span class="ref">22(c)</span></h3>
+<p>Numbers are kept and calculated in Smeltmark:</p>
+<ul>
+  <li>Each number is confirmed by a named person, and points to its source document or to a note that says where it comes from. If the software reads a number from a document, it is only a suggestion until a person confirms it.</li>
+  <li>The calculation uses exact decimal arithmetic and fixed, versioned rules and factors ({{ ruleset }}, {{ factors }} and {{ allocation }}). It stops if a unit can’t be converted. Automatic tests compare it with examples worked out by hand.</li>
+  <li>Each calculation keeps a copy of its inputs with a SHA-256 fingerprint, so it can be repeated. Neither it nor a report made from it can be changed afterwards.</li>
+</ul>
+<p>Other systems: {{ controls.systems|linebreaksbr }}</p>
+<h3>Duties and competence <span class="ref">22(d)</span></h3>
+<p>{{ controls.duties|linebreaksbr }}</p>
+<h3>Reviews and validation <span class="ref">22(e)</span></h3>
+<p>{{ controls.reviews|linebreaksbr }}</p>
+<p>Before each calculation, Smeltmark looks for months without data, missing sources and suppliers, and steel that doesn’t fit the material used. Some of these stop the calculation, and others are warnings to look into.</p>
+<h3>Corrections <span class="ref">22(f)</span></h3>
+<p>{{ controls.corrections|linebreaksbr }}</p>
+<p>When a number is corrected, its old value, the person and the time stay in a log that can’t be edited. A corrected report is a new version.</p>
+<h3>Outsourced work <span class="ref">22(g)</span></h3>
+<p>{{ controls.outsourced|linebreaksbr }}</p>
+<h3>Records and document versions <span class="ref">22(h)</span></h3>
+<p>{{ controls.records|linebreaksbr }}</p>
+<p>Uploaded documents are kept exactly as received. A replacement is stored as a new version beside the old one. All records are kept for at least six years after the reporting period (point A.2(4)).</p>
+
+{% if earlier %}
+<h2>Record of changes <span class="ref">A.2(3)</span></h2>
+<table>
+  <thead><tr><th>Plan</th><th>Date</th><th>What changed and why</th></tr></thead>
+  <tbody>{% for e in earlier %}<tr><td>{{ e.year }}, version {{ e.version }}</td><td>{{ e.made_at|date:"j F Y" }}</td><td>{{ e.changes|default:"First monitoring plan"|linebreaksbr }}</td></tr>{% endfor %}
+  <tr><td>{{ report.year }}, version {{ report.version }}</td><td>{{ made_on|date:"j F Y" }}</td><td>{{ report.changes|linebreaksbr }}</td></tr></tbody>
+</table>
+{% endif %}
+</body>
+</html>

@@ -1,4 +1,5 @@
 import hashlib
+import re
 from copy import deepcopy
 from datetime import date
 from decimal import Decimal
@@ -337,6 +338,7 @@ def test_the_summary_has_the_results_and_keeps_the_rest_private(ready):
         "4.62",
     ):
         assert expected in text, expected
+    text = re.sub(r"\b[0-9a-f]{16,}\b", "", text)  # a fingerprint can hold any digits
     for private in ("200", "152", "130 t", "MWh", "coal", "Scrap", "scrap", "0.65"):
         assert private not in text.replace("2004", "").replace("E) 0.065", ""), private
     full = text_of(report)

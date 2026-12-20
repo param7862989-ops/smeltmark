@@ -153,7 +153,9 @@ def _electricity(run) -> Decimal:
     return sum((Decimal(p["electricity"]) for p in run.results["processes"]), ZERO)
 
 
-def _answers(details) -> tuple[list[str], list[str]]:
+def unanswered(details) -> tuple[list[str], list[str]]:
+    """Questions about the plant nobody has answered, and answers the calculation can't handle. The
+    monitoring plan needs the same ones."""
     questions = {name: YearDetails._meta.get_field(name).verbose_name for name in CANNOT}
     asked = [
         f"Not answered: {q}" for name, q in questions.items() if getattr(details, name) is None
@@ -163,7 +165,13 @@ def _answers(details) -> tuple[list[str], list[str]]:
         asked.append(f"Not answered: {YearDetails._meta.get_field('own_power').verbose_name}")
     elif details.own_power == YearDetails.OwnPower.OTHER:
         cannot.append(CANNOT_POWER)
-    elif details.own_power != YearDetails.OwnPower.NONE and details.own_power_mwh is None:
+    return asked, cannot
+
+
+def _answers(details) -> tuple[list[str], list[str]]:
+    asked, cannot = unanswered(details)
+    no_amount = ("", YearDetails.OwnPower.NONE, YearDetails.OwnPower.OTHER)
+    if details.own_power not in no_amount and details.own_power_mwh is None:
         asked.append("How much electricity the plant made in the year.")
     if not details.gaps.strip():
         asked.append("Data gaps and estimates. Write None if there were none.")
@@ -500,35 +508,47 @@ def make(org, user, year: int) -> tuple[EmissionsReport, bool]:
         details=details,
         made_by=user,
     )
-    full = _pdf(_html(report, "capture/operator_report.html"))
-    summary = _pdf(_html(report, "capture/operator_summary.html"))
-    report.sha256 = hashlib.sha256(full).hexdigest()
-    report.summary_sha256 = hashlib.sha256(summary).hexdigest()
-    folder, saved = f"{org.id}/reports/{report.id}", []
+    full = pdf(_html(report, "capture/operator_report.html"))
+    summary = pdf(_html(report, "capture/operator_summary.html"))
+    report.sha256, report.summary_sha256 = fingerprint(full), fingerprint(summary)
+    if not store(
+        report,
+        {"file": full, "summary_file": summary},
+        "report.make",
+        report=str(report.id),
+        run=str(run.id),
+        draft=report.draft,
+        sha256=report.sha256,
+        summary_sha256=report.summary_sha256,
+    ):
+        return EmissionsReport.objects.filter(year=year).first(), False
+    return report, True
+
+
+def fingerprint(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def store(row, files: dict[str, bytes], event: str, **details) -> bool:
+    """Save a new version with its PDFs, by field name. False if someone else made this version a
+    moment ago. A file is never left behind without its row."""
+    org, saved = row.organisation, []
     try:
-        for name, data in ((f"{folder}.pdf", full), (f"{folder}-summary.pdf", summary)):
+        for field, data in files.items():
+            ending = "" if field == "file" else f"-{field.removesuffix('_file')}"
+            name = f"{org.id}/reports/{row.id}{ending}.pdf"
             saved.append(default_storage.save(name, ContentFile(data)))
-        report.file, report.summary_file = saved
+            setattr(row, field, saved[-1])
         with transaction.atomic():
-            report.save(force_insert=True)
-            audit.record(
-                org,
-                user,
-                "report.make",
-                target=str(report),
-                report=str(report.id),
-                run=str(run.id),
-                draft=report.draft,
-                sha256=report.sha256,
-                summary_sha256=report.summary_sha256,
-            )
+            row.save(force_insert=True)
+            audit.record(org, row.made_by, event, target=str(row), **details)
     except Exception as e:
         for path in saved:
             default_storage.delete(path)
-        if isinstance(e, IntegrityError):  # someone else made this version a moment ago
-            return EmissionsReport.objects.filter(year=year).first(), False
+        if isinstance(e, IntegrityError):
+            return False
         raise
-    return report, True
+    return True
 
 
 def _html(report, template) -> str:
@@ -544,7 +564,7 @@ def _html(report, template) -> str:
     )
 
 
-def _pdf(html: str) -> bytes:
+def pdf(html: str) -> bytes:
     if sys.platform == "darwin":  # where Homebrew puts Pango, which Python doesn't look in
         os.environ.setdefault("DYLD_FALLBACK_LIBRARY_PATH", "/opt/homebrew/lib:/usr/local/lib")
     from weasyprint import HTML  # loads system libraries, so only when a report is made

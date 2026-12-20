@@ -190,7 +190,7 @@ def _carbon(plan, process, entries):
             yield measured_carbon(id, mass, [r.carbon for r in readings], leaves=e.item == "output")
         elif e.item == "output" and (process.melts or kiln):
             plan.basis[id] = Basis("Standard carbon content", (TABLE_5,))
-            yield standard_carbon(id, _product(process), mass, FACTORS, leaves=True)
+            yield standard_carbon(id, product_of(process), mass, FACTORS, leaves=True)
         elif e.item in ADDED_CARBON or (process.melts and e.item in FACTORS.carbon):
             plan.basis[id] = Basis("Standard carbon content", (TABLE_5,))
             yield standard_carbon(id, e.item, mass, FACTORS)
@@ -202,7 +202,7 @@ def _carbon(plan, process, entries):
             yield Carbon(id, mass, e.carbon / 100)
 
 
-def _product(process) -> str:
+def product_of(process) -> str:
     """What a process makes, for its carbon. If it makes several kinds, the one that keeps the
     least, so the figure is never too low."""
     kinds = {"7203": "sponge_iron", "7201": "pig_iron"}

@@ -1,0 +1,21 @@
+{# The operator and its plant. Needs `plant`, `details.operator` and the numbers of its points. #}
+<div class="two lead">
+  <section>
+    <h2>Operator <span class="ref">{{ operator_ref }}</span></h2>
+    <dl>
+      <dt>Name</dt><dd>{{ details.operator }}</dd>
+      <dt>Registration number</dt><dd>{{ plant.operator_registration }}</dd>
+      <dt>Address</dt><dd>{{ plant.operator_address|linebreaksbr }}</dd>
+    </dl>
+  </section>
+  <section>
+    <h2>Installation <span class="ref">{{ plant_ref }}</span></h2>
+    <dl>
+      <dt>Name</dt><dd>{{ plant.name }}</dd>
+      <dt>CBAM Registry identifier</dt><dd>{{ plant.registry_id|default:"Not registered" }}</dd>
+      <dt>UN/LOCODE</dt><dd>{{ plant.unlocode }}</dd>
+      <dt>Address</dt><dd>{{ plant.address|linebreaksbr }}</dd>
+      <dt>Main emission source, latitude and longitude</dt><dd>{{ plant.coordinates }}</dd>
+    </dl>
+  </section>
+</div>

@@ -25,7 +25,7 @@ def today(monkeypatch):
 
 
 def set_today(monkeypatch, day):
-    for module in ("forms", "check_views", "record_views", "emission_views"):
+    for module in ("forms", "check_views", "record_views", "emission_views", "monitoring_views"):
         monkeypatch.setattr(f"capture.{module}.localdate", lambda: day)
 
 

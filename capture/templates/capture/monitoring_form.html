@@ -1,0 +1,41 @@
+{% extends "core/base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block nav_plan %}aria-current="true"{% endblock %}
+{% block content %}
+<div class="stacked">
+  <p><a href="{% url 'plan_year' year %}">Back to the monitoring plan</a></p>
+  <h1>{{ title }}</h1>
+  <p>What you write here is printed in the plan, so write it in English.</p>
+</div>
+<form method="post" class="stacked method">{% csrf_token %}
+{% if stream %}
+  {% for e in form.non_field_errors %}<p class="problem" role="alert">{{ e }}</p>{% endfor %}
+  <fieldset class="field">
+    <legend>{{ form.source.label }}</legend>
+    {{ form.source }}
+    {% if form.source.errors %}<p class="problem" id="id_source_error">{{ form.source.errors|join:" " }}</p>{% endif %}
+    {% if stream.item == "output" %}<p class="hint">Weigh only what you can sell or use in another process. Scrap, off-spec steel and waste don't count as made.</p>{% endif %}
+  </fieldset>
+  <div class="if if-meter stacked">
+    {% include "core/field.html" with field=form.meter %}
+    <p class="hint"><a href="{% url 'meter_add' year %}">Add a meter or scale</a>{% if has_meters %} if it isn't in the list{% else %} first. There are none in the plan yet{% endif %}.</p>
+  </div>
+  <div class="if if-not-ours stacked">
+    {% include "core/field.html" with field=form.why %}
+    <div class="if-reason">{% include "core/field.html" with field=form.justification %}</div>
+  </div>
+  <div class="if if-stock">{% include "core/field.html" with field=form.stock %}</div>
+  {% include "core/field.html" with field=form.split %}
+  {% include "core/field.html" with field=form.cross_check %}
+  {% if form.sampling %}{% include "core/field.html" with field=form.sampling %}{% endif %}
+{% else %}
+  {% include "core/fields.html" %}
+{% endif %}
+  <div><button>Save</button></div>
+</form>
+{% if meter %}
+<form method="post" action="{% url 'meter_remove' year meter.id %}">{% csrf_token %}<button class="danger">Remove this meter or scale</button></form>
+{% elif stream.method %}
+<form method="post" action="{% url 'plan_method_remove' year stream.process.id stream.item %}">{% csrf_token %}<button class="danger">Remove this description</button></form>
+{% endif %}
+{% endblock %}
