@@ -352,6 +352,7 @@ class InstallationForm(forms.ModelForm):
             "registry_id",
             "operator_registration",
             "operator_address",
+            *Installation.EU_FILE,
         ]
         widgets = {
             "address": forms.Textarea(attrs={"rows": 3}),
@@ -366,13 +367,36 @@ class InstallationForm(forms.ModelForm):
             "operator_registration": "The company's CIN, or its Udyam number if it has no CIN.",
             "operator_address": "The company's registered office, in English. It may be the same "
             "as the plant's.",
+            "operator_registry_id": "Only if the company is registered. It starts with the "
+            "country's code.",
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.initial["coordinates"] = self.instance.coordinates
+        if self.instance._state.adding:  # setting up a plant is long enough without these
+            for name in Installation.EU_FILE:
+                del self.fields[name]
         self.fields["unlocode"].max_length = None
         self.fields["unlocode"].validators = []  # checked below, after taking out the space
+
+    def main(self):
+        return [field for field in self if field.name not in Installation.EU_FILE]
+
+    def eu_file(self):
+        return [field for field in self if field.name in Installation.EU_FILE]
+
+    def clean(self):
+        data = super().clean()
+        for name in Installation.EU_FILE:
+            try:
+                in_english(data.get(name) or "")
+            except forms.ValidationError as problem:
+                self.add_error(name, problem)
+        country, number = data.get("operator_country"), data.get("operator_registry_id")
+        if country and number and not number.upper().startswith(country):
+            self.add_error("operator_registry_id", f"It has to start with {country}.")
+        return data
 
     def clean_address(self):
         return in_english(self.cleaned_data["address"])

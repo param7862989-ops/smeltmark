@@ -1,5 +1,7 @@
 """The report page: what the emissions report still needs, and every report made so far."""
 
+import io
+
 from django.contrib import messages
 from django.db import transaction
 from django.http import FileResponse, Http404
@@ -11,11 +13,13 @@ from django.views.decorators.http import require_GET, require_POST
 from core import audit
 from core.access import edit_required, org_required
 
-from . import binder
+from . import binder, eu_template
 from . import reports as work
 from .emission_views import _valid
 from .forms import FIRST_MONTH, GoodDetailsForm, YearDetailsForm, good_fields
 from .models import EmissionsReport, EvidenceBinder, GoodDetails, Process, YearDetails, format_cn
+
+XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 
 def _forms(org, year, data=None):
@@ -123,3 +127,48 @@ def report_file(request, report_id, summary=False):
     draft = ", draft" if report.draft else ""
     name = f"{kind} {report.year} v{report.version}{draft}.pdf"
     return FileResponse(file.open("rb"), content_type="application/pdf", filename=name)
+
+
+@org_required
+@require_GET
+def eu_file(request, report_id):
+    """What the EU's spreadsheet is for, what is left to fill in, and the file itself."""
+    report = get_object_or_404(EmissionsReport, pk=report_id)
+    cannot = eu_template.cannot(report)
+    return render(
+        request,
+        "capture/eu_file.html",
+        {
+            "report": report,
+            "cannot": cannot,
+            "left": [] if cannot else eu_template.cells(report)[1],
+            "shares": [] if cannot else eu_template.shares(report),
+            "version": eu_template.VERSION,
+        },
+    )
+
+
+@org_required
+@require_GET
+@cache_control(private=True, no_store=True)
+def eu_file_download(request, report_id):
+    report = get_object_or_404(EmissionsReport, pk=report_id)
+    try:
+        data = eu_template.build(report)
+    except eu_template.CantFill:
+        return redirect("eu_file", report.id)
+    audit.record(
+        request.org,
+        request.user,
+        "report.eu_file",
+        target=str(report),
+        report=str(report.id),
+        sha256=work.fingerprint(data),
+    )
+    draft = ", draft" if report.draft else ""
+    return FileResponse(
+        io.BytesIO(data),
+        as_attachment=True,
+        filename=f"EU emissions report {report.year} v{report.version}{draft}.xlsx",
+        content_type=XLSX,
+    )

@@ -29,4 +29,9 @@ uv run celery -A config worker -l info
 
 The second one reads bills with AI and needs `GEMINI_API_KEY`. Without it, numbers are typed in.
 
+`capture/data/eu-operator-emissions-report-v1.0.xlsx` is the European Commission's
+[operator's emissions report template](https://taxation-customs.ec.europa.eu/carbon-border-adjustment-mechanism/cbam-legislation-and-guidance_en),
+V1.0, © European Union, licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Smeltmark
+stores it unchanged and fills in values in the copies it makes.
+
 See `PLAN.md` for the product and build plan, and `CLAUDE.md` for the engineering rules.

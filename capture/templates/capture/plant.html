@@ -14,6 +14,7 @@
   <div><dt>CBAM Registry number</dt><dd>{{ plant.registry_id|default:"None" }}</dd></div>
   <div><dt>Operator</dt><dd>{{ request.org.name }}<br>{{ plant.operator_address|default:"Registered address not given yet"|linebreaksbr }}</dd></div>
   <div><dt>Company registration number</dt><dd>{{ plant.operator_registration|default:"Not given yet" }}</dd></div>
+  <div><dt>For the EU's Excel file</dt><dd>{% if plant.eu_file %}Plant: {{ plant.street_number }} {{ plant.street }}, {{ plant.postcode }} {{ plant.city }}<br>Registered office: {{ plant.operator_street_number }} {{ plant.operator_street }}, {{ plant.operator_postcode }} {{ plant.operator_city }}, {{ plant.get_operator_country_display }}{% if plant.operator_registry_id %}<br>CBAM Registry number {{ plant.operator_registry_id }}{% endif %}{% else %}Addresses in parts not given yet{% endif %}</dd></div>
 </dl>
 <div class="desk">
   <section class="stacked">

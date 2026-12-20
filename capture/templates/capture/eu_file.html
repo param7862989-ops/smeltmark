@@ -1,0 +1,48 @@
+{% extends "core/base.html" %}
+{% load capture_tags %}
+{% block title %}EU Excel file {{ report.year }}{% endblock %}
+{% block nav_reports %}aria-current="true"{% endblock %}
+{% block content %}
+<div class="title-row">
+  <h1>EU Excel file, {{ report.year }}</h1>
+  {% if not cannot %}<a class="button quiet" href="{% url 'eu_file_download' report.id %}">Download{% if report.draft %} a draft{% endif %}</a>{% endif %}
+</div>
+<p>This is the European Commission's own spreadsheet for the emissions report, filled in from <a href="{% url 'reports_year' report.year %}">version {{ report.version }} of your report</a>. Verifiers and the CBAM Registry take this file.</p>
+{% if cannot %}
+<section class="stacked needs">
+  <h2>This report doesn't fit the EU file</h2>
+  <ul class="reasons">{% for c in cannot %}<li>{{ c }}</li>{% endfor %}</ul>
+</section>
+{% else %}
+<p class="note plain">It shows everything: tonnes made, fuel and what you bought. If your company is registered in the CBAM Registry, upload it there, and buyers see only its summary. If it isn't, the EU has your buyer upload this whole file together with the verification report, so they will see it all.</p>
+{% if report.draft %}<p class="note plain">This report is a draft up to {{ report.run.through|date:"F Y" }}. The file says so beside the plant's name. Don't upload it.</p>{% endif %}
+<section class="stacked">
+  <h2>Before you send it</h2>
+  <ol class="reasons">
+    <li>Open it in Excel 2021 or newer on a computer, and choose Enable Editing. A browser, a phone or a preview shows it without results.</li>
+    <li>If Excel warns about a circular reference, turn on iterative calculation under Options, Formulas. The file is built that way.</li>
+    <li>Fill in the yellow cells below. Smeltmark doesn't know these.</li>
+    <li>Compare the sheet Summary_4_goods with your report, then save.</li>
+  </ol>
+</section>
+<section class="stacked">
+  <h2>Left for you to fill in</h2>
+  {% regroup left by 0 as sheets %}
+  {% for sheet in sheets %}
+  <div class="needs">
+    <h3>Sheet {{ sheet.grouper }}</h3>
+    <dl class="spots">{% for sheet_name, spot, what in sheet.list %}<div><dt>{{ spot }}</dt><dd>{{ what }}</dd></div>{% endfor %}</dl>
+  </div>
+  {% endfor %}
+  {% if request.can_edit and not report.details.eu_file %}<p class="hint">You can give both addresses once, on the <a href="{% url 'plant_edit' %}#eu-file">plant page</a>. Then make a new report, and they will be filled in from then on.</p>{% endif %}
+</section>
+{% if shares %}
+<section class="stacked">
+  <h2>One figure will differ from your report</h2>
+  <p>The EU file counts steel you made yourself as resting on no default values, even when its raw materials do. Your report counts them. Tell your verifier.</p>
+  <ul class="reasons">{% for s in shares %}<li>{{ s.process }}: {{ s.eu_file|percent }} from default values in the EU file, {{ s.report|percent }} in your report</li>{% endfor %}</ul>
+</section>
+{% endif %}
+<p class="hint">Template {{ version }}, © European Union, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Smeltmark changed nothing in it but the values it fills in.</p>
+{% endif %}
+{% endblock %}

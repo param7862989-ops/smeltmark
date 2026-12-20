@@ -37,7 +37,7 @@
     <li class="unpainted">
       <div>
         <strong>Version {{ r.version }}{% if r.draft %}, draft{% endif %}</strong>
-        <p class="files"><a href="{% url 'report_file' r.id %}" aria-label="Full report, version {{ r.version }}">Full report</a>{% if r.summary_file %} <a href="{% url 'report_summary' r.id %}" aria-label="Summary, version {{ r.version }}">Summary</a>{% endif %}</p>
+        <p class="files"><a href="{% url 'report_file' r.id %}" aria-label="Full report, version {{ r.version }}">Full report</a>{% if r.summary_file %} <a href="{% url 'report_summary' r.id %}" aria-label="Summary, version {{ r.version }}">Summary</a>{% endif %} <a href="{% url 'eu_file' r.id %}" aria-label="EU Excel file, version {{ r.version }}">EU Excel file</a></p>
         <p>January{% if r.run.through.month > 1 %} to {{ r.run.through|date:"F" }}{% endif %} {{ r.year }}</p>
         <small>Made {{ r.made_at|date:"j M Y, H:i" }} by {{ r.made_by.email }} from <a href="{% url 'run' r.run_id %}">this calculation</a></small>
         <small class="hash">Full report, SHA-256 {{ r.sha256 }}</small>

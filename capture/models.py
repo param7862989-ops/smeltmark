@@ -83,6 +83,29 @@ class Installation(TenantModel):
         "company registration number", max_length=100, blank=True
     )
     operator_address = models.TextField("registered address", max_length=500, blank=True)
+    # What only the EU's own spreadsheet asks for, with its limits; see eu_template.py.
+    street = models.CharField("plant: street", max_length=70, blank=True)
+    street_number = models.CharField("plant: number", max_length=35, blank=True)
+    postcode = models.CharField("plant: PIN code", max_length=17, blank=True)
+    city = models.CharField("plant: city", max_length=35, blank=True)
+    operator_street = models.CharField("registered office: street", max_length=70, blank=True)
+    operator_street_number = models.CharField(
+        "registered office: number", max_length=35, blank=True
+    )
+    operator_postcode = models.CharField("registered office: PIN code", max_length=17, blank=True)
+    operator_city = models.CharField("registered office: city", max_length=35, blank=True)
+    operator_country = models.CharField(
+        "registered office: country", max_length=2, choices=COUNTRIES, blank=True
+    )
+    operator_registry_id = models.CharField(
+        "company's CBAM Registry number", max_length=25, blank=True
+    )
+
+    EU_FILE = (
+        *("street", "street_number", "postcode", "city"),
+        *("operator_street", "operator_street_number", "operator_postcode", "operator_city"),
+        *("operator_country", "operator_registry_id"),
+    )
 
     class Meta:
         constraints = [
@@ -93,6 +116,14 @@ class Installation(TenantModel):
         return self.name
 
     def facts(self) -> dict:
+        return self.identity() | self.eu_file()
+
+    def eu_file(self) -> dict:
+        """What was given for the EU's spreadsheet, and nothing for what wasn't."""
+        return {name: value for name in self.EU_FILE if (value := getattr(self, name))}
+
+    def identity(self) -> dict:
+        """What the reports and the monitoring plan print."""
         fields = ("name", "address", "unlocode", "registry_id")
         operator = ("operator_registration", "operator_address")
         return {

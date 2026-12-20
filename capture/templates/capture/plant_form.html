@@ -5,7 +5,17 @@
 <h1>{{ title }}</h1>
 <div class="narrow">
   <form method="post" class="stacked">{% csrf_token %}
+    {% if form.eu_file %}
+    {% for e in form.non_field_errors %}<p class="problem" role="alert">{{ e }}</p>{% endfor %}
+    {% for field in form.main %}{% include "core/field.html" %}{% endfor %}
+    <fieldset class="apart" id="eu-file">
+      <legend>For the EU's Excel file</legend>
+      <p class="hint">That file wants both addresses in parts. The rest of Smeltmark doesn't need them.</p>
+      {% for field in form.eu_file %}{% include "core/field.html" %}{% endfor %}
+    </fieldset>
+    {% else %}
     {% include "core/fields.html" %}
+    {% endif %}
     <div><button>{% if process_id %}Save process{% else %}Save plant{% endif %}</button></div>
   </form>
   {% if process_id %}

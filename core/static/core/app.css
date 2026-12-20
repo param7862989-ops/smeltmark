@@ -278,9 +278,14 @@ td:first-child { white-space: nowrap; }
 
 /* The report: what it still needs, and the questions it asks */
 h3 { font-size: 1.0625rem; font-weight: 600; margin: 0; }
+.spots { margin: .5rem 0 0; display: grid; gap: .5rem; }
+.spots > div { display: grid; grid-template-columns: 5rem minmax(0, 1fr); gap: 1rem; }
+.spots dt { color: inherit; font-weight: 600; }
 .needs { background: var(--sheet); padding: 1.25rem; max-width: 46rem; }
 .report-details { max-width: 46rem; gap: 1.5rem; }
 .report-details fieldset { display: grid; gap: .75rem; padding-top: 1.25rem; border-top: 1px solid var(--line); min-width: 0; }
+.apart { display: grid; gap: .75rem; padding-top: 1.25rem; border-top: 1px solid var(--line); min-width: 0; }
+.apart legend { float: left; font-size: 1.1875rem; }
 .report-details legend { float: left; font-size: 1.1875rem; }
 .report-details .field > select { max-width: 30rem; }
 .mix { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 1rem; align-items: start; }

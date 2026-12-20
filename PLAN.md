@@ -76,7 +76,7 @@ One Python web app (a monolith), one Postgres database and one background worker
 | File storage | AWS S3, Mumbai region, encrypted | Bills and evidence stay in India, with versioning | Local disk: no backups or versioning |
 | Reading bills | An LLM with vision (Claude) for extraction into a fixed schema, always confirmed by the user | Indian electricity bills vary by state, so templates break | AWS Textract: good at tables, still needs per-state mapping |
 | Emissions engine | Plain Python with `Decimal`, versioned rule sets, no LLM | Every number must be exact and repeatable for a verifier | A spreadsheet engine: hard to test and audit |
-| Documents out | WeasyPrint for PDF, openpyxl for Excel | The buyer's data file is a spreadsheet and the verifier wants PDFs | A paid document API: cost per page |
+| Documents out | WeasyPrint for PDF, the Commission's own Excel template filled in directly | The buyer's data file is a spreadsheet and the verifier wants PDFs | A paid document API: cost per page |
 | Login | Email or phone OTP, roles per organisation | MSME owners rarely use passwords well | Social login: not trusted by exporters |
 | Hosting | AWS Mumbai (ECS Fargate or a single EC2 to start) | Data residency, and grows without a rewrite | Render or Railway: fine for a demo, weaker on residency |
 | Monitoring | Sentry for errors, simple uptime checks | Catches failures before a customer does | Full observability stack: too early |

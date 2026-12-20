@@ -423,9 +423,11 @@ def _details(org, run) -> dict:
     goods = {
         f"{d.process_id}:{d.cn_code}": d.facts() for d in GoodDetails.objects.filter(year=run.year)
     }
-    return {
+    plant = Installation.objects.get()
+    more = {"eu_file": plant.eu_file()} if plant.eu_file() else {}  # see eu_template.py
+    return more | {
         "operator": org.name,
-        "plant": Installation.objects.get().facts(),
+        "plant": plant.identity(),
         "year": year.facts() | {"own_power_text": year.get_own_power_display()},
         "goods": goods,
         "allocation": _allocation(run, goods),

@@ -24,6 +24,9 @@ CBAM emissions pack. Full plan: `PLAN.md`.
   `monitoring_plan.html`. `monitoring_views.py` has the page and its forms. `_pdf_style.html` and `_identity.html` are shared by all PDFs.
 - `capture/binder.py` — the evidence binder: a ZIP for the verifier with the report, the plan and every document, and an index
   (`evidence_index.html`) that traces each number. `binder_views.py` makes and serves it; it is listed on the report page.
+- `capture/eu_template.py` — fills in the European Commission's own Excel file for the emissions report (the untouched file is in
+  `capture/data/`): `cannot(report)`, `cells(report)` (what goes in which cell, and what is left for the user), `build(report)`. Its page
+  is in `report_views.py`.
 - `core/static/core/app.css` — the one stylesheet. Paint colours mark document kinds, always with a text label.
 - `docker/init.sql`, `compose.yml` — local Postgres with a non-superuser app role, and Redis for the worker.
 - `tests/` — pytest (`config/settings_test.py` supplies test env defaults).
@@ -123,6 +126,13 @@ CBAM emissions pack. Full plan: `PLAN.md`.
   put together at download, and a file that doesn't match its fingerprint stops it.
 - A document keeps its number in later versions of a year's binder, and a number is never given to another document.
 - Names inside the ZIP come from `_file_name`: never trust the name of an upload.
+- The EU Excel file is the Commission's "Operator's emissions report template" V1.0 (18 December 2026, CC BY 4.0, credited on the page and
+  in the README). Never edit the file or open and save it with a library or with Excel: `eu_template.py` writes input cells in its XML and
+  refuses formula cells. A new version of the template is a new file, and every cell address in `eu_template.py` has to be checked again.
+- The EU file is made at download, from the stored report and the year's newest monitoring plan. Its SHA-256 goes into the audit log. The
+  template does its own calculation, so `cannot` must refuse every report for which that would give other emissions than ours.
+- The EU file shows everything: tonnes, fuel, purchases. A plant that isn't in the CBAM Registry has to give its buyer the whole file
+  (user manual, page 4). The page says so. Our own summary PDF still never shows them.
 - PDFium is not thread-safe: only call it through `capture/pdf.py`, which holds a lock.
 
 ## Known gaps
@@ -132,8 +142,17 @@ CBAM emissions pack. Full plan: `PLAN.md`.
 - Phase 4, checks and calculation: 4a official factors and default values (done), 4b checks (done), 4c the calculation for the
   whole plant (done), 4d process emissions (done).
 - Phase 5, the outputs: 5a the operator's emissions report (done), 5b its summary with free allocation (done), 5c laboratory
-  readings of carbon (done), 5d the monitoring plan (done), 5e the evidence binder (done). Still to come: 5f the buyer's spreadsheet,
+  readings of carbon (done), 5d the monitoring plan (done), 5e the evidence binder (done), 5f the EU's Excel file (done). Still to come:
   5g share links.
+- The filled EU file was recalculated with LibreOffice only, for two made-up plants: emissions, emissions per tonne and free allocation
+  matched ours. LibreOffice lacks spill references (`A1#`), so those were emulated. It was never opened in Excel. Do that before the first
+  customer sends one. Tests check the cells we fill in, not the template's results.
+- The EU file counts a plant's own steel as having no default values in it; our report follows them through. `shares` lists both figures.
+- The user adds to the EU file by hand: the verifier, the tonnes of intermediate steel that left the plant, and a main reducing agent that
+  the report doesn't name. Nothing reads the file back. Its sheets on heat and electricity (`G` and `H`) stay empty.
+  Purchases are entered as the tonnes used, because stock isn't recorded.
+- The EU file doesn't fit a process with several kinds of goods, steel used from a process that makes several CN codes, or one CN code
+  in two processes. The page says why.
 - "Other evidence" documents have no year, so every new binder holds all of them. Nothing says which meter a calibration certificate
   belongs to.
 - The plant's own verification report of the year before isn't stored, nor what was corrected after it. From 2027 the binder's index tells

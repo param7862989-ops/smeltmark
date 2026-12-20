@@ -54,6 +54,12 @@ urlpatterns = [
         {"summary": True},
         name="report_summary",
     ),
+    path("reports/<uuid:report_id>/eu-file/", report_views.eu_file, name="eu_file"),
+    path(
+        "reports/<uuid:report_id>/eu-file/download/",
+        report_views.eu_file_download,
+        name="eu_file_download",
+    ),
     path("reports/<int:year>/binder/", binder_views.binder_make, name="binder_make"),
     path("reports/binders/<uuid:binder_id>/", binder_views.binder_index, name="binder_index"),
     path("reports/binders/<uuid:binder_id>/zip/", binder_views.binder_file, name="binder_file"),

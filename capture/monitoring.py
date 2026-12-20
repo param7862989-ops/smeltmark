@@ -231,7 +231,7 @@ def contents(org, year: int) -> dict:
     meters = {s.method.meter for _, rows in flows for s in rows if s.method.meter}
     return {
         "operator": org.name,
-        "plant": Installation.objects.get().facts(),
+        "plant": Installation.objects.get().identity(),
         "controls": PlanDetails.objects.get().facts(),
         "own_power": details.own_power,
         "ruleset": RULESET.version,
