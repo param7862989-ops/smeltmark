@@ -1,7 +1,8 @@
-from datetime import date
+from datetime import date, datetime
 from decimal import ROUND_HALF_UP, Decimal
 
 from django import template
+from django.utils.timezone import localtime
 
 from ..models import format_cn
 
@@ -38,3 +39,10 @@ def percent_exact(value):
 def month(value):
     """ "2026-01-01" -> January 2026. Takes the text a calculation is stored as."""
     return f"{date.fromisoformat(value):%B %Y}"
+
+
+@register.filter
+def day(value):
+    """ "2026-03-17T06:10:00+00:00" -> 17 Mar 2026, where the plant is."""
+    at = localtime(datetime.fromisoformat(value))
+    return f"{at.day} {at:%b %Y}"

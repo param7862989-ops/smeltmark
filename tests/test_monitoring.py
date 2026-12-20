@@ -352,7 +352,7 @@ def test_next_years_plan_starts_from_this_years(ready, monkeypatch):
     [
         "UPDATE capture_monitoringplan SET version = 9",
         "DELETE FROM capture_monitoringplan",
-        "TRUNCATE capture_monitoringplan",
+        "TRUNCATE capture_monitoringplan CASCADE",
     ],
 )
 def test_plans_are_never_changed_or_deleted(ready, sql):

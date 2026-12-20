@@ -22,6 +22,8 @@ CBAM emissions pack. Full plan: `PLAN.md`.
   with WeasyPrint from `operator_report.html` and `operator_summary.html`. `report_views.py` is the page.
 - `capture/monitoring.py` — the monitoring plan: its source streams (`streams(year)`), what is missing, its contents, and the PDF from
   `monitoring_plan.html`. `monitoring_views.py` has the page and its forms. `_pdf_style.html` and `_identity.html` are shared by all PDFs.
+- `capture/binder.py` — the evidence binder: a ZIP for the verifier with the report, the plan and every document, and an index
+  (`evidence_index.html`) that traces each number. `binder_views.py` makes and serves it; it is listed on the report page.
 - `core/static/core/app.css` — the one stylesheet. Paint colours mark document kinds, always with a text label.
 - `docker/init.sql`, `compose.yml` — local Postgres with a non-superuser app role, and Redis for the worker.
 - `tests/` — pytest (`config/settings_test.py` supplies test env defaults).
@@ -114,6 +116,13 @@ CBAM emissions pack. Full plan: `PLAN.md`.
   figures or another lab sample must not change the plan: it states the rule, not the data.
 - The plan says only what Smeltmark really does. Don't add a claim, such as backups, before it is true.
 - One CN code belongs to one process (Article 4(1) and (6)). The plan refuses two processes that make the same code.
+- No EU text defines an evidence binder. Its contents follow what a verifier shall receive: (EU) 2025/2551, Annex II, point 2.3, whose
+  letters are printed in the index. It needs a report and a plan that both match what is recorded, because it reads who confirmed
+  each number from the live entries.
+- An `EvidenceBinder` is immutable (DB trigger). Only the index is stored, and it holds every other file's SHA-256. The ZIP is
+  put together at download, and a file that doesn't match its fingerprint stops it.
+- A document keeps its number in later versions of a year's binder, and a number is never given to another document.
+- Names inside the ZIP come from `_file_name`: never trust the name of an upload.
 - PDFium is not thread-safe: only call it through `capture/pdf.py`, which holds a lock.
 
 ## Known gaps
@@ -123,8 +132,14 @@ CBAM emissions pack. Full plan: `PLAN.md`.
 - Phase 4, checks and calculation: 4a official factors and default values (done), 4b checks (done), 4c the calculation for the
   whole plant (done), 4d process emissions (done).
 - Phase 5, the outputs: 5a the operator's emissions report (done), 5b its summary with free allocation (done), 5c laboratory
-  readings of carbon (done), 5d the monitoring plan (done). Still to come: 5e the evidence binder, 5f the buyer's spreadsheet, 5g share
-  links.
+  readings of carbon (done), 5d the monitoring plan (done), 5e the evidence binder (done). Still to come: 5f the buyer's spreadsheet,
+  5g share links.
+- "Other evidence" documents have no year, so every new binder holds all of them. Nothing says which meter a calibration certificate
+  belongs to.
+- The plant's own verification report of the year before isn't stored, nor what was corrected after it. From 2027 the binder's index tells
+  the verifier to ask for them ((EU) 2025/2551, Annex II, point 2.3(f) and (g)).
+- The binder doesn't list corrections of entries; they are in the activity log. An index row names the document, not the page in it.
+- A binder is built in one web request, on the server's disk. With S3 and very large years this may need the worker.
 - The emissions report doesn't check for one CN code in two processes; only the monitoring plan does. Entries can't be moved to another
   process in bulk, so merging two processes means editing each entry.
 - What the plan says about meters, methods and controls isn't kept per year, only in the plans made from it. A new version for a past

@@ -48,6 +48,38 @@
   </ul>
 </section>
 {% endif %}
+{% if reports %}
+<section class="stacked" id="binder">
+  <h2>Evidence binder</h2>
+  <p>One ZIP file for your verifier: the report, the monitoring plan and every document behind the numbers. Its index says which document each number comes from and who confirmed it. It shows everything you bought and made, so don't send it to buyers.</p>
+  {% if not current %}
+  <p class="note plain">A binder can be made once the report above matches what is recorded.</p>
+  {% elif plan_problem %}
+  <p class="note plain">{{ plan_problem }} <a href="{% url 'plan_year' year %}">Open the monitoring plan</a></p>
+  {% elif request.can_edit %}
+  <form method="post" action="{% url 'binder_make' year %}">{% csrf_token %}
+    <button {% if binder_current %}class="quiet"{% endif %}>Make {% if not run.whole_year %}a draft binder{% else %}the binder{% endif %}</button>
+    <p class="hint">Got calibration certificates or stock counts? <a href="{% url 'documents' %}?kind=evidence">Add them as other evidence</a> first.</p>
+  </form>
+  {% endif %}
+  {% if binders %}
+  {% if not binder_current %}<p class="note plain">Binder version {{ binders.0.version }} no longer matches what is recorded.</p>{% endif %}
+  <ul class="entries">
+    {% for b in binders %}
+    <li class="unpainted">
+      <div>
+        <strong>Version {{ b.version }}{% if b.draft %}, draft{% endif %}</strong>
+        <p class="files"><a href="{% url 'binder_file' b.id %}" aria-label="Download binder, version {{ b.version }}">Download, {{ b.size|filesizeformat }}</a> <a href="{% url 'binder_index' b.id %}" aria-label="Index of binder, version {{ b.version }}">Index</a></p>
+        <p>Report version {{ b.report.version }}, plan version {{ b.plan.version }}, {{ b.details.documents|length }} document{{ b.details.documents|length|pluralize }}</p>
+        <small>Made {{ b.made_at|date:"j M Y, H:i" }} by {{ b.made_by.email }}</small>
+        <small class="hash">Index, SHA-256 {{ b.sha256 }}</small>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</section>
+{% endif %}
 {% if request.can_edit %}
 <form method="post" action="{% url 'report_details' year %}" class="stacked report-details" id="details">{% csrf_token %}
   <h2>Details for {{ year }}</h2>

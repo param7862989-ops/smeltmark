@@ -1,0 +1,73 @@
+"""The evidence binder, which is made and listed on the report page."""
+
+import tempfile
+
+from django.contrib import messages
+from django.http import FileResponse
+from django.shortcuts import get_object_or_404, redirect
+from django.urls import reverse
+from django.views.decorators.cache import cache_control
+from django.views.decorators.http import require_GET, require_POST
+
+from core.access import edit_required, org_required
+
+from . import binder as work
+from .emission_views import _valid
+from .models import EvidenceBinder
+
+
+def _back(year):
+    return redirect(reverse("reports_year", args=[year]) + "#binder")
+
+
+@edit_required
+@require_POST
+def binder_make(request, year):
+    year = _valid(year)
+    try:
+        binder, new = work.make(request.org, request.user, year)
+    except work.NotReady:
+        for problem in work.missing(request.org, year).values():
+            messages.error(request, problem)
+        return redirect("reports_year", year)
+    if new:
+        messages.success(request, f"{binder} made.")
+    else:
+        messages.success(request, f"Nothing has changed since binder version {binder.version}.")
+    return _back(year)
+
+
+def _name(binder, what, ending):
+    draft = ", draft" if binder.draft else ""
+    return f"{what} {binder.year} v{binder.version}{draft}.{ending}"
+
+
+@org_required
+@require_GET
+@cache_control(private=True, no_store=True)
+def binder_index(request, binder_id):
+    binder = get_object_or_404(EvidenceBinder.objects.select_related("report"), pk=binder_id)
+    name = _name(binder, "Evidence index", "pdf")
+    return FileResponse(binder.file.open("rb"), content_type="application/pdf", filename=name)
+
+
+@org_required
+@require_GET
+@cache_control(private=True, no_store=True)
+def binder_file(request, binder_id):
+    rows = EvidenceBinder.objects.select_related("report__run", "plan")
+    binder = get_object_or_404(rows, pk=binder_id)
+    # On disk, because a year of scans is too big for memory. The response closes it.
+    out = tempfile.TemporaryFile()  # noqa: SIM115
+    try:
+        work.pack(binder, out)
+    except work.Damaged as e:
+        out.close()
+        messages.error(request, f"The binder can't be downloaded. {e}")
+        return _back(binder.year)
+    except BaseException:
+        out.close()
+        raise
+    out.seek(0)
+    name = _name(binder, "Evidence binder", "zip")
+    return FileResponse(out, as_attachment=True, filename=name, content_type="application/zip")

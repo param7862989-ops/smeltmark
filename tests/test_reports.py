@@ -449,7 +449,7 @@ def test_making_it_again_gives_a_new_version_only_if_something_changed(ready):
     [
         "UPDATE capture_emissionsreport SET draft = false",
         "DELETE FROM capture_emissionsreport",
-        "TRUNCATE capture_emissionsreport",
+        "TRUNCATE capture_emissionsreport CASCADE",
     ],
 )
 def test_reports_are_never_changed_or_deleted(ready, sql):

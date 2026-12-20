@@ -1,6 +1,7 @@
 from django.urls import path
 
 from . import (
+    binder_views,
     check_views,
     emission_views,
     lab_views,
@@ -53,6 +54,9 @@ urlpatterns = [
         {"summary": True},
         name="report_summary",
     ),
+    path("reports/<int:year>/binder/", binder_views.binder_make, name="binder_make"),
+    path("reports/binders/<uuid:binder_id>/", binder_views.binder_index, name="binder_index"),
+    path("reports/binders/<uuid:binder_id>/zip/", binder_views.binder_file, name="binder_file"),
     path("suppliers/", supplier_views.suppliers, name="suppliers"),
     path("suppliers/add/", supplier_views.good_add, name="good_add"),
     path("suppliers/<uuid:good_id>/", supplier_views.good_edit, name="good"),

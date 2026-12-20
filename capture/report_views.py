@@ -11,10 +11,11 @@ from django.views.decorators.http import require_GET, require_POST
 from core import audit
 from core.access import edit_required, org_required
 
+from . import binder
 from . import reports as work
 from .emission_views import _valid
 from .forms import FIRST_MONTH, GoodDetailsForm, YearDetailsForm, good_fields
-from .models import EmissionsReport, GoodDetails, Process, YearDetails, format_cn
+from .models import EmissionsReport, EvidenceBinder, GoodDetails, Process, YearDetails, format_cn
 
 
 def _forms(org, year, data=None):
@@ -38,6 +39,11 @@ def _page(request, year, forms=None):
     details, goods = forms or _forms(request.org, year)
     made = list(EmissionsReport.objects.filter(year=year).select_related("made_by", "run"))
     missing = work.missing(year)
+    current = bool(made) and not missing and work.is_current(made[0], request.org)
+    plan_problem = binder.plan_problem(request.org, year) if current else ""
+    binders = list(
+        EvidenceBinder.objects.filter(year=year).select_related("made_by", "report", "plan")
+    )
     return render(
         request,
         "capture/reports.html",
@@ -49,7 +55,13 @@ def _page(request, year, forms=None):
             "form": details,
             "goods": goods,
             "reports": made,
-            "current": bool(made) and not missing and work.is_current(made[0], request.org),
+            "current": current,
+            "plan_problem": plan_problem,
+            "binders": binders,
+            "binder_current": bool(binders)
+            and current
+            and not plan_problem
+            and binder.is_current(binders[0], made[0], binder.plan_of(year)),
         },
     )
 

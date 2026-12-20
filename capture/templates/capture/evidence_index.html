@@ -1,0 +1,111 @@
+{% load capture_tags %}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Evidence index {{ report.year }}, {{ plant.name }}</title>
+{% include "capture/_pdf_style.html" %}
+<style>
+.stream { margin-bottom: 5mm; border-left: 2.5mm solid var(--paint); }
+.stream th:first-child, .stream td:first-child, .stream caption { padding-left: 2.5mm; }
+.stream caption { text-align: left; font-weight: 600; font-size: 10.5pt; padding-bottom: 1mm; break-after: avoid; }
+.stream caption span { font-weight: 400; }
+.stream th:nth-child(1) { width: 18%; } .stream th:nth-child(2) { width: 14%; } .stream th:nth-child(3) { width: 39%; }
+.stream th:nth-child(3), .stream td:nth-child(3) { padding-left: 3mm; }
+.no { font-weight: 600; white-space: nowrap; }
+td { overflow-wrap: anywhere; }
+.docs td:last-child { width: 56%; }
+.docs .hash { font-size: 7.8pt; }
+.files th { width: 32%; }
+.cn { white-space: nowrap; }
+</style>
+</head>
+<body>
+<h1>Evidence index</h1>
+<p><span class="plant">{{ plant.name }}</span>, {% if report.draft %}January{% if run.through.month > 1 %} to {{ run.through|date:"F" }}{% endif %}{% else %}1 January to 31 December{% endif %} {{ report.year }}</p>
+<p>For the verifier. This index traces the {{ numbers }} number{{ numbers|pluralize }} in the operator’s emissions report to {{ documents|length }} document{{ documents|length|pluralize }} in the same ZIP file. It shows quantities made and bought, so it isn’t meant for buyers.</p>
+{% if by_hand %}<p><strong>{{ by_hand }} of the numbers {{ by_hand|pluralize:"has,have" }} no document.</strong> The operator’s note says where each comes from.</p>{% endif %}
+{% include "capture/_identity.html" %}
+
+<h2>Files in this binder</h2>
+<table class="files">
+  <thead><tr><th>File</th><th>What it is</th></tr></thead>
+  <tbody>
+    <tr><th>{{ files.report }}</th><td>Operator’s emissions report, version {{ emissions_report.version }}{% if report.draft %}, draft{% endif %}<br><small class="hash">SHA-256 {{ emissions_report.sha256 }}</small></td></tr>
+    <tr><th>{{ files.summary }}</th><td>The summary of the same report<br><small class="hash">SHA-256 {{ emissions_report.summary_sha256 }}</small></td></tr>
+    <tr><th>{{ files.plan }}</th><td>Monitoring plan {{ plan.year }}, version {{ plan.version }}, {{ plan.made_at|date:"j F Y" }}<br><small class="hash">SHA-256 {{ plan.sha256 }}</small></td></tr>
+    <tr><th>{{ files.inputs }}</th><td>Every quantity and factor that went into the calculation of {{ run.calculated_at|date:"j F Y" }}, for recalculating it. Its fingerprint is the one printed in the report.<br><small class="hash">SHA-256 {{ run.input_hash }}</small></td></tr>
+    <tr><th>documents</th><td>The {{ documents|length }} source document{{ documents|length|pluralize }}, exactly as added, listed at the end of this index</td></tr>
+  </tbody>
+</table>
+
+<h2>What a verifier shall receive <span class="ref">Delegated Regulation (EU) 2025/2551, Annex II, point 2.3</span></h2>
+<table>
+  <thead><tr><th>Point</th><th>What</th><th>Where it is</th></tr></thead>
+  <tbody>
+    <tr><td>(a)</td><td>Monitoring plan</td><td>{{ files.plan }}</td></tr>
+    <tr><td>(b)</td><td>Documentation kept outside the plan</td><td>{% if evidence %}Other evidence: document{{ evidence|length|pluralize }} {% for d in evidence %}{{ d.number|stringformat:"03d" }}{% if not forloop.last %}, {% endif %}{% endfor %}{% else %}None was added. The plan describes the installation and has a diagram of it.{% endif %}</td></tr>
+    <tr><td>(c)</td><td>Changes to the installation and the plan</td><td>{{ files.plan }}, record of changes</td></tr>
+    <tr><td>(d)</td><td>Sampling plan</td><td>{% if analyses %}{{ files.plan }}, laboratory analyses and sampling plan{% else %}Doesn’t apply. No laboratory analysis was used.{% endif %}</td></tr>
+    <tr><td>(e)</td><td>Operator’s emissions report</td><td>{{ files.report }} and {{ files.summary }}</td></tr>
+    <tr><td>(f), (g)</td><td>Last period’s report and verification report, and what was corrected since</td><td>{% if first_verified %}Doesn’t apply. {{ report.year }} is the first period that is verified.{% else %}Not in this binder. Ask the operator.{% endif %}</td></tr>
+    <tr><td>(h)</td><td>Verification reports of precursors made elsewhere</td><td>{% if figures %}Document{{ figures|length|pluralize }} {% for f in figures %}{{ f.document.number|stringformat:"03d" }}{% if not forloop.last %}, {% endif %}{% endfor %}{% elif bought %}Doesn’t apply. No supplier’s actual values were used.{% else %}Doesn’t apply. No precursors were bought.{% endif %}</td></tr>
+    <tr><td>(i)</td><td>Evidence of when a precursor was made</td><td>Doesn’t apply. Every precursor has the default reporting period, {{ report.year }}.</td></tr>
+    <tr><td>(j)</td><td>Precursors from several installations</td><td>{% if averaged %}{% for b in averaged %}{{ b.label }}, CN {{ b.cn_code|cn }}: {{ b.counted_at|rounded:5 }} t CO2 per t from {{ b.makers|length }} installations.<br>{% endfor %}By the default method, the average weighted by mass.{% else %}Doesn’t apply. No precursor under one CN code came from several installations.{% endif %}</td></tr>
+    <tr><td>(k), (l)</td><td>Evidence about electricity</td><td>Doesn’t apply. The goods are in Annex II to Regulation (EU) 2023/956, and no electricity is exported to the Union.</td></tr>
+    <tr><td>(m)</td><td>Databases and data sources</td><td>{{ files.plan }}, computer systems, and the tables below</td></tr>
+    <tr><td>(n)</td><td>Other relevant information</td><td>The source documents</td></tr>
+  </tbody>
+</table>
+
+<h2>Where each number comes from</h2>
+<p>Each total is the one in the report’s activity data, and the rows under it add up to it. Beside each number are the document it was taken from, the person who confirmed it and when.</p>
+{% for p in processes %}
+<h3>{{ p.name }}, {{ p.route|lower }}</h3>
+{% for g in p.groups %}
+<table class="stream {{ g.kind }}">
+  <caption>{{ g.label }}{% if g.maker %}, {{ g.maker }}{% endif %}: {{ g.total|rounded:3 }} {{ g.unit }}</caption>
+  <thead><tr><th>Month</th><th class="n">Quantity</th><th>Document</th><th>Confirmed by</th></tr></thead>
+  <tbody>{% for e in g.entries %}<tr>
+    <td>{{ e.month|month }}</td>
+    <td class="n">{{ e.quantity|rounded:6 }} {{ e.unit }}{% if e.cn_code and p.several_codes %}<br><small>CN {{ e.cn_code|cn }}</small>{% endif %}{% if e.carbon %}<br><small>{{ e.carbon }}% carbon</small>{% endif %}</td>
+    <td>{% if e.document %}<span class="no">{{ e.document.number|stringformat:"03d" }}</span> {{ e.document.name }}{% if e.note %}<br><small>{{ e.note }}</small>{% endif %}{% else %}<strong>No document.</strong> {{ e.note }}{% endif %}</td>
+    <td>{{ e.by }} <small class="cn">{{ e.at|day }}</small></td></tr>{% endfor %}</tbody>
+</table>
+{% endfor %}
+{% if p.readings %}
+<table class="stream lab_report">
+  <caption>Carbon, from laboratory reports</caption>
+  <thead><tr><th>What and which sample</th><th class="n">Carbon</th><th>Document</th><th>Confirmed by</th></tr></thead>
+  <tbody>{% for r in p.readings %}<tr><td>{{ r.label }}<br><small>Sample {{ r.sample }}, {{ r.period }}</small></td><td class="n">{{ r.carbon }}%</td><td><span class="no">{{ r.document.number|stringformat:"03d" }}</span> {{ r.document.name }}</td><td>{{ r.by }} <small class="cn">{{ r.at|day }}</small></td></tr>{% endfor %}</tbody>
+</table>
+{% endif %}
+{% endfor %}
+
+{% if zeros %}
+<h2>Recorded as zero</h2>
+<p>These don’t change any total. They show that the month wasn’t left out.</p>
+<table>
+  <thead><tr><th>Month</th><th>What</th><th>Document</th><th>Confirmed by</th></tr></thead>
+  <tbody>{% for z in zeros %}<tr><td>{{ z.month|month }}</td><td>{{ z.item }}, {{ z.process }}</td><td>{% if z.document %}<span class="no">{{ z.document.number|stringformat:"03d" }}</span> {{ z.document.name }}{% if z.note %}<br><small>{{ z.note }}</small>{% endif %}{% else %}No document. {{ z.note }}{% endif %}</td><td>{{ z.by }} <small class="cn">{{ z.at|day }}</small></td></tr>{% endfor %}</tbody>
+</table>
+{% endif %}
+
+{% if figures %}
+<h2>Suppliers’ actual values <span class="ref">point 2.11.1</span></h2>
+<table>
+  <thead><tr><th>Precursor and maker</th><th class="n">Direct, t CO2 per&nbsp;t</th><th>Verified by</th><th>Document</th><th>Confirmed by</th></tr></thead>
+  <tbody>{% for f in figures %}<tr><th>{{ f.item }}, <span class="cn">CN {{ f.cn_code|cn }}</span><br><small>{{ f.maker }}</small></th><td class="n">{{ f.direct }}</td><td>{{ f.verifier }}</td><td><span class="no">{{ f.document.number|stringformat:"03d" }}</span> {{ f.document.name }}</td><td>{{ f.by }}<br><small>{{ f.at|day }}</small></td></tr>{% endfor %}</tbody>
+</table>
+{% endif %}
+
+<h2>Source documents</h2>
+<p>A document keeps its number in later versions of this binder, so some numbers may be missing. To check that a file is the one that was added, work out its SHA-256 fingerprint and compare it. Where a document replaced an earlier one, only the version used is here. The operator keeps the others in Smeltmark.</p>
+<table class="docs">
+  <thead><tr><th>File in the folder “documents”</th><th>Added, and SHA-256 fingerprint</th></tr></thead>
+  <tbody>{% for d in documents %}<tr>
+    <td>{{ d.file|cut:"documents/" }}<br><small>{% if d.evidence %}Other evidence{% else %}{{ d.kind }}{% endif %}{% if d.version > 1 %}, version {{ d.version }}{% endif %}, {{ d.pages }} page{{ d.pages|pluralize }}{% if d.numbers %}, {{ d.numbers }} number{{ d.numbers|pluralize }} taken from it{% endif %}</small></td>
+    <td>{{ d.at|day }} by {{ d.by }}<br><small class="hash">{{ d.sha256 }}</small></td></tr>{% endfor %}</tbody>
+</table>
+<p><small>Index made {{ made_on|date:"j F Y, H:i" }}, version {{ report.version }}{% if report.draft %}, draft{% endif %}.</small></p>
+</body>
+</html>

@@ -356,7 +356,7 @@ def _documents() -> list[Finding]:
     unused = [
         d
         for d in SourceDocument.objects.filter(replaced_by=None, entries=None).exclude(
-            kind=SourceDocument.Kind.VERIFICATION_REPORT
+            kind__in=(SourceDocument.Kind.VERIFICATION_REPORT, SourceDocument.Kind.EVIDENCE)
         )
         if not any(
             model.objects.filter(document__in=d.versions()).exists()

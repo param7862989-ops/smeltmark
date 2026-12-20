@@ -22,6 +22,7 @@ class SourceDocument(TenantModel):
         PRODUCTION_LOG = "production_log", "Production log"
         VERIFICATION_REPORT = "verification_report", "Supplier's verification report"
         LAB_REPORT = "lab_report", "Laboratory report on carbon"
+        EVIDENCE = "evidence", "Other evidence, such as a calibration certificate"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     kind = models.CharField(max_length=20, choices=Kind.choices)
@@ -869,3 +870,44 @@ class MonitoringPlan(TenantModel):
 
     def __str__(self):
         return f"Monitoring plan {self.year}, version {self.version}"
+
+
+class EvidenceBinder(TenantModel):
+    """One version of what a verifier gets: a report, the plan and every document behind them. Rows
+    are never changed or deleted (a database trigger enforces it).
+
+    Only its index is stored. The index names the fingerprint of every other file, and those files
+    never change either, so the ZIP is put together when someone downloads it."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    year = models.PositiveSmallIntegerField()
+    version = models.PositiveIntegerField()
+    report = models.ForeignKey(EmissionsReport, on_delete=models.PROTECT, related_name="+")
+    plan = models.ForeignKey(MonitoringPlan, on_delete=models.PROTECT, related_name="+")
+    details = models.JSONField()  # which documents, and who confirmed what; see binder.py
+    file = models.FileField(max_length=200)  # the index
+    sha256 = models.CharField(max_length=64)
+    made_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    made_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-year", "-version"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["organisation", "year", "version"], name="one_binder_per_version"
+            )
+        ]
+
+    def __str__(self):
+        return f"Evidence binder {self.year}, version {self.version}"
+
+    @property
+    def draft(self) -> bool:
+        return self.report.draft
+
+    @property
+    def size(self) -> int:
+        """Of its documents, in bytes. The PDFs made here add little."""
+        return sum(d["size"] for d in self.details["documents"])

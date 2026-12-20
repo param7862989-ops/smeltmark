@@ -257,7 +257,9 @@ def contents(run, details) -> dict:
                     for r in line.get("readings", [])
                 ],
                 "electricity_bought": bool(Decimal(p["electricity"])),
-                "by_hand": [e for e in _entries(p) if not e["document"] and Decimal(e["quantity"])],
+                "by_hand": [
+                    e for e in entries_of(p) if not e["document"] and Decimal(e["quantity"])
+                ],
             }
         )
     asked = {name for p in processes for g in p["goods"] for name in g["asks"]}
@@ -289,7 +291,7 @@ def _precursor(line) -> bool:
     return bool(line["good"] or line["made_in"])
 
 
-def _entries(p) -> list[dict]:
+def entries_of(p) -> list[dict]:
     """Each number once: sponge iron is in two lines, for its maker's emissions and its carbon."""
     every = [*p["output_entries"], *p["electricity_entries"]]
     every += [e for line in p["lines"] for e in line["entries"]]

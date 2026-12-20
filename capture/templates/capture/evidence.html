@@ -1,0 +1,11 @@
+{% extends "capture/document.html" %}
+{% block numbers %}
+<section class="stacked">
+  <h2>Other evidence</h2>
+  {% if doc == latest %}
+  <p>This goes into every evidence binder you make from now on. No number is taken from it.</p>
+  {% else %}
+  <p>Only the latest version goes into new evidence binders.</p>
+  {% endif %}
+</section>
+{% endblock %}

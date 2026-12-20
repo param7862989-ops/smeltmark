@@ -149,9 +149,13 @@ def input_hash(p: Production, ruleset: RuleSet) -> str:
     return hash_of({"ruleset": ruleset.version, "production": asdict(p)})
 
 
+def canonical(payload: dict) -> bytes:
+    """The one way to write down what went in, so anyone can check its fingerprint."""
+    return json.dumps(payload, sort_keys=True, default=str, separators=(",", ":")).encode()
+
+
 def hash_of(payload: dict) -> str:
-    canonical = json.dumps(payload, sort_keys=True, default=str, separators=(",", ":"))
-    return hashlib.sha256(canonical.encode()).hexdigest()
+    return hashlib.sha256(canonical(payload)).hexdigest()
 
 
 def calculate(p: Production, ruleset: RuleSet) -> Result:

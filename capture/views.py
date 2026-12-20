@@ -17,6 +17,7 @@ DEFAULT_ITEM = {
     SourceDocument.Kind.ELECTRICITY_BILL: "electricity",
     SourceDocument.Kind.PRODUCTION_LOG: "output",
 }
+EVIDENCE = SourceDocument.Kind.EVIDENCE
 
 # Every lookup below goes through row-level security, so another company's id is a 404.
 
@@ -70,7 +71,7 @@ def document_add(request):
 @require_GET
 def document_detail(request, doc_id):
     doc = get_object_or_404(SourceDocument.objects.select_related("uploaded_by"), pk=doc_id)
-    pages = {REPORT: render_report, LAB_REPORT: render_lab_report}
+    pages = {REPORT: render_report, LAB_REPORT: render_lab_report, EVIDENCE: render_evidence}
     return pages.get(doc.kind, render_document)(request, doc)
 
 
@@ -109,6 +110,13 @@ def render_document(request, doc, form=None):
             "pages_read": reading.MAX_PAGES,
         },
     )
+
+
+def render_evidence(request, doc):
+    """Nothing is taken from it; it only goes into the evidence binder."""
+    versions = doc.versions()
+    context = {"doc": doc, "versions": versions, "latest": versions[0]}
+    return render(request, "capture/evidence.html", context)
 
 
 def _entry_form(doc, versions, entries, suggestion):
