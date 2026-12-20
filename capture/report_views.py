@@ -119,7 +119,10 @@ def report_make(request, year):
 @require_GET
 @cache_control(private=True, no_store=True)
 def report_file(request, report_id, summary=False):
-    report = get_object_or_404(EmissionsReport, pk=report_id)
+    return report_pdf(get_object_or_404(EmissionsReport, pk=report_id), summary)
+
+
+def report_pdf(report, summary=False):
     file = report.summary_file if summary else report.file
     if not file:
         raise Http404

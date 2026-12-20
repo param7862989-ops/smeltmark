@@ -79,6 +79,11 @@
   </ul>
   {% endif %}
 </section>
+<section class="stacked">
+  <h2>Share links</h2>
+  <p>Send your verifier the binder, or a buyer the summary, with a link that stops working on a day you choose. You see when they open it.</p>
+  <div><a class="button quiet" href="{% url 'shares' %}">{% if request.can_edit %}Share{% else %}See what is shared{% endif %}</a></div>
+</section>
 {% endif %}
 {% if request.can_edit %}
 <form method="post" action="{% url 'report_details' year %}" class="stacked report-details" id="details">{% csrf_token %}

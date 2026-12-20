@@ -1,0 +1,23 @@
+{% extends "capture/_share_base.html" %}
+{% block title %}Open a shared file{% endblock %}
+{% block content %}
+<div class="narrow">
+  <h1>{{ link.organisation.name }} shared a file with you</h1>
+  {% if error %}<p class="note error" role="alert">{{ error }}</p>{% endif %}
+  {% if sent %}
+  <p>We emailed a code to {{ email }}. It works for 10 minutes.</p>
+  <form method="post" action="?" class="stacked">{% csrf_token %}
+    <div class="field">
+      <label for="code">Code</label>
+      <input id="code" name="code" inputmode="numeric" pattern="[0-9]*" maxlength="{{ digits }}" required autocomplete="one-time-code" autofocus>
+    </div>
+    <div><button>Open</button></div>
+  </form>
+  <form method="post" action="?">{% csrf_token %}<button class="quiet">Send a new code</button></form>
+  {% else %}
+  <p>It is for {{ link.name }}. To check that it's you, we'll email a code to {{ email }}.</p>
+  <form method="post" action="?">{% csrf_token %}<button>Email me a code</button></form>
+  {% endif %}
+  <p class="hint">{{ link.organisation.name }} sees when you open the link and what you download.</p>
+</div>
+{% endblock %}

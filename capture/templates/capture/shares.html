@@ -1,0 +1,58 @@
+{% extends "core/base.html" %}
+{% block title %}Share links{% endblock %}
+{% block nav_reports %}aria-current="true"{% endblock %}
+{% block content %}
+<h1>Share links</h1>
+<p>Each link is for one person and one version. They need no account. To open it they need a code we email them, so it won't open for anyone they forward it to.</p>
+<div class="desk">
+  <section class="stacked">
+    <h2>Links made</h2>
+    {% if links %}
+    <ul class="entries">
+      {% for s in links %}
+      <li class="unpainted">
+        <div>
+          <strong>{{ s.name }}</strong>
+          <p>{{ s }}{% if s.draft %}, draft{% endif %}</p>
+          <p>{% if s.withdrawn_at %}Withdrawn {{ s.withdrawn_at|date:"j M Y, H:i" }}{% elif s.live %}Works until {{ s.expires_at|date:"j M Y, H:i" }}{% else %}Ended {{ s.expires_at|date:"j M Y, H:i" }}{% endif %}</p>
+          {% if s.live and s.outdated %}<p class="problem">You have made a newer version since. This link still shows the old one.</p>{% endif %}
+          {% if s.url %}
+          <div class="link">
+            <label for="link-{{ s.id }}">Link to send</label>
+            <input id="link-{{ s.id }}" value="{{ s.url }}" readonly onfocus="this.select()">
+          </div>
+          {% endif %}
+          {% if s.seen %}
+          <details>
+            <summary>Last opened {{ s.seen.0.at|date:"j M Y, H:i" }}</summary>
+            <ul class="versions">{% for e in s.seen %}<li>{{ e.at|date:"j M Y, H:i" }}: {% if e.details.file %}downloaded {{ e.details.file|lower }}{% else %}opened the page{% endif %}</li>{% endfor %}</ul>
+          </details>
+          {% else %}
+          <p>Not opened yet</p>
+          {% endif %}
+          <small>For {{ s.email }}. Made {{ s.made_at|date:"j M Y, H:i" }} by {{ s.made_by.email }}</small>
+        </div>
+        {% if s.url %}
+        <form method="post" action="{% url 'share_withdraw' s.id %}">{% csrf_token %}<button class="danger" aria-label="Withdraw the link for {{ s.name }}">Withdraw</button></form>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <div class="empty"><p>Nothing is shared yet.</p></div>
+    {% endif %}
+  </section>
+  {% if request.can_edit %}
+  <form method="post" class="stacked">{% csrf_token %}
+    <h2>Make a link</h2>
+    {% if form.things %}
+    {% include "core/fields.html" %}
+    <div><button>Make the link</button></div>
+    <p class="hint">Not registered in the CBAM Registry? Then your buyer also needs the EU Excel file you completed and the verification report. Send those yourself.</p>
+    {% else %}
+    <p>Make a <a href="{% url 'reports' %}">report or a binder</a> first.</p>
+    {% endif %}
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

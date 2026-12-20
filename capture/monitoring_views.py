@@ -86,7 +86,10 @@ def plan_make(request, year):
 @require_GET
 @cache_control(private=True, no_store=True)
 def plan_file(request, plan_id):
-    made = get_object_or_404(MonitoringPlan, pk=plan_id)
+    return plan_pdf(get_object_or_404(MonitoringPlan, pk=plan_id))
+
+
+def plan_pdf(made):
     name = f"Monitoring plan {made.year} v{made.version}.pdf"
     return FileResponse(made.file.open("rb"), content_type="application/pdf", filename=name)
 

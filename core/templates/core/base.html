@@ -8,6 +8,7 @@
 </head>
 <body>
   <header class="top">
+    {% block top %}
     <a class="brand" href="{% url 'home' %}">Smeltmark</a>
     {% if user.is_authenticated %}
       {% if request.org %}
@@ -26,6 +27,7 @@
       <span class="who">{% if request.org %}{{ request.org.name }} ({{ request.role }}){% endif %}</span>
       <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>Log out</button></form>
     {% endif %}
+    {% endblock %}
   </header>
   <main>
     {% if messages %}

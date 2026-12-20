@@ -1,4 +1,5 @@
-"""Email one-time-code login. Codes are 6 digits, valid 10 minutes, 5 tries each."""
+"""One-time codes by email, for logging in and for opening a shared link. A code is valid for 10
+minutes and 5 tries."""
 
 import hashlib
 import hmac
@@ -17,9 +18,9 @@ MAX_ATTEMPTS = 5
 MAX_CODES_PER_HOUR = 5
 
 
-def _hash(email: str, code: str) -> str:
+def _hash(key: str, code: str) -> str:
     return hmac.new(
-        settings.SECRET_KEY.encode(), f"{email}:{code}".encode(), hashlib.sha256
+        settings.SECRET_KEY.encode(), f"{key}:{code}".encode(), hashlib.sha256
     ).hexdigest()
 
 
@@ -29,39 +30,45 @@ def issue_code(email: str) -> None:
     email = email.strip().lower()
     if not User.objects.filter(email=email, is_active=True).exists():
         return
+    send_code(email, email, "Your Smeltmark login code", "Your login code is {}.")
+
+
+def send_code(key: str, to: str, subject: str, text: str, digits: int = 6) -> bool:
+    """Email a code that only counts for `key`. False if too many were sent in the last hour."""
     recent = LoginCode.objects.filter(
-        email=email, created_at__gte=timezone.now() - timedelta(hours=1)
+        email=key, created_at__gte=timezone.now() - timedelta(hours=1)
     )
     if recent.count() >= MAX_CODES_PER_HOUR:
-        return
-    code = f"{secrets.randbelow(10**6):06d}"
-    LoginCode.objects.filter(email=email, used=False).update(used=True)  # one live code at a time
-    LoginCode.objects.create(
-        email=email, code_hash=_hash(email, code), expires_at=timezone.now() + TTL
-    )
-    send_mail(
-        "Your Smeltmark login code",
-        f"Your login code is {code}. It expires in 10 minutes.",
-        None,
-        [email],
-    )
+        return False
+    code = f"{secrets.randbelow(10**digits):0{digits}d}"
+    LoginCode.objects.filter(email=key, used=False).update(used=True)  # one live code at a time
+    LoginCode.objects.create(email=key, code_hash=_hash(key, code), expires_at=timezone.now() + TTL)
+    send_mail(subject, f"{text.replace('{}', code)} It expires in 10 minutes.", None, [to])
+    return True
 
 
 def verify_code(email: str, code: str) -> User | None:
-    email, code = email.strip().lower(), code.strip()
+    email = email.strip().lower()
+    if not check_code(email, code):
+        return None
+    return User.objects.filter(email=email, is_active=True).first()
+
+
+def check_code(key: str, code: str) -> bool:
+    code = code.strip()
     with transaction.atomic():
         lc = (
             LoginCode.objects.select_for_update()
-            .filter(email=email, used=False, expires_at__gt=timezone.now())
+            .filter(email=key, used=False, expires_at__gt=timezone.now())
             .order_by("-created_at")
             .first()
         )
         if lc is None or lc.attempts >= MAX_ATTEMPTS:
-            return None
-        if not hmac.compare_digest(lc.code_hash, _hash(email, code)):
+            return False
+        if not hmac.compare_digest(lc.code_hash, _hash(key, code)):
             lc.attempts += 1
             lc.save(update_fields=["attempts"])
-            return None
+            return False
         lc.used = True
         lc.save(update_fields=["used"])
-    return User.objects.filter(email=email, is_active=True).first()
+    return True

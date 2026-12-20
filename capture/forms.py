@@ -1,10 +1,11 @@
 import re
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 from django import forms
 from django.db.models import Q
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.html import format_html
 from django.utils.timezone import localdate
 
@@ -19,11 +20,14 @@ from .models import (
     UNIT_CHOICES,
     ActivityRecord,
     CarbonReading,
+    EmissionsReport,
+    EvidenceBinder,
     GoodDetails,
     Installation,
     Meter,
     PlanDetails,
     Process,
+    ShareLink,
     StreamMethod,
     SuppliedGood,
     SupplierFigures,
@@ -960,6 +964,56 @@ class PlanDetailsForm(PlanForm):
             "records": "Where the original bills and logs are, who keeps them, and for how long. The "
             "EU wants at least 6 years after the year they are for.",
         }
+
+
+class ShareForm(forms.Form):
+    """Who gets a link, and to what. Call `save` with the company and who is sharing."""
+
+    what = forms.ChoiceField(
+        label="What to share",
+        help_text="The binder shows everything you bought and made, so give it only to your "
+        "verifier. The summary leaves that out.",
+    )
+    name = forms.CharField(label="Who it is for", max_length=100, help_text="One person's name.")
+    email = forms.EmailField(
+        label="Their email",
+        help_text="They need a code we send here to open the link.",
+    )
+    days = forms.TypedChoiceField(
+        label="How long it works",
+        coerce=int,
+        choices=[(7, "7 days"), (30, "30 days"), (90, "90 days")],
+        initial=30,
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        binders = EvidenceBinder.objects.select_related("report")
+        reports = EmissionsReport.objects.exclude(summary_file="")
+        self.things = {f"binder-{b.id}": ShareLink(binder=b) for b in binders}
+        self.things |= {f"report-{r.id}": ShareLink(report=r) for r in reports}
+
+        def choices(kind):
+            return [
+                (key, f"{link}, draft" if link.draft else str(link))
+                for key, link in self.things.items()
+                if key.startswith(kind)
+            ]
+
+        groups = [
+            ("For your verifier", choices("binder")),
+            ("For an EU buyer", choices("report")),
+        ]
+        self.fields["what"].choices = [("", "Choose one"), *(g for g in groups if g[1])]
+
+    def save(self, org, user) -> ShareLink:
+        data = self.cleaned_data
+        link = self.things[data["what"]]
+        link.organisation, link.made_by = org, user
+        link.name, link.email = data["name"], data["email"].lower()
+        link.expires_at = timezone.now() + timedelta(days=data["days"])
+        link.save()
+        return link
 
 
 class ChangesForm(forms.Form):

@@ -46,7 +46,12 @@ def _name(binder, what, ending):
 @require_GET
 @cache_control(private=True, no_store=True)
 def binder_index(request, binder_id):
-    binder = get_object_or_404(EvidenceBinder.objects.select_related("report"), pk=binder_id)
+    return index_pdf(
+        get_object_or_404(EvidenceBinder.objects.select_related("report"), pk=binder_id)
+    )
+
+
+def index_pdf(binder):
     name = _name(binder, "Evidence index", "pdf")
     return FileResponse(binder.file.open("rb"), content_type="application/pdf", filename=name)
 
@@ -57,14 +62,18 @@ def binder_index(request, binder_id):
 def binder_file(request, binder_id):
     rows = EvidenceBinder.objects.select_related("report__run", "plan")
     binder = get_object_or_404(rows, pk=binder_id)
+    try:
+        return binder_zip(binder)
+    except work.Damaged as e:
+        messages.error(request, f"The binder can't be downloaded. {e}")
+        return _back(binder.year)
+
+
+def binder_zip(binder):
     # On disk, because a year of scans is too big for memory. The response closes it.
     out = tempfile.TemporaryFile()  # noqa: SIM115
     try:
         work.pack(binder, out)
-    except work.Damaged as e:
-        out.close()
-        messages.error(request, f"The binder can't be downloaded. {e}")
-        return _back(binder.year)
     except BaseException:
         out.close()
         raise

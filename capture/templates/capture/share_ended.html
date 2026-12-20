@@ -1,0 +1,13 @@
+{% extends "capture/_share_base.html" %}
+{% block title %}This link doesn't work{% endblock %}
+{% block content %}
+<div class="narrow">
+  {% if link %}
+  <h1>This link has ended</h1>
+  <p>Ask {{ link.organisation.name }} for a new one.</p>
+  {% else %}
+  <h1>This link doesn't work</h1>
+  <p>Part of the address may be missing. Copy the whole link from the message you got, or ask for a new one.</p>
+  {% endif %}
+</div>
+{% endblock %}

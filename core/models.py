@@ -62,9 +62,9 @@ class Membership(models.Model):
 
 
 class LoginCode(models.Model):
-    """One-time login code. Only its HMAC is stored."""
+    """One-time code. Only its HMAC is stored."""
 
-    email = models.EmailField(db_index=True)
+    email = models.EmailField(db_index=True)  # who logs in, or share:<id> for a shared link
     code_hash = models.CharField(max_length=64)
     expires_at = models.DateTimeField()
     attempts = models.PositiveSmallIntegerField(default=0)

@@ -27,6 +27,8 @@ CBAM emissions pack. Full plan: `PLAN.md`.
 - `capture/eu_template.py` — fills in the European Commission's own Excel file for the emissions report (the untouched file is in
   `capture/data/`): `cannot(report)`, `cells(report)` (what goes in which cell, and what is left for the user), `build(report)`. Its page
   is in `report_views.py`.
+- `capture/shares.py` — share links for people without an account: the signed address and the emailed code. `share_views.py` has the
+  company's page of links and the two pages the other person sees.
 - `core/static/core/app.css` — the one stylesheet. Paint colours mark document kinds, always with a text label.
 - `docker/init.sql`, `compose.yml` — local Postgres with a non-superuser app role, and Redis for the worker.
 - `tests/` — pytest (`config/settings_test.py` supplies test env defaults).
@@ -69,10 +71,16 @@ CBAM emissions pack. Full plan: `PLAN.md`.
 - The app's DB role must never be a superuser or have BYPASSRLS (a test checks this).
 - The audit log is append-only (DB trigger). Record events with `core.audit.record(...)`.
 - Organisation and Membership are access-control tables: guarded in app code, not RLS.
-- Every view that changes data uses `edit_required`; every other company view uses `org_required`.
+- Every view that changes data uses `edit_required`; every other company view uses `org_required`. The only exceptions are `opened` and
+  `opened_file` in `share_views.py`, which check the link instead. A test opens every other address in `capture/urls.py` without an account.
 - Source documents are immutable (DB trigger). A correction is a new row with `replaces` set.
   Anything that changes later (extracted fields, confirmations) goes in its own table.
-- Files are served only by `capture.views.document_file` and `document_page`. Never add a public MEDIA_URL.
+- Uploads are served only by `capture.views.document_file` and `document_page`. Never add a public MEDIA_URL.
+- A `ShareLink` is for one named person and one version, and it ends. A buyer's link leads to the summary only, never to the binder or
+  the full report. The address is signed with the secret key and never stored or logged by the app. It opens nothing without the code sent
+  to that person's email, and each request checks again that the link hasn't ended or been withdrawn.
+- What a visitor opens is in the audit log as `share.view` and `share.download`, with their email as `recipient` and no actor.
+- A share code's key is `share:<link id>`, so it can never log anyone in.
 - An `ActivityRecord` is a number a named person confirmed. It has a document, or a note and a signature. Bill-reading
   output must never be written there directly. Edits and removals put the old value in the audit log.
 - Never guess a number or unit for the user: ambiguous digits are refused, and a unit is filled in only when it is printed
@@ -142,8 +150,8 @@ CBAM emissions pack. Full plan: `PLAN.md`.
 - Phase 4, checks and calculation: 4a official factors and default values (done), 4b checks (done), 4c the calculation for the
   whole plant (done), 4d process emissions (done).
 - Phase 5, the outputs: 5a the operator's emissions report (done), 5b its summary with free allocation (done), 5c laboratory
-  readings of carbon (done), 5d the monitoring plan (done), 5e the evidence binder (done), 5f the EU's Excel file (done). Still to come:
-  5g share links.
+  readings of carbon (done), 5d the monitoring plan (done), 5e the evidence binder (done), 5f the EU's Excel file (done),
+  5g share links (done). Phase 5 is complete; phase 6 is the pilots.
 - The filled EU file was recalculated with LibreOffice only, for two made-up plants: emissions, emissions per tonne and free allocation
   matched ours. LibreOffice lacks spill references (`A1#`), so those were emulated. It was never opened in Excel. Do that before the first
   customer sends one. Tests check the cells we fill in, not the template's results.
@@ -153,6 +161,11 @@ CBAM emissions pack. Full plan: `PLAN.md`.
   Purchases are entered as the tonnes used, because stock isn't recorded.
 - The EU file doesn't fit a process with several kinds of goods, steel used from a process that makes several CN codes, or one CN code
   in two processes. The page says why.
+- Share links need working email, like login. Changing `DJANGO_SECRET_KEY` ends every link. Behind a proxy, set
+  `SECURE_PROXY_SSL_HEADER` and the allowed hosts, or the address of a new link will be wrong.
+- The app emails only the code; the user sends the link. A link can't be extended, only replaced. Visitors can't upload or comment.
+- The EU Excel file and the plant's verification report can't be shared by link: the file has to be completed in Excel first, and the app
+  stores neither. A plant that isn't in the CBAM Registry has to send both to its buyer itself.
 - "Other evidence" documents have no year, so every new binder holds all of them. Nothing says which meter a calibration certificate
   belongs to.
 - The plant's own verification report of the year before isn't stored, nor what was corrected after it. From 2027 the binder's index tells

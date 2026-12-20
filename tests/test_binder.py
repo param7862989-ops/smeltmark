@@ -330,7 +330,7 @@ def test_confirming_a_number_again_needs_a_new_binder(ready):
     [
         "UPDATE capture_evidencebinder SET version = 9",
         "DELETE FROM capture_evidencebinder",
-        "TRUNCATE capture_evidencebinder",
+        "TRUNCATE capture_evidencebinder CASCADE",
     ],
 )
 def test_binders_are_never_changed_or_deleted(ready, sql):

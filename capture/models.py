@@ -5,6 +5,7 @@ from typing import NamedTuple
 from django.conf import settings
 from django.contrib.postgres.fields import ArrayField
 from django.db import models
+from django.utils import timezone
 
 from core.models import TenantModel
 
@@ -942,3 +943,42 @@ class EvidenceBinder(TenantModel):
     def size(self) -> int:
         """Of its documents, in bytes. The PDFs made here add little."""
         return sum(d["size"] for d in self.details["documents"])
+
+
+class ShareLink(TenantModel):
+    """One version of a binder, or of a report's summary, for one person outside the company. The
+    person proves who they are with a code sent to `email`. What they open is in the audit log."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    binder = models.ForeignKey(EvidenceBinder, null=True, on_delete=models.PROTECT)
+    report = models.ForeignKey(EmissionsReport, null=True, on_delete=models.PROTECT)
+    name = models.CharField(max_length=100)
+    email = models.EmailField()
+    expires_at = models.DateTimeField()
+    made_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    made_at = models.DateTimeField(auto_now_add=True)
+    withdrawn_at = models.DateTimeField(null=True)
+
+    class Meta:
+        ordering = ["-made_at"]
+        constraints = [
+            # A buyer's link never leads to a binder: it shows everything bought and made.
+            models.CheckConstraint(
+                condition=models.Q(binder=None) ^ models.Q(report=None), name="shares_one_thing"
+            )
+        ]
+
+    def __str__(self):
+        if self.binder:
+            return str(self.binder)
+        return f"Summary of emissions report {self.report.year}, version {self.report.version}"
+
+    @property
+    def draft(self) -> bool:
+        return (self.binder or self.report).draft
+
+    @property
+    def live(self) -> bool:
+        return self.withdrawn_at is None and self.expires_at > timezone.now()

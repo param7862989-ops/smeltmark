@@ -9,6 +9,7 @@ from . import (
     plant_views,
     record_views,
     report_views,
+    share_views,
     supplier_views,
     views,
 )
@@ -60,6 +61,11 @@ urlpatterns = [
         report_views.eu_file_download,
         name="eu_file_download",
     ),
+    path("shares/", share_views.shares, name="shares"),
+    path("shares/<uuid:link_id>/withdraw/", share_views.withdraw, name="share_withdraw"),
+    # The only pages here that need no account.
+    path("share/<str:token>/", share_views.opened, name="share"),
+    path("share/<str:token>/<slug:name>/", share_views.opened_file, name="share_file"),
     path("reports/<int:year>/binder/", binder_views.binder_make, name="binder_make"),
     path("reports/binders/<uuid:binder_id>/", binder_views.binder_index, name="binder_index"),
     path("reports/binders/<uuid:binder_id>/zip/", binder_views.binder_file, name="binder_file"),
