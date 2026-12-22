@@ -258,8 +258,11 @@ CBAM emissions pack. Full plan: `PLAN.md`.
   can't be undone, and an old version of a withdrawn document still blocks the same file from being added again.
 - Gas sold by volume is taken at the standard 10,000 kcal per SCM. Bills often print the real heat value; using it would be more
   exact. The same goes for a lab analysis of coal, and for the density printed on a diesel invoice.
-- India's coal factors are printed in its 2024 report (BUR-4, Table 2.8). The April 2026 inventory says it uses the same method but
-  prints no numbers. Its Common Reporting Tables should have them: check before the first paid report.
+- India's coal factors are printed in its 2024 report (BUR-4, Table 2.8), where electricity and iron & steel share one column. Checked
+  against the April 2026 inventory on 22 December 2026: it says steel's non-coking coal uses the electricity sector's factors, its 2020
+  energy totals for steel, electricity and coke making are the same as in the 2024 report, and its 2022 electricity totals work back to 26.40 tC/TJ
+  (ours: 26.39). Not confirmed for 2021 and 2022: the heat per tonne (17.09 GJ/t). India's Common Reporting Tables may print it, but the UN's
+  site only lets a person download them (`BTR1_CRT_All Sectors_INDIA.zip`, from "India. 2024 Common Reporting Table (CRT)").
 - An entry belongs to one calendar month. A bill that spans two months is not split by days.
 - No `ReportingPeriod` table: a report keeps its own copy of everything, so later edits can't change it. Nothing stops edits to a year
   that has been reported; the report page then says the report no longer matches.
