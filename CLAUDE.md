@@ -241,7 +241,14 @@ CBAM emissions pack. Full plan: `PLAN.md`.
 - The Commission must revise the CBAM benchmarks in 2027 ((EU) 2025/2620, recital 19). Check for a replacement before each year's first
   final report. Steel counts as high alloy from 8% alloys; the "high surface quality" part of that definition (point 5.2.3) isn't asked.
 - The total in the summary (its point 5) with the emissions per tonne lets a buyer estimate output. The regulation requires both.
-- Bill reading was tried on made-up bills only. Try it on real ones from each state before relying on it.
+- Bill reading was tried on 13 real documents published online (22 December 2026): 8 electricity bills (Maharashtra 6, Gujarat 1,
+  Rajasthan 1), one gas invoice and 4 invoices for building materials. No real bill was found for diesel, furnace oil, coal, scrap,
+  sponge iron or alloys, nor from Chhattisgarh, Odisha, Punjab, Jharkhand or West Bengal, and only clean PDFs and scans, no phone photos of
+  power bills. Try those before relying on it. Real bills never go into the repository; tests hold only the lines the AI copied.
+- The "billing month" printed on a bill isn't used: Rajasthan's December bill, and Maharashtra's for low-tension supply, are for November.
+  Without both reading dates on the bill, the person chooses the month.
+- With rooftop solar, the bill's total is after taking off what was sent to the grid, and that is what gets suggested. With open access it
+  is everything drawn, including the plant's own solar power. Neither changes the emissions, because electricity doesn't count for steel.
 - Production logs are typed in, not read. Only the first 10 pages of a PDF are read.
 - The Gemini key is on the free tier for now; the user is moving it to a paid one.
 - Uploads go to local disk, or to S3 when `AWS_STORAGE_BUCKET_NAME` is set (README). The bucket's privacy and versioning are set in

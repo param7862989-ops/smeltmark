@@ -395,6 +395,11 @@ def test_electricity_rules(n, quantity, unit):
         ("2026-10-01", "2026-10-31", date(2026, 10, 1)),
         ("2026-10-01", "2026-11-01", date(2026, 10, 1)),  # 1st to 1st
         ("2026-12-01", "2026-12-31", date(2026, 12, 1)),
+        # from one month-end meter reading to the next, as on real bills from Maharashtra
+        ("2026-10-31", "2026-11-30", date(2026, 11, 1)),
+        ("2026-01-31", "2026-02-28", date(2026, 2, 1)),
+        ("2026-09-30", "2026-11-30", None),  # two months
+        ("2026-10-30", "2026-11-30", None),  # not a month end
         ("2026-09-15", "2026-10-14", None),
         ("2026-10-31", "2026-10-01", None),
         ("2025-12-01", "2025-12-31", None),  # before CBAM's definitive phase
@@ -406,6 +411,34 @@ def test_electricity_rules(n, quantity, unit):
 def test_the_month_is_only_suggested_when_the_bill_settles_it(start, end, month):
     (s,) = suggest(BILL, number(), start=start, end=end)
     assert s.month == month and bool(s.notes) == (month is None)
+
+
+REAL_BILLS = [
+    # what Gemini copied from real bills: the line, the quantity and the unit
+    ("Total Consumption 28819.000 29876.000 5250.000 204.000 178.000 180.000", "28819.000", "KWH"),
+    ("Total Consumption 22040.000 27538.000 16090.000 45.000 92.000 137.000", "22040.000", "KWH"),
+    ("Units 1555.000 604950.000 216400.000 53575.000 233250.000", "604950.000", "KWH"),
+    ("NET KWH CONSUMPTION TO BE BILLED AT LIP RATE 40509.00", "40509.00", "KWH"),
+]
+
+
+@pytest.mark.parametrize(("line", "quantity", "unit"), REAL_BILLS)
+def test_real_bills_from_three_states(line, quantity, unit):
+    (s,) = suggest(BILL, number(quantity=quantity, unit=unit, line=line))
+    assert (s.quantity, s.unit, s.notes) == (Decimal(quantity), "kWh", [])
+
+
+def test_a_gas_invoice_with_its_daily_list_is_never_added_up():
+    """A real one: the invoice in MMBTU, then a page with the same gas per day in SCM."""
+    gas = number("natural_gas", "22,288.00", "MMBTU", "Gas Sales 22,288.00 11.0700 0.00 802.5750")
+    days = [
+        number("natural_gas", "40,787.56", "scm", "01/11/2018 40,787.56 9,329.32 1,510.00", 2),
+        number("natural_gas", "40,772.45", "scm", "02/11/2018 40,772.45 9,332.77 1,510.00", 2),
+    ]
+    (s,) = suggest(FUEL, gas, *days)
+    assert (s.quantity, s.unit) == (None, "")
+    (s,) = suggest(FUEL, gas)
+    assert (s.quantity, s.unit) == (Decimal(22288), "MMBtu")
 
 
 def test_an_invoice_never_suggests_the_month():

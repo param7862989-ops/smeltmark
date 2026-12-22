@@ -46,12 +46,16 @@ This should be an electricity bill from India. Find the electricity used in the 
   no kWh figure anywhere, give the kVAh total with its own unit.
 - Never give kVArh, maximum demand (kVA or kW), contract demand or money.
 - If a total is printed, give only the total, not its time-of-day or meter-by-meter parts.
-- The period is the dates the electricity was used between, not the bill date or due date.""",
+- The period is the dates the electricity was used between, such as the previous and the current
+  reading date. It is not the bill date or due date, or the period of a fuel surcharge, arrears or
+  the billing history. If only one reading date is printed, leave the period empty.""",
     SourceDocument.Kind.FUEL_INVOICE: """\
 This should be a fuel invoice from India. Find each fuel and the quantity supplied.
 - HSD is diesel. FO and LSHS are furnace oil. PNG, CNG and RLNG are natural gas.
 - Never give money, rates, taxes, heat values (GCV) or numbers of cylinders or drums.
-- Give one entry for each printed line. Leave out total rows.""",
+- Give one entry for each printed line. Leave out total rows.
+- An attached page may list the same supply again, by day or in another unit. Leave that list out
+  when the invoice itself gives the quantity.""",
     SourceDocument.Kind.MATERIAL_INVOICE: """\
 This should be a raw material invoice from India, for a steel plant. Find each material and the
 net quantity supplied.
@@ -423,9 +427,12 @@ def _month(answer, kind) -> tuple[date | None, str]:
         return None, say(
             "The bill doesn't clearly say which days it covers. Choose the month yourself."
         )
-    month = start.replace(day=1)
+    day = timedelta(days=1)
+    # From one month-end meter reading to the next, the first day of use is the 1st.
+    month_ends = (start + day).day == (end + day).day == 1 and end > start
+    month = (start + day if month_ends else start).replace(day=1)
     # Some bills run from the 1st to the 1st.
-    last = end - timedelta(days=1) if start.day == end.day == 1 and end > start else end
+    last = end - day if start.day == end.day == 1 and end > start else end
     if month != last.replace(day=1):
         days = say(
             "%(first)s %(month)s to %(last)s %(until)s",
