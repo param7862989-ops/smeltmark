@@ -13,6 +13,8 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 import os
 from pathlib import Path
 
+from django.core.exceptions import ImproperlyConfigured
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -22,9 +24,20 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
+# Old keys, newest first, so login sessions and share links survive changing the key.
+SECRET_KEY_FALLBACKS = [
+    k for k in os.environ.get("DJANGO_SECRET_KEY_FALLBACKS", "").split(",") if k
+]
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.environ.get("DJANGO_DEBUG") == "1"
+
+# The key signs share links and login codes, so a guessable one opens every company's files.
+if not DEBUG and (len(SECRET_KEY) < 50 or SECRET_KEY in ("change-me", "test-only")):
+    raise ImproperlyConfigured(
+        "DJANGO_SECRET_KEY is too weak for a server. Make one with: "
+        "python -c 'import secrets; print(secrets.token_urlsafe(50))'"
+    )
 
 ALLOWED_HOSTS = os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
 
@@ -85,6 +98,8 @@ DATABASES = {
         "PASSWORD": os.environ.get("POSTGRES_PASSWORD", ""),
         "HOST": os.environ.get("POSTGRES_HOST", "localhost"),
         "PORT": os.environ.get("POSTGRES_PORT", "5432"),
+        # A database on another machine is reached with TLS: set "require" or "verify-full".
+        "OPTIONS": {"sslmode": os.environ.get("POSTGRES_SSLMODE", "prefer")},
     }
 }
 
@@ -124,6 +139,7 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
 STATIC_URL = "static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"  # collectstatic puts the files here for the web server
 
 # shortcut: uploads go to local disk, with no MEDIA_URL so only the permission-checked view
 # serves them. Point STORAGES at S3 (Mumbai, versioned, encrypted) before pilots.
@@ -161,3 +177,26 @@ LOGIN_URL = "login"
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "Smeltmark <no-reply@localhost>")
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = not DEBUG
+
+
+# HTTPS. On a server every page is HTTPS only, and browsers are told to remember that.
+
+SECURE_SSL_REDIRECT = not DEBUG
+# shortcut: one hour while HTTPS is new; raise to 31536000 (a year) once it has run for a week.
+SECURE_HSTS_SECONDS = 0 if DEBUG else 3600
+# Subdomains and the browsers' preload list wait for the domain to be chosen (step 6d).
+SILENCED_SYSTEM_CHECKS = ["security.W005", "security.W021"]
+# Only behind a proxy that sets this header itself and drops one sent by the browser; otherwise
+# anyone could claim HTTPS. Share link addresses are made from it.
+if os.environ.get("DJANGO_BEHIND_PROXY") == "1":
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
+
+# Logging. With DEBUG off, Django would otherwise drop the details of an error.
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "root": {"handlers": ["console"], "level": "WARNING"},
+}

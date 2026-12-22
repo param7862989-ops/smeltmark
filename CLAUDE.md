@@ -7,7 +7,8 @@ CBAM emissions pack. Full plan: `PLAN.md`.
 - `cbam_engine/` — pure-Python emissions engine: `calc.py` (one process), `plant.py` (processes that feed each other), `units.py`, `rulesets.py`, `factors.py` (standard factors for fuels, carbon and carbonates),
   `defaults.py` (EU default values for bought-in steel materials, read from `data/`), `goods.py` (which CBAM good a CN code is, and what a report must say about it),
   `allocation.py` (the free allocation that comes with each good; benchmarks in `data/eu-2025-2620.csv`).
-- `config/` — Django 6 project (settings read env vars; see `.env.example`).
+- `config/` — Django 6 project (settings read env vars; see `.env.example`). With `DJANGO_DEBUG` off it refuses a weak secret key,
+  sends every page over HTTPS and logs errors to the console. `tests/test_settings.py` starts it as a server would.
 - `core/` — users (email OTP login), organisations, roles, tenancy (`tenancy.py`), audit log (`audit.py`).
 - `core/access.py` — `org_required` / `edit_required` view decorators (owner, editor and consultant may edit; viewer and verifier are read-only).
 - `capture/` — `models.py` (documents, plant, processes, `ActivityRecord` entries, and `ITEMS`: what can be recorded and in
@@ -151,7 +152,9 @@ CBAM emissions pack. Full plan: `PLAN.md`.
   whole plant (done), 4d process emissions (done).
 - Phase 5, the outputs: 5a the operator's emissions report (done), 5b its summary with free allocation (done), 5c laboratory
   readings of carbon (done), 5d the monitoring plan (done), 5e the evidence binder (done), 5f the EU's Excel file (done),
-  5g share links (done). Phase 5 is complete; phase 6 is the pilots.
+  5g share links (done). Phase 5 is complete.
+- Phase 6, before the pilots: 6a server settings (done). Next: 6b email, 6c S3, 6d hosting, 6e alerts, 6f withdrawing an upload,
+  6g DPDP, then Excel and real bills checked by hand, and 6h Hindi.
 - The filled EU file was recalculated with LibreOffice only, for two made-up plants: emissions, emissions per tonne and free allocation
   matched ours. LibreOffice lacks spill references (`A1#`), so those were emulated. It was never opened in Excel. Do that before the first
   customer sends one. Tests check the cells we fill in, not the template's results.
@@ -161,6 +164,8 @@ CBAM emissions pack. Full plan: `PLAN.md`.
   Purchases are entered as the tonnes used, because stock isn't recorded.
 - The EU file doesn't fit a process with several kinds of goods, steel used from a process that makes several CN codes, or one CN code
   in two processes. The page says why.
+- HSTS is one hour until HTTPS has run for a week, then set it to a year. Subdomains and preloading are decided with the domain.
+  No Content-Security-Policy yet: two templates still have inline script.
 - Share links need working email, like login. Changing `DJANGO_SECRET_KEY` ends every link. Behind a proxy, set
   `SECURE_PROXY_SSL_HEADER` and the allowed hosts, or the address of a new link will be wrong.
 - The app emails only the code; the user sends the link. A link can't be extended, only replaced. Visitors can't upload or comment.
