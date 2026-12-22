@@ -6,6 +6,7 @@ requires-python = ">=3.12"
 dependencies = [
     "celery[redis]>=5.7.0",
     "django>=5.2",
+    "django-storages[s3]>=1.14.6",
     "pillow>=13.0.0",
     "psycopg[binary]>=3.2",
     "pypdfium2>=5.15.2",
@@ -14,6 +15,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "moto[s3]>=5.2.7",
     "pytest>=9.2.0",
     "pytest-django>=4.14.0",
     "ruff>=0.17.7",

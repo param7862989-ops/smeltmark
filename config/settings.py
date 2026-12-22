@@ -141,9 +141,25 @@ USE_TZ = True
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"  # collectstatic puts the files here for the web server
 
-# shortcut: uploads go to local disk, with no MEDIA_URL so only the permission-checked view
-# serves them. Point STORAGES at S3 (Mumbai, versioned, encrypted) before pilots.
+# Uploads and the PDFs made here. There is no MEDIA_URL: only the permission-checked views serve them.
+# On a laptop they go to MEDIA_ROOT. With AWS_STORAGE_BUCKET_NAME set they go to that S3 bucket, which
+# has to be private, in Mumbai and versioned (README). AWS keys come from the environment or the
+# server's role, never from here.
 MEDIA_ROOT = os.environ.get("MEDIA_ROOT", BASE_DIR / "media")
+if os.environ.get("AWS_STORAGE_BUCKET_NAME"):
+    STORAGES = {
+        "default": {
+            "BACKEND": "storages.backends.s3.S3Storage",
+            "OPTIONS": {
+                "bucket_name": os.environ["AWS_STORAGE_BUCKET_NAME"],
+                "region_name": os.environ.get("AWS_S3_REGION_NAME", "ap-south-1"),
+                "file_overwrite": False,  # a stored file is never replaced, like on disk
+                "default_acl": None,  # the bucket's own setting: private
+                "object_parameters": {"ServerSideEncryption": "AES256"},
+            },
+        },
+        "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+    }
 
 
 # Background jobs (Celery). Nothing is stored in Redis but the ids of the job to do.

@@ -118,3 +118,13 @@ def test_the_database_connection_can_require_tls():
     assert value(
         SERVER | {"POSTGRES_SSLMODE": "verify-full"}, "DATABASES['default']['OPTIONS']"
     ) == ("{'sslmode': 'verify-full'}")
+
+
+def test_a_bucket_name_moves_files_to_s3_in_mumbai():
+    assert value(SERVER, "STORAGES['default']['BACKEND']") == (
+        "django.core.files.storage.FileSystemStorage"
+    )
+    options = SERVER | {"AWS_STORAGE_BUCKET_NAME": "smeltmark-files"}
+    assert value(options, "STORAGES['default']['BACKEND']") == "storages.backends.s3.S3Storage"
+    shown = value(options, "STORAGES['default']['OPTIONS']")
+    assert "'region_name': 'ap-south-1'" in shown and "'file_overwrite': False" in shown

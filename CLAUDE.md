@@ -155,7 +155,7 @@ CBAM emissions pack. Full plan: `PLAN.md`.
 - Phase 5, the outputs: 5a the operator's emissions report (done), 5b its summary with free allocation (done), 5c laboratory
   readings of carbon (done), 5d the monitoring plan (done), 5e the evidence binder (done), 5f the EU's Excel file (done),
   5g share links (done). Phase 5 is complete.
-- Phase 6, before the pilots: 6a server settings (done), 6b email by SES (done). Next: 6c S3, 6d hosting, 6e alerts, 6f withdrawing an upload,
+- Phase 6, before the pilots: 6a server settings (done), 6b email by SES (done), 6c S3 (done). Next: 6d hosting, 6e alerts, 6f withdrawing an upload,
   6g DPDP, then Excel and real bills checked by hand, and 6h Hindi.
 - The filled EU file was recalculated with LibreOffice only, for two made-up plants: emissions, emissions per tonne and free allocation
   matched ours. LibreOffice lacks spill references (`A1#`), so those were emulated. It was never opened in Excel. Do that before the first
@@ -195,7 +195,9 @@ CBAM emissions pack. Full plan: `PLAN.md`.
 - Bill reading was tried on made-up bills only. Try it on real ones from each state before relying on it.
 - Production logs are typed in, not read. Only the first 10 pages of a PDF are read.
 - The Gemini key is on the free tier for now; the user is moving it to a paid one.
-- Uploads are stored on local disk; S3 and production static-file serving come with deployment.
+- Uploads go to local disk, or to S3 when `AWS_STORAGE_BUCKET_NAME` is set (README). The bucket's privacy and versioning are set in
+  AWS, not checked by the app. Code reaches stored files only through Django's storage, never a path: `tests/test_storage.py` runs
+  uploads, page images, reports, the binder and share links against S3 imitated by moto. Static files come with hosting (6d).
 - Uploads take PDF, JPEG and PNG only. No spreadsheets, and no way to withdraw a wrong upload or
   change its kind yet.
 - Gas sold by volume is taken at the standard 10,000 kcal per SCM. Bills often print the real heat value; using it would be more

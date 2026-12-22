@@ -39,6 +39,17 @@ To send them with Amazon SES in Mumbai (`ap-south-1`):
    `EMAIL_HOST_PASSWORD`, and `DEFAULT_FROM_EMAIL` to an address on the verified domain.
 5. Check it with `uv run python manage.py sendtestemail you@example.com`.
 
+Uploads and the PDFs made here are kept in `MEDIA_ROOT` on the server's disk until
+`AWS_STORAGE_BUCKET_NAME` is set. To keep them in Amazon S3 instead:
+
+1. Make a bucket in Asia Pacific (Mumbai), `ap-south-1`. Leave "Block all public access" on, and turn
+   on Bucket Versioning, so a file can't be lost by mistake.
+2. Give the server access to that bucket only: an IAM role on the server, or keys in
+   `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`.
+3. Set `AWS_STORAGE_BUCKET_NAME` in `.env`.
+
+Files already on disk aren't moved; copy them into the bucket with the same names first.
+
 `capture/data/eu-operator-emissions-report-v1.0.xlsx` is the European Commission's
 [operator's emissions report template](https://taxation-customs.ec.europa.eu/carbon-border-adjustment-mechanism/cbam-legislation-and-guidance_en),
 V1.0, © European Union, licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Smeltmark
