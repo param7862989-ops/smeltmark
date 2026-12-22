@@ -351,7 +351,10 @@ def test_read_the_page_and_download(client, ready):
     assert url in client.get("/reports/").content.decode()
     html = client.get(url).content.decode()
     assert "they will see it all" in html and "This report is a draft up to February 2026" in html
+    assert "Don't use Excel in a browser" in html
     assert "I67:I83" in html and "One figure will differ" in html and "CC BY 4.0" in html
+    client.cookies["django_language"] = "hi"
+    assert "ब्राउज़र वाला Excel इस्तेमाल न करें" in client.get(url).content.decode()
     answer = client.get(url + "download/")
     data = b"".join(answer.streaming_content)
     assert "EU emissions report 2026 v1, draft.xlsx" in answer["Content-Disposition"]

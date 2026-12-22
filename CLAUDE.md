@@ -183,10 +183,16 @@ CBAM emissions pack. Full plan: `PLAN.md`.
 - Phase 6, before the pilots: 6a server settings (done), 6b email by SES (done), 6c S3 (done), 6f withdrawing an upload (done), 6g DPDP (done).
   6e error alerts (done).
   6h Hindi (done).
-  Next: 6d hosting, then Excel and real bills checked by hand.
-- The filled EU file was recalculated with LibreOffice only, for two made-up plants: emissions, emissions per tonne and free allocation
-  matched ours. LibreOffice lacks spill references (`A1#`), so those were emulated. It was never opened in Excel. Do that before the first
-  customer sends one. Tests check the cells we fill in, not the template's results.
+  The EU file was checked in Excel for the web (below).
+  Next: real bills checked by hand, and 6d hosting.
+- The filled EU file was recalculated for made-up plants, two in LibreOffice and two in Excel for the web (22 December 2026). The plant's
+  emissions, emissions per tonne, free allocation and share of default values matched ours. Tests check the cells we fill in, not the
+  template's results.
+- In Excel for the web the template's `CELL("filename")` fails, and its fallback names the wrong sheet. So it says "CN Code not defined for
+  this process" beside every good, and 11 links in `a_Contents` give `#N/A`. That is the Commission's file, not our cells; the page tells
+  people to use Excel on a computer. No filled file has been opened there yet, because the user has no paid Excel. In the untouched
+  template the names saved by Excel are right. Ask the first person with desktop Excel to check that `U90` of `I_Processes&Products` doesn't
+  say it, before a customer relies on the file.
 - The EU file counts a plant's own steel as having no default values in it; our report follows them through. `shares` lists both figures.
 - The user adds to the EU file by hand: the verifier, the tonnes of intermediate steel that left the plant, and a main reducing agent that
   the report doesn't name. Nothing reads the file back. Its sheets on heat and electricity (`G` and `H`) stay empty.

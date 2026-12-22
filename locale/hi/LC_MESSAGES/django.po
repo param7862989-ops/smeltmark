@@ -1762,8 +1762,8 @@ msgstr "शेयर की गई फ़ाइल खोलें"
 msgid "Open each one and confirm the numbers on it, so nothing on them is left out."
 msgstr "हर एक को खोलकर उसकी संख्याओं की पुष्टि करें, ताकि उनमें से कुछ न छूटे।"
 
-msgid "Open it in Excel 2021 or newer on a computer, and choose Enable Editing. A browser, a phone or a preview shows it without results."
-msgstr "इसे कंप्यूटर पर Excel 2021 या उससे नए वर्शन में खोलें और \"Enable Editing\" चुनें। ब्राउज़र, फ़ोन या प्रीव्यू में नतीजे नहीं दिखते।"
+msgid "Open it in Excel 2021 or newer on a computer, and choose Enable Editing. Don't use Excel in a browser: it wrongly says that your CN codes aren't defined. A phone or a preview may show no results."
+msgstr "इसे कंप्यूटर पर Excel 2021 या उससे नए वर्शन में खोलें और \"Enable Editing\" चुनें। ब्राउज़र वाला Excel इस्तेमाल न करें: वह ग़लत बताता है कि आपके CN कोड तय नहीं हैं। फ़ोन या प्रीव्यू में नतीजे शायद न दिखें।"
 
 msgid "Open the original file"
 msgstr "मूल फ़ाइल खोलें"
