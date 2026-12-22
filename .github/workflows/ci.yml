@@ -25,3 +25,8 @@ jobs:
       - run: uv run python manage.py check
         env:
           DJANGO_SECRET_KEY: ci-only
+  server:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: server/try.sh

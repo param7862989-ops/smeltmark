@@ -1,0 +1,27 @@
+{
+	# Visits aren't logged. Errors are, without the address: a share link's address is a secret.
+	log default {
+		output stderr
+		format filter {
+			request>uri delete
+			request>headers delete
+		}
+	}
+}
+
+# HTTPS and its certificate are automatic. Caddy sets X-Forwarded-Proto itself and drops a visitor's.
+{$SITE_ADDRESS} {
+	encode
+	handle_path /static/* {
+		root * /static
+		header Cache-Control no-cache
+		header X-Content-Type-Options nosniff
+		file_server
+	}
+	handle {
+		request_body {
+			max_size 250MB
+		}
+		reverse_proxy web:8000
+	}
+}

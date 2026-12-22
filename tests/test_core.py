@@ -7,7 +7,7 @@ from django.db import connection, transaction
 from django.db.utils import DatabaseError, ProgrammingError
 
 from core import audit, otp
-from core.models import AuditEvent, LoginCode
+from core.models import AuditEvent, LoginCode, User
 from core.tenancy import tenant
 
 pytestmark = pytest.mark.django_db
@@ -164,3 +164,13 @@ def test_a_failed_send_doesnt_count_against_the_limit(two_orgs, monkeypatch):
         otp.issue_code("a@example.com")
     otp.issue_code("a@example.com")
     assert otp.verify_code("a@example.com", code_from_mail()).email == "a@example.com"
+
+
+def test_the_admin_has_no_password_page(client, two_orgs):
+    boss = User.objects.create_superuser("boss@example.com", "a-password")
+    assert client.get("/admin/", follow=True).redirect_chain[-1][0] == "/login/"
+    tried = {"username": "boss@example.com", "password": "a-password"}
+    assert client.post("/admin/login/", tried).url == "/login/"
+    assert "_auth_user_id" not in client.session
+    client.force_login(boss)
+    assert client.get("/admin/").status_code == 200

@@ -12,13 +12,17 @@ Class-based views
     2. Add a URL to urlpatterns:  path('', Home.as_view(), name='home')
 Including another URLconf
     1. Import the include() function: from django.urls import include, path
+from django.views.generic import RedirectView
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
 
 from django.contrib import admin
 from django.urls import include, path
+from django.views.generic import RedirectView
 
 urlpatterns = [
+    # The admin's own login page takes a password, with no limit on guesses. Codes by email have one.
+    path("admin/login/", RedirectView.as_view(pattern_name="login")),
     path("admin/", admin.site.urls),
     path("", include("capture.urls")),
     path("", include("core.urls")),

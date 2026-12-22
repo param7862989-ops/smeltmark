@@ -83,6 +83,15 @@ def test_ses_is_reached_over_tls_with_a_time_limit():
     ], shown.stderr
 
 
+def test_port_465_is_encrypted_from_the_start():
+    shown = django(
+        SERVER | SES | {"EMAIL_PORT": "465"},
+        "from django.core.mail import mailers; m = mailers.default; "
+        "print(m.port, m.use_tls, m.use_ssl)",
+    )
+    assert shown.stdout.split() == ["465", "False", "True"], shown.stderr
+
+
 def test_on_a_server_everything_is_https():
     shown = django(
         SERVER,

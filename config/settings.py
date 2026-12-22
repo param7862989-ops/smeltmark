@@ -193,15 +193,18 @@ GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")
 # and password made in the SES console (not an access key). Without EMAIL_HOST, codes are printed
 # in the server's console, which is only for a laptop: `check --deploy` refuses it.
 if os.environ.get("EMAIL_HOST"):
+    _port = int(os.environ.get("EMAIL_PORT", "587"))
     MAILERS = {
         "default": {
             "BACKEND": "django.core.mail.backends.smtp.EmailBackend",
             "OPTIONS": {
                 "host": os.environ["EMAIL_HOST"],
-                "port": int(os.environ.get("EMAIL_PORT", "587")),
+                "port": _port,
                 "username": os.environ.get("EMAIL_HOST_USER", ""),
                 "password": os.environ.get("EMAIL_HOST_PASSWORD", ""),
-                "use_tls": True,  # STARTTLS; SES refuses to log in without it
+                # Always encrypted: from the start on port 465, by STARTTLS on any other.
+                "use_ssl": _port == 465,
+                "use_tls": _port != 465,
                 "timeout": 10,  # seconds, so a slow mail server can't hang a page
             },
         }

@@ -64,4 +64,7 @@ Files already on disk aren't moved; copy them into the bucket with the same name
 V1.0, © European Union, licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Smeltmark
 stores it unchanged and fills in values in the copies it makes.
 
+To put it on a server, follow `server/README.md`. `server/try.sh` tries that whole setup on a laptop with
+Docker, including a backup and a restore.
+
 See `PLAN.md` for the product and build plan, and `CLAUDE.md` for the engineering rules.

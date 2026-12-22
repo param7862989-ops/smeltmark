@@ -38,6 +38,8 @@ CBAM emissions pack. Full plan: `PLAN.md`.
 - `core/words.py` — Hindi: `say` makes an English sentence that remembers its pattern, `t` puts it in the reader's language on a page.
   The Hindi is in `locale/hi/LC_MESSAGES/django.po` (and the compiled `.mo`). `tests/texts.py` finds every text that needs it.
 - `core/static/core/app.css` — the one stylesheet. Paint colours mark document kinds, always with a text label.
+- `Dockerfile`, `server/` — the server: Caddy, website, worker, Postgres and Redis in one `compose.yml`, `backup.sh`, `restore.sh`, and
+  the guide (`server/README.md`). `server/try.sh` tries all of it with throwaway data; CI runs it too.
 - `docker/init.sql`, `compose.yml` — local Postgres with a non-superuser app role, and Redis for the worker.
 - `tests/` — pytest (`config/settings_test.py` supplies test env defaults).
 
@@ -49,6 +51,8 @@ CBAM emissions pack. Full plan: `PLAN.md`.
 - `uv run python manage.py createsuperuser` — admin at /admin/ adds organisations and members
 - `uv run pytest -q` — tests
 - `uv run python manage.py compilemessages -l hi -i .venv` — after changing the Hindi (needs `brew install gettext`); commit the `.mo` too
+- `server/try.sh` — the whole server on this computer, about a minute (needs Docker). Run it after changing `server/`, `Dockerfile`,
+  settings or a dependency
 - `uv run ruff check . && uv run ruff format --check .` — lint
 - `set -a; source .env; set +a; uv run python manage.py runserver` — run (needs Postgres)
 - `set -a; source .env; set +a; uv run celery -A config worker -l info` — the bill reader, in a second terminal (needs Redis and
@@ -167,6 +171,11 @@ CBAM emissions pack. Full plan: `PLAN.md`.
 - PDFs are rendered through `reports.in_english`. What goes to a verifier or the EU is always in English.
 - Every new text on a page needs Hindi: write it in `django.po` by hand. Never run `makemessages`, which can't see the names of fields and
   choices. The tests list what is missing or left over, and open the pages to look for English.
+- On a server only Caddy publishes ports. No log may hold the address of a share link: Caddy leaves addresses out, and Gunicorn uses
+  `HideShares`. Secrets are only in `server/.env`, and `.dockerignore` keeps them out of the image.
+- `backup.sh` dumps as the database's admin user, because row-level security hides rows from the app's role. The database goes first and
+  the files after it. `restore.sh` refuses a database that isn't empty. No server script deletes by a path from a variable.
+- The admin has no password page: `/admin/login/` leads to the login by emailed code, which limits guesses.
 - PDFium is not thread-safe: only call it through `capture/pdf.py`, which holds a lock.
 
 ## Known gaps
@@ -184,7 +193,8 @@ CBAM emissions pack. Full plan: `PLAN.md`.
   6e error alerts (done).
   6h Hindi (done).
   The EU file was checked in Excel for the web (below).
-  Next: real bills checked by hand, and 6d hosting.
+  6d hosting: built and tried on a laptop only (done). No server, domain or bucket exists yet; `server/README.md` has the steps.
+  Next: real bills checked by hand, then the real server.
 - The filled EU file was recalculated for made-up plants, two in LibreOffice and two in Excel for the web (22 December 2026). The plant's
   emissions, emissions per tonne, free allocation and share of default values matched ours. Tests check the cells we fill in, not the
   template's results.
@@ -201,6 +211,10 @@ CBAM emissions pack. Full plan: `PLAN.md`.
   in two processes. The page says why.
 - Alerts and the uptime check are built but not switched on: both need an account, with hosting. `/health/` doesn't look at the worker. A
   worker that has died is noticed only when a document can't be handed over, or when someone asks again for one that was never read.
+- Nothing about Oracle was tried: the free server, its firewall, Email Delivery (port 465) or its bucket. `try.sh` used a folder in place of
+  the bucket, Caddy's own certificate in place of a public one, and sent no email.
+- A failed backup tells nobody unless `BACKUP_PING_URL` is set. A person who was removed stays in the backups for up to 14 days, and a
+  restore brings them back. The privacy page doesn't name a hosting company or mention backups yet: change it when the server is real.
 - HSTS is one hour until HTTPS has run for a week, then set it to a year. Subdomains and preloading are decided with the domain.
   No Content-Security-Policy yet: two templates still have inline script.
 - Share links need working email, like login. Changing `DJANGO_SECRET_KEY` ends every link. Behind a proxy, set
@@ -232,7 +246,7 @@ CBAM emissions pack. Full plan: `PLAN.md`.
 - The Gemini key is on the free tier for now; the user is moving it to a paid one.
 - Uploads go to local disk, or to S3 when `AWS_STORAGE_BUCKET_NAME` is set (README). The bucket's privacy and versioning are set in
   AWS, not checked by the app. Code reaches stored files only through Django's storage, never a path: `tests/test_storage.py` runs
-  uploads, page images, reports, the binder and share links against S3 imitated by moto. Static files come with hosting (6d).
+  uploads, page images, reports, the binder and share links against S3 imitated by moto.
 - Uploads take PDF, JPEG and PNG only. No spreadsheets. A wrong kind is fixed by withdrawing and adding the file again. A withdrawal
   can't be undone, and an old version of a withdrawn document still blocks the same file from being added again.
 - Gas sold by volume is taken at the standard 10,000 kcal per SCM. Bills often print the real heat value; using it would be more
