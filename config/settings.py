@@ -15,6 +15,8 @@ from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
 
+from . import alerts
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -231,6 +233,14 @@ if os.environ.get("DJANGO_BEHIND_PROXY") == "1":
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
-    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "filters": {"shares": {"()": "config.alerts.HideShares"}},
+    "handlers": {"console": {"class": "logging.StreamHandler", "filters": ["shares"]}},
     "root": {"handlers": ["console"], "level": "WARNING"},
 }
+
+
+# Error alerts, for the website and the worker. Without SENTRY_DSN nothing is sent anywhere.
+
+SENTRY_DSN = os.environ.get("SENTRY_DSN", "")
+if SENTRY_DSN:
+    alerts.start(SENTRY_DSN)

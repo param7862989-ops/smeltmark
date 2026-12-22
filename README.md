@@ -29,6 +29,10 @@ uv run celery -A config worker -l info
 
 The second one reads bills with AI and needs `GEMINI_API_KEY`. Without it, numbers are typed in.
 
+To be told when something breaks, set `SENTRY_DSN` in `.env` to the address of a Sentry project. Alerts say
+which part of the code failed and never whose data it was (`config/alerts.py`); the full error is in the
+server's log. Point an uptime checker at `/health/`: it answers `ok` while the website and its database work.
+
 A person who asks to be removed (DPDP Act 2023, section 12(3)) is removed with
 `uv run python manage.py anonymise them@example.com`. It shows what it would change and what has to be
 kept; add `--confirm` to do it. Set `PRIVACY_CONTACT_NAME` and `PRIVACY_CONTACT_EMAIL` in `.env` for the

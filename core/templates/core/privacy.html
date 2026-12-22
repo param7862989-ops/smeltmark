@@ -43,6 +43,13 @@
     <p>If your details are in a company's documents, that company decides what happens to them. You can still write to us and we will pass your request on.</p>
   </section>
 
+  {% if alerts %}
+  <section>
+    <h2>When something breaks</h2>
+    <p>Smeltmark sends a report to Sentry, a service that alerts us to errors. It says which part of our program failed and when. It has no names, email addresses, numbers or documents in it.</p>
+  </section>
+  {% endif %}
+
   <section>
     <h2>How long we keep it</h2>
     <ul>

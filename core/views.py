@@ -1,8 +1,10 @@
 from django.conf import settings
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
-from django.views.decorators.http import require_POST
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_GET, require_POST
 
 from . import audit, otp
 from .models import AuditEvent, Membership
@@ -12,7 +14,16 @@ from .tenancy import set_tenant
 def privacy(request):
     """For everyone, logged in or not: DPDP Rules 2025, rules 3, 9 and 14."""
     contact = {"name": settings.PRIVACY_CONTACT_NAME, "email": settings.PRIVACY_CONTACT_EMAIL}
-    return render(request, "core/privacy.html", {"contact": contact})
+    context = {"contact": contact, "alerts": bool(settings.SENTRY_DSN)}
+    return render(request, "core/privacy.html", context)
+
+
+@require_GET
+@never_cache
+def health(request):
+    """For an uptime check, which looks every few minutes. TenantMiddleware has already used the
+    database for this request, so when the database is down this answers with an error."""
+    return HttpResponse("ok", content_type="text/plain")
 
 
 def login_start(request):

@@ -130,3 +130,10 @@ def test_a_bucket_name_moves_files_to_s3_in_mumbai():
     assert value(options, "STORAGES['default']['BACKEND']") == "storages.backends.s3.S3Storage"
     shown = value(options, "STORAGES['default']['OPTIONS']")
     assert "'region_name': 'ap-south-1'" in shown and "'file_overwrite': False" in shown
+
+
+def test_alerts_are_off_until_there_is_an_address():
+    active = "import sentry_sdk; print(sentry_sdk.get_client().is_active())"
+    assert django(SERVER, active).stdout.strip() == "False"
+    on = django(SERVER | {"SENTRY_DSN": "https://key@sentry.example/1"}, active)
+    assert on.stdout.strip() == "True", on.stderr

@@ -9,6 +9,8 @@ CBAM emissions pack. Full plan: `PLAN.md`.
   `allocation.py` (the free allocation that comes with each good; benchmarks in `data/eu-2025-2620.csv`).
 - `config/` — Django 6 project (settings read env vars; see `.env.example`). With `DJANGO_DEBUG` off it refuses a weak secret key,
   sends every page over HTTPS and logs errors to the console. `tests/test_settings.py` starts it as a server would.
+- `config/alerts.py` — error alerts by Sentry, off without `SENTRY_DSN`: what may be in one, and the log filter that hides share
+  links. `/health/` (in `core/views.py`) is for an uptime check.
 - `core/` — users (email OTP login), organisations, roles, tenancy (`tenancy.py`), audit log (`audit.py`).
 - `core/templates/core/privacy.html` — the privacy page at `/privacy/` (DPDP Rules 2025, rules 3, 9 and 14), open to everyone. The
   contact comes from `PRIVACY_CONTACT_NAME` and `PRIVACY_CONTACT_EMAIL`; `core/checks.py` makes `check --deploy` refuse a server without it.
@@ -85,6 +87,9 @@ CBAM emissions pack. Full plan: `PLAN.md`.
 - A `ShareLink` is for one named person and one version, and it ends. A buyer's link leads to the summary only, never to the binder or
   the full report. The address is signed with the secret key and never stored or logged by the app. It opens nothing without the code sent
   to that person's email, and each request checks again that the link hasn't ended or been withdrawn.
+- An alert is built from a list of what is allowed (`alerts.clean`): the type of error, our own code lines and the page's pattern. Never
+  add an error's own words, values, addresses or anything a person typed. An error that is caught but matters is logged with
+  `log.exception` or `log.error`, which sends one. Values go in the log call's arguments, never in an f-string.
 - The privacy page lists only what Smeltmark really keeps and does. Change it with any new personal data, use or outside service.
 - Removing a person replaces their email with `former-user-<id>@removed.invalid`, ends their login, and clears share links sent to
   them. The audit log and binders can't change and keep the email: (EU) 2025/2547, Annex II, point A.2(4) asks for records for six
@@ -165,7 +170,8 @@ CBAM emissions pack. Full plan: `PLAN.md`.
   readings of carbon (done), 5d the monitoring plan (done), 5e the evidence binder (done), 5f the EU's Excel file (done),
   5g share links (done). Phase 5 is complete.
 - Phase 6, before the pilots: 6a server settings (done), 6b email by SES (done), 6c S3 (done), 6f withdrawing an upload (done), 6g DPDP (done).
-  Next: 6d hosting, 6e alerts, then Excel and real bills checked by hand, and 6h Hindi.
+  6e error alerts (done).
+  Next: 6d hosting, then Excel and real bills checked by hand, and 6h Hindi.
 - The filled EU file was recalculated with LibreOffice only, for two made-up plants: emissions, emissions per tonne and free allocation
   matched ours. LibreOffice lacks spill references (`A1#`), so those were emulated. It was never opened in Excel. Do that before the first
   customer sends one. Tests check the cells we fill in, not the template's results.
@@ -175,6 +181,8 @@ CBAM emissions pack. Full plan: `PLAN.md`.
   Purchases are entered as the tonnes used, because stock isn't recorded.
 - The EU file doesn't fit a process with several kinds of goods, steel used from a process that makes several CN codes, or one CN code
   in two processes. The page says why.
+- Alerts and the uptime check are built but not switched on: both need an account, with hosting. `/health/` doesn't look at the worker. A
+  worker that has died is noticed only when a document can't be handed over, or when someone asks again for one that was never read.
 - HSTS is one hour until HTTPS has run for a week, then set it to a year. Subdomains and preloading are decided with the domain.
   No Content-Security-Policy yet: two templates still have inline script.
 - Share links need working email, like login. Changing `DJANGO_SECRET_KEY` ends every link. Behind a proxy, set

@@ -4,6 +4,7 @@ The AI copies what is printed. Everything else is decided here by plain rules, a
 rules can't settle is left blank for the person, with the reason."""
 
 import io
+import logging
 import re
 from dataclasses import dataclass, field
 from datetime import date, timedelta
@@ -22,6 +23,8 @@ from core import audit
 from . import gemini, pdf
 from .forms import QuantityField, months
 from .models import COAL_TYPES, ITEMS, Reading, SourceDocument
+
+log = logging.getLogger(__name__)
 
 MAX_PAGES = 10
 MAX_PIXELS = 2400  # longest side of a photo
@@ -160,7 +163,8 @@ def start(org, user, doc) -> None:
     """Have the worker read a document, unless it can't be or already is being read."""
     if not can_read(doc):
         return
-    doc.readings.filter(_stalled()).update(status=Reading.Status.FAILED, problem=NOT_WORKING)
+    if doc.readings.filter(_stalled()).update(status=Reading.Status.FAILED, problem=NOT_WORKING):
+        log.error("The worker never read a document. Is it running?")
     try:
         with transaction.atomic():
             reading = Reading.objects.create(organisation=org, document=doc, asked_by=user)
@@ -175,6 +179,7 @@ def _send(reading) -> None:
     try:
         read_document.apply_async([str(reading.organisation_id), str(reading.id)], retry=False)
     except OperationalError:
+        log.exception("A document couldn't be handed to the worker")
         fail(reading, NOT_WORKING)
 
 
