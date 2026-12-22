@@ -1,0 +1,66 @@
+{% extends "core/base.html" %}
+{% block title %}Privacy and your data | Smeltmark{% endblock %}
+{% block content %}
+<article class="notice">
+  <h1>Privacy and your data</h1>
+  <p>Smeltmark helps steel plants work out the emissions of their steel for the EU's carbon border tax (CBAM). This page says what we keep about you, why, and how to ask us to change or remove it.</p>
+
+  <section>
+    <h2>Who to ask</h2>
+    {% if contact.email %}
+    <p>{{ contact.name }}, <a href="mailto:{{ contact.email }}">{{ contact.email }}</a>. Write from the email address you use with Smeltmark, or the one a link was sent to, so we can find your details.</p>
+    {% else %}
+    <p>No contact has been set up on this server yet.</p>
+    {% endif %}
+  </section>
+
+  <section>
+    <h2>If you log in</h2>
+    <ul>
+      <li>Your email address, which is how you log in.</li>
+      <li>Your name, if your company added it.</li>
+      <li>Which companies you work for, and your role in each.</li>
+      <li>When you joined and when you last logged in.</li>
+      <li>The login codes we email you. Only a scrambled form of each code is kept, and it stops working after 10 minutes.</li>
+      <li>What you do in Smeltmark: each document you add, each number you confirm, change or remove, and each report you make. This activity log can't be changed afterwards.</li>
+    </ul>
+    <p>We use this to let you in, to keep your company's data apart from every other company's, and to show a verifier who confirmed each number.</p>
+  </section>
+
+  <section>
+    <h2>If a company shared a link with you</h2>
+    <ul>
+      <li>Your name and email address, as the company entered them.</li>
+      <li>The codes we email you to open the link.</li>
+      <li>When you opened the link and which files you downloaded.</li>
+    </ul>
+    <p>The company that sent the link can see this. We use it to check that only you open the link, and to show the company what was opened.</p>
+  </section>
+
+  <section>
+    <h2>Documents companies add</h2>
+    <p>Bills, invoices and reports that a company adds may carry names, addresses or customer numbers. We keep them for that company, as they were added. To read the numbers on a bill, its pages are sent to Google's Gemini service, which is asked not to store them. Photos are converted first, which removes the place where they were taken.</p>
+    <p>If your details are in a company's documents, that company decides what happens to them. You can still write to us and we will pass your request on.</p>
+  </section>
+
+  <section>
+    <h2>How long we keep it</h2>
+    <ul>
+      <li>Your account, for as long as you use Smeltmark.</li>
+      <li>Records of what was used to work out a plant's emissions, including who confirmed each number and the evidence given to a verifier, for at least six years after the year they cover. <span class="cite">(EU) 2025/2547, Annex II, point A.2(4)</span></li>
+      <li>Logs of what was done with personal data, for at least one year. <span class="cite">DPDP Rules 2025, rule 8(3)</span></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>What you can ask for</h2>
+    <ul>
+      <li>A summary of the personal data we hold about you and what we do with it, and who else we shared it with. <span class="cite">DPDP Act 2023, section 11</span></li>
+      <li>To correct, complete or update it. <span class="cite">Section 12(2)</span></li>
+      <li>To erase it. We then remove your name and email address from your account and from the links sent to you, and you can no longer log in. Reports and evidence that must be kept for six years keep your email address until then; we tell you which. <span class="cite">Section 12(3)</span></li>
+      <li>To name someone who can do this for you if you die or can't do it yourself. <span class="cite">Section 14</span></li>
+    </ul>
+    <p>We answer within 90 days. If you aren't satisfied with our answer, you can complain to the Data Protection Board of India. <span class="cite">Section 13; DPDP Rules 2025, rule 14(3)</span></p>
+  </section>
+</article>
+{% endblock %}

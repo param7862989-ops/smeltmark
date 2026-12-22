@@ -203,6 +203,11 @@ else:
 AUTH_USER_MODEL = "core.User"
 LOGIN_URL = "login"
 
+# Who answers questions about personal data: DPDP Act 2023, section 8(9), and DPDP Rules 2025, rule 9.
+# Shown on /privacy/; `check --deploy` refuses a server without them.
+PRIVACY_CONTACT_NAME = os.environ.get("PRIVACY_CONTACT_NAME", "")
+PRIVACY_CONTACT_EMAIL = os.environ.get("PRIVACY_CONTACT_EMAIL", "")
+
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "Smeltmark <no-reply@localhost>")
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = not DEBUG

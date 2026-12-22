@@ -63,6 +63,13 @@ a { color: var(--enamel); text-underline-offset: .15em; }
 
 main { padding: 1.75rem clamp(1rem, 4vw, 2.5rem) 4rem; display: grid; gap: 1.5rem; }
 .narrow { max-width: 26rem; display: grid; gap: 1rem; }
+.foot { padding: 0 clamp(1rem, 4vw, 2.5rem) 2rem; font-size: .9375rem; }
+
+/* The privacy page: plain reading, one column */
+.notice { max-width: 40rem; display: grid; gap: 1rem; }
+.notice section { display: grid; gap: .6rem; padding-top: 1.25rem; border-top: 1px solid var(--line); }
+.notice ul { margin: 0; padding-left: 1.25rem; display: grid; gap: .35rem; max-width: 60ch; }
+.notice .cite { color: var(--dust); font-size: .9375rem; }
 
 /* Forms */
 

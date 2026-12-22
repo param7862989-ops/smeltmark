@@ -29,6 +29,11 @@ uv run celery -A config worker -l info
 
 The second one reads bills with AI and needs `GEMINI_API_KEY`. Without it, numbers are typed in.
 
+A person who asks to be removed (DPDP Act 2023, section 12(3)) is removed with
+`uv run python manage.py anonymise them@example.com`. It shows what it would change and what has to be
+kept; add `--confirm` to do it. Set `PRIVACY_CONTACT_NAME` and `PRIVACY_CONTACT_EMAIL` in `.env` for the
+privacy page.
+
 Login codes and share link codes are printed in the server's console until email is set up.
 To send them with Amazon SES in Mumbai (`ap-south-1`):
 

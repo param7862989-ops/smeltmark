@@ -10,6 +10,9 @@ CBAM emissions pack. Full plan: `PLAN.md`.
 - `config/` — Django 6 project (settings read env vars; see `.env.example`). With `DJANGO_DEBUG` off it refuses a weak secret key,
   sends every page over HTTPS and logs errors to the console. `tests/test_settings.py` starts it as a server would.
 - `core/` — users (email OTP login), organisations, roles, tenancy (`tenancy.py`), audit log (`audit.py`).
+- `core/templates/core/privacy.html` — the privacy page at `/privacy/` (DPDP Rules 2025, rules 3, 9 and 14), open to everyone. The
+  contact comes from `PRIVACY_CONTACT_NAME` and `PRIVACY_CONTACT_EMAIL`; `core/checks.py` makes `check --deploy` refuse a server without it.
+  `manage.py anonymise <email>` removes a person on request (shows what it would do; `--confirm` does it).
 - `core/access.py` — `org_required` / `edit_required` view decorators (owner, editor and consultant may edit; viewer and verifier are read-only).
 - `capture/` — `models.py` (documents, plant, processes, `ActivityRecord` entries, and `ITEMS`: what can be recorded and in
   which units), `documents.py` (taking in uploads), `pdf.py` (page images), `forms.py`, and views for documents (`views.py`),
@@ -82,6 +85,10 @@ CBAM emissions pack. Full plan: `PLAN.md`.
 - A `ShareLink` is for one named person and one version, and it ends. A buyer's link leads to the summary only, never to the binder or
   the full report. The address is signed with the secret key and never stored or logged by the app. It opens nothing without the code sent
   to that person's email, and each request checks again that the link hasn't ended or been withdrawn.
+- The privacy page lists only what Smeltmark really keeps and does. Change it with any new personal data, use or outside service.
+- Removing a person replaces their email with `former-user-<id>@removed.invalid`, ends their login, and clears share links sent to
+  them. The audit log and binders can't change and keep the email: (EU) 2025/2547, Annex II, point A.2(4) asks for records for six
+  years. Nobody active in the last year is removed: DPDP Rules 2025, rule 8(3).
 - What a visitor opens is in the audit log as `share.view` and `share.download`, with their email as `recipient` and no actor.
 - A share code's key is `share:<link id>`, so it can never log anyone in.
 - An `ActivityRecord` is a number a named person confirmed. It has a document, or a note and a signature. Bill-reading
@@ -157,8 +164,8 @@ CBAM emissions pack. Full plan: `PLAN.md`.
 - Phase 5, the outputs: 5a the operator's emissions report (done), 5b its summary with free allocation (done), 5c laboratory
   readings of carbon (done), 5d the monitoring plan (done), 5e the evidence binder (done), 5f the EU's Excel file (done),
   5g share links (done). Phase 5 is complete.
-- Phase 6, before the pilots: 6a server settings (done), 6b email by SES (done), 6c S3 (done), 6f withdrawing an upload (done). Next:
-  6d hosting, 6e alerts, 6g DPDP, then Excel and real bills checked by hand, and 6h Hindi.
+- Phase 6, before the pilots: 6a server settings (done), 6b email by SES (done), 6c S3 (done), 6f withdrawing an upload (done), 6g DPDP (done).
+  Next: 6d hosting, 6e alerts, then Excel and real bills checked by hand, and 6h Hindi.
 - The filled EU file was recalculated with LibreOffice only, for two made-up plants: emissions, emissions per tonne and free allocation
   matched ours. LibreOffice lacks spill references (`A1#`), so those were emulated. It was never opened in Excel. Do that before the first
   customer sends one. Tests check the cells we fill in, not the template's results.
@@ -221,7 +228,10 @@ CBAM emissions pack. Full plan: `PLAN.md`.
 - One plant per company (a constraint on `Installation`). CN codes are only checked for 8 digits and 72, 73 or 2601, not
   against the CBAM Annex I list.
 - The interface is English only; Hindi is in the MVP scope.
-- Deleting a user with audit events is blocked (PROTECT); DPDP deletion will need anonymising.
+- DPDP duties (rules 3 and 5 to 16) start about 13 May 2027. Whether an EU rule counts as "any law" for keeping data under section
+  12(3) of the Act is a question for a lawyer. The privacy page is English only. There is no breach-notice procedure (rule 7),
+  no form for requests (they come by email), and no nominee (section 14) is stored. Users are still deleted only by anonymising.
+  The page says Gemini is asked not to store bills: that holds only while requests set `"store": false`.
 - Without laboratory readings, carbon in scrap, iron and the steel made is the regulation's standard value (steel: 1.09%). Most steel
   holds far less, so the standard value can make the figure too low. The regulation allows it; the emissions page offers the other way.
 - Laboratory readings are typed in, not read by AI. Several in one month are averaged evenly, not by the size of each heat. They are per

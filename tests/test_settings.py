@@ -46,6 +46,8 @@ SES = {
     "EMAIL_HOST": "email-smtp.ap-south-1.amazonaws.com",
     "EMAIL_HOST_USER": "AKIAEXAMPLE",
     "EMAIL_HOST_PASSWORD": "secret",
+    "PRIVACY_CONTACT_NAME": "Asha Mehta",
+    "PRIVACY_CONTACT_EMAIL": "privacy@smeltmark.example",
 }
 CHECK = (
     "from django.core.management import call_command; "
@@ -61,7 +63,7 @@ def test_the_deployment_check_passes_with_ses():
 def test_without_a_mail_server_the_deployment_check_fails():
     answer = django(SERVER, CHECK)
     found = {line.split(")")[0] for line in answer.stderr.splitlines() if line.startswith("?: (")}
-    assert answer.returncode == 1 and found == {"?: (mail.E001"}
+    assert answer.returncode == 1 and found == {"?: (mail.E001", "?: (core.E001"}
 
 
 def test_ses_is_reached_over_tls_with_a_time_limit():
