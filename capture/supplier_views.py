@@ -156,7 +156,7 @@ def render_report(request, doc, form=None):
 @edit_required
 @require_POST
 def figures_add(request, doc_id):
-    doc = get_object_or_404(SourceDocument, pk=doc_id, kind=REPORT)
+    doc = get_object_or_404(SourceDocument, pk=doc_id, kind=REPORT, withdrawal=None)
     latest = doc.versions()[0]
     if doc != latest:
         messages.error(request, "This file was replaced. Enter the figures from this version.")

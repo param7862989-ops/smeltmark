@@ -155,6 +155,10 @@ input[type=file]::file-selector-button {
 .stack .name { font-weight: 600; overflow-wrap: anywhere; line-height: 1.25; }
 .stack .when { text-align: right; line-height: 1.25; }
 .stack small { display: block; font-size: .9375rem; font-weight: 400; color: var(--dust); }
+/* Withdrawn: the paint is scraped off, leaving its outline */
+.withdrawn .paint { background: var(--sheet); box-shadow: inset 0 0 0 3px var(--paint); }
+details.withdrawn { display: grid; gap: .5rem; }
+details.withdrawn .hint { margin-bottom: .5rem; }
 .empty { padding: 1.5rem; background: var(--sheet); display: grid; gap: .25rem; }
 
 @media (max-width: 36rem) {

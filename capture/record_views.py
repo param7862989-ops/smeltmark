@@ -56,7 +56,7 @@ def _home_of(entry):
 @edit_required
 @require_POST
 def entry_from_document(request, doc_id):
-    doc = get_object_or_404(SourceDocument.objects.exclude(kind=REPORT), pk=doc_id)
+    doc = get_object_or_404(SourceDocument.objects.exclude(kind=REPORT), pk=doc_id, withdrawal=None)
     versions = doc.versions()
     if doc != versions[0]:
         messages.error(request, "This file was replaced. Enter the number from this version.")

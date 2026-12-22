@@ -149,7 +149,7 @@ def _documents(used: list[str], last) -> list[dict]:
     """Every document a number came from, and the other evidence, in the order of their numbers."""
     kinds = list(SourceDocument.Kind)
     found = SourceDocument.objects.filter(
-        Q(pk__in=used) | Q(kind=SourceDocument.Kind.EVIDENCE, replaced_by=None)
+        Q(pk__in=used) | Q(kind=SourceDocument.Kind.EVIDENCE, replaced_by=None, withdrawal=None)
     )
     rows = sorted(
         found.select_related("uploaded_by"),

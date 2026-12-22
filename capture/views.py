@@ -10,7 +10,7 @@ from core.access import edit_required, org_required
 from . import documents, pdf, reading
 from .forms import EntryForm
 from .lab_views import LAB_REPORT, render_lab_report
-from .models import ActivityRecord, Process, Reading, SourceDocument
+from .models import ActivityRecord, Process, Reading, SourceDocument, Withdrawal
 from .supplier_views import REPORT, render_report
 
 DEFAULT_ITEM = {
@@ -26,7 +26,7 @@ EVIDENCE = SourceDocument.Kind.EVIDENCE
 @require_GET
 def document_list(request):
     current = (
-        SourceDocument.objects.filter(replaced_by=None)
+        SourceDocument.objects.filter(replaced_by=None, withdrawal=None)
         .select_related("uploaded_by")
         .annotate(
             entry_count=Count("entries", distinct=True)
@@ -40,6 +40,9 @@ def document_list(request):
         "capture/documents.html",
         {
             "documents": current,
+            "withdrawn": Withdrawal.objects.select_related("document", "withdrawn_by").order_by(
+                "-withdrawn_at"
+            ),
             "kinds": SourceDocument.Kind.choices,
             "chosen": request.GET.get("kind"),
         },
@@ -84,7 +87,7 @@ def render_document(request, doc, form=None):
     )
     has_process = Process.objects.exists()
     attempt, to_check, current = None, [], None
-    if request.can_edit and has_process and doc == latest:
+    if request.can_edit and has_process and doc == latest and not latest.withdrawn:
         attempt = reading.latest(doc)
         done = {e.item for e in entries}
         to_check = [s for s in reading.found(doc) if not any(s.covers(i) for i in done)]
@@ -138,7 +141,7 @@ def _entry_form(doc, versions, entries, suggestion):
 @edit_required
 @require_POST
 def document_read(request, doc_id):
-    doc = get_object_or_404(SourceDocument, pk=doc_id)
+    doc = get_object_or_404(SourceDocument, pk=doc_id, withdrawal=None)
     if reading.found(doc):
         messages.error(request, "This document has already been read.")
     else:
@@ -157,7 +160,7 @@ def document_reading(request, doc_id):
 @edit_required
 @require_POST
 def document_replace(request, doc_id):
-    old = get_object_or_404(SourceDocument, pk=doc_id)
+    old = get_object_or_404(SourceDocument, pk=doc_id, withdrawal=None)
     upload = request.FILES.get("file")
     if not upload:
         messages.error(request, "Choose a file.")
@@ -169,6 +172,19 @@ def document_replace(request, doc_id):
         return redirect("document", old.id)
     messages.success(request, f"Version {new.version} added. Version {old.version} is kept.")
     return redirect("document", new.id)
+
+
+@edit_required
+@require_POST
+def document_withdraw(request, doc_id):
+    doc = get_object_or_404(SourceDocument, pk=doc_id)
+    try:
+        documents.withdraw(request.org, request.user, doc, request.POST.get("reason", ""))
+    except documents.Rejected as e:
+        messages.error(request, str(e))
+        return redirect("document", doc.id)
+    messages.success(request, f"{doc} was withdrawn. It is kept, at the end of this list.")
+    return redirect("documents")
 
 
 @org_required

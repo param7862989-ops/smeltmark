@@ -3,19 +3,22 @@
 {% block title %}{{ doc.original_name }}{% endblock %}
 {% block nav_documents %}aria-current="true"{% endblock %}
 {% block content %}
-<div class="doc-head {{ doc.kind }}">
+<div class="doc-head {{ doc.kind }}{% if latest.withdrawn %} withdrawn{% endif %}">
   <span class="paint"></span>
   <div>
     <h1>{{ doc.original_name }}</h1>
     <p>{{ doc.get_kind_display }}</p>
   </div>
 </div>
-{% if doc != latest %}
+{% if latest.withdrawn %}
+  <p class="note plain"><strong>Withdrawn</strong> on {{ latest.withdrawn.withdrawn_at|date:"j M Y" }} by {{ latest.withdrawn.withdrawn_by.email }}: {{ latest.withdrawn.reason }}. It is kept as it was added, but nothing is taken from it and it doesn't go into new evidence binders.</p>
+{% elif doc != latest %}
   <p class="note plain">This version has been replaced. <a href="{% url 'document' latest.id %}">Open version {{ latest.version }}</a></p>
 {% endif %}
 <div class="desk">
   {% include "capture/_sheet.html" %}
   <div class="side">
+    {% if not latest.withdrawn %}
     {% block numbers %}
     <section class="stacked">
       <h2>Numbers from this document</h2>
@@ -63,6 +66,7 @@
     <p class="note plain">Numbers belong to a process, such as melting or rolling. <a href="{% url 'plant' %}">Set up your plant</a></p>
     {% endif %}
     {% endblock %}
+    {% endif %}
     <section class="stacked">
       <h2>About this file</h2>
       <dl>
@@ -84,7 +88,7 @@
       </ol>
     </section>
     {% endif %}
-    {% if request.can_edit and doc == latest %}
+    {% if request.can_edit and doc == latest and not doc.withdrawn %}
     <form method="post" action="{% url 'document_replace' doc.id %}" enctype="multipart/form-data" class="stacked">{% csrf_token %}
       <h2>Replace this file</h2>
       <div class="field">
@@ -94,6 +98,21 @@
       </div>
       <div><button class="quiet">Replace file</button></div>
     </form>
+    <section class="stacked">
+      <h2>Added by mistake?</h2>
+      {% if doc.uses %}
+      <p>It can be withdrawn once the {{ doc.uses }} number{{ doc.uses|pluralize }} taken from it {{ doc.uses|pluralize:"is,are" }} removed. If only the file is wrong, replace it instead.</p>
+      {% else %}
+      <form method="post" action="{% url 'document_withdraw' doc.id %}" class="stacked">{% csrf_token %}
+        <div class="field">
+          <label for="reason">Why withdraw it?</label>
+          <input id="reason" name="reason" required maxlength="300" aria-describedby="reason-hint">
+          <p class="hint" id="reason-hint">For example "another plant's bill". The file is kept and moves to the end of the list, so anyone can see what happened.</p>
+        </div>
+        <div><button class="danger">Withdraw this upload</button></div>
+      </form>
+      {% endif %}
+    </section>
     {% endif %}
   </div>
 </div>

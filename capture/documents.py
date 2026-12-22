@@ -9,7 +9,7 @@ from django.db import IntegrityError, transaction
 from core import audit
 
 from . import pdf, reading
-from .models import SourceDocument
+from .models import Reading, SourceDocument, Withdrawal
 
 MAX_BYTES = 20 * 1024 * 1024
 EXTENSIONS = {"application/pdf": ".pdf", "image/jpeg": ".jpg", "image/png": ".png"}
@@ -49,9 +49,15 @@ def add(org, user, upload, kind, replaces=None) -> SourceDocument:
         digest.update(chunk)
     sha256 = digest.hexdigest()
 
-    same = SourceDocument.objects.filter(sha256=sha256).first()
+    same = SourceDocument.objects.filter(sha256=sha256, withdrawal=None).first()
     if same:
         raise Rejected(f"{name} wasn't added: the same file is already here as {same}.")
+    if SourceDocument.objects.filter(sha256=sha256, kind=kind).exists():
+        label = SourceDocument.Kind(kind).label.lower()
+        raise Rejected(
+            f"{name} wasn't added: it was withdrawn as {label}. It can only come back as "
+            "another kind of document."
+        )
     if replaces and SourceDocument.objects.filter(replaces=replaces).exists():
         raise Rejected(f"{replaces} has already been replaced. Open its latest version instead.")
 
@@ -101,3 +107,42 @@ def add(org, user, upload, kind, replaces=None) -> SourceDocument:
         raise
     reading.start(org, user, doc)
     return doc
+
+
+def withdraw(org, user, doc, reason) -> Withdrawal:
+    """Mark an upload as a mistake. Nothing is deleted. Refused while a number taken from any of its
+    versions is still recorded, so a figure never rests on a withdrawn file.
+    The caller must already be scoped to `org`."""
+    reason = " ".join(reason.split())[:300]
+    if not reason:
+        raise Rejected('Say why it is being withdrawn, such as "wrong month".')
+    with transaction.atomic():
+        # Locks out a number being added from it until this is decided.
+        versions = list(
+            SourceDocument.objects.select_for_update().filter(pk__in=[v.pk for v in doc.versions()])
+        )
+        if SourceDocument.objects.filter(replaces=doc).exists():
+            raise Rejected("Only the latest version can be withdrawn. Open it instead.")
+        if Withdrawal.objects.filter(document=doc).exists():
+            raise Rejected(f"{doc} has already been withdrawn.")
+        doc.__dict__.pop("uses", None)
+        if used := doc.uses:
+            raise Rejected(
+                f"{doc} wasn't withdrawn: {used} number{'' if used == 1 else 's'} taken from it "
+                f"{'is' if used == 1 else 'are'} still recorded. Remove {'it' if used == 1 else 'them'} first."
+            )
+        row = Withdrawal.objects.create(
+            organisation=org, document=doc, reason=reason, withdrawn_by=user
+        )
+        Reading.objects.filter(document__in=versions, status=Reading.Status.WAITING).update(
+            status=Reading.Status.FAILED, problem="The document was withdrawn."
+        )
+        audit.record(
+            org,
+            user,
+            "document.withdraw",
+            target=str(doc)[:200],
+            document=str(doc.id),
+            reason=reason,
+        )
+    return row

@@ -22,6 +22,7 @@
     <div><button>Add documents</button></div>
   </form>
   {% endif %}
+  <div class="stacked">
   {% if documents %}
   <ul class="stack">
     {% for d in documents %}
@@ -38,5 +39,21 @@
     {% if request.can_edit %}<p>Start with your latest electricity bill. A clear phone photo is fine.</p>{% endif %}
   </div>
   {% endif %}
+  {% if withdrawn %}
+  <details class="withdrawn">
+    <summary>Withdrawn uploads ({{ withdrawn|length }})</summary>
+    <p class="hint">Kept as they were added. Nothing is taken from them, and they don't go into new evidence binders.</p>
+    <ul class="stack">
+      {% for w in withdrawn %}
+      <li><a href="{% url 'document' w.document.id %}" class="{{ w.document.kind }}">
+        <span class="paint"></span>
+        <span class="name">{{ w.document.original_name }}<small>{{ w.document.get_kind_display }}, withdrawn: {{ w.reason }}</small></span>
+        <span class="when">{{ w.withdrawn_at|date:"j M Y" }} <small>{{ w.withdrawn_by.email }}</small></span>
+      </a></li>
+      {% endfor %}
+    </ul>
+  </details>
+  {% endif %}
+  </div>
 </div>
 {% endblock %}

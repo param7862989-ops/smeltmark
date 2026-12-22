@@ -19,6 +19,7 @@ urlpatterns = [
     path("documents/add/", views.document_add, name="document_add"),
     path("documents/<uuid:doc_id>/", views.document_detail, name="document"),
     path("documents/<uuid:doc_id>/replace/", views.document_replace, name="document_replace"),
+    path("documents/<uuid:doc_id>/withdraw/", views.document_withdraw, name="document_withdraw"),
     path("documents/<uuid:doc_id>/read/", views.document_read, name="document_read"),
     path("documents/<uuid:doc_id>/reading/", views.document_reading, name="document_reading"),
     path("documents/<uuid:doc_id>/file/", views.document_file, name="document_file"),

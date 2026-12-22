@@ -6,6 +6,7 @@ from django.conf import settings
 from django.contrib.postgres.fields import ArrayField
 from django.db import models
 from django.utils import timezone
+from django.utils.functional import cached_property
 
 from core.models import TenantModel
 
@@ -46,11 +47,29 @@ class SourceDocument(TenantModel):
     class Meta:
         ordering = ["-uploaded_at"]
         constraints = [
-            models.UniqueConstraint(fields=["organisation", "sha256"], name="one_copy_per_org")
+            # A file may come back as another kind once it was withdrawn; documents.add refuses
+            # every other second copy, so a bill is not counted twice.
+            models.UniqueConstraint(
+                fields=["organisation", "sha256", "kind"], name="one_copy_per_kind"
+            )
         ]
 
     def __str__(self):
         return self.original_name
+
+    @cached_property
+    def withdrawn(self) -> "Withdrawal | None":
+        """Only ever on the latest version, and it stands for the whole document."""
+        return Withdrawal.objects.filter(document=self).select_related("withdrawn_by").first()
+
+    @cached_property
+    def uses(self) -> int:
+        """Confirmed numbers taken from any version. A document that has some can't be withdrawn."""
+        versions = self.versions()
+        return sum(
+            model.objects.filter(document__in=versions).count()
+            for model in (ActivityRecord, SupplierFigures, CarbonReading)
+        )
 
     @property
     def page_numbers(self):
@@ -66,6 +85,25 @@ class SourceDocument(TenantModel):
         while chain[-1].replaces_id:
             chain.append(rows.get(pk=chain[-1].replaces_id))
         return chain
+
+
+class Withdrawal(TenantModel):
+    """A document uploaded by mistake. The file stays, as it was, and can still be opened; it is only
+    left out of the list, the checks, the bill reader and new evidence binders. Rows are never
+    changed or deleted (a database trigger enforces it)."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    document = models.OneToOneField(
+        SourceDocument, on_delete=models.PROTECT, related_name="withdrawal"
+    )
+    reason = models.CharField(max_length=300)
+    withdrawn_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    withdrawn_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.document} withdrawn"
 
 
 class Installation(TenantModel):

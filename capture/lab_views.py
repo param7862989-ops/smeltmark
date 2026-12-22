@@ -45,7 +45,7 @@ def _shared(versions) -> dict:
 @edit_required
 @require_POST
 def carbon_add(request, doc_id):
-    doc = get_object_or_404(SourceDocument, pk=doc_id, kind=LAB_REPORT)
+    doc = get_object_or_404(SourceDocument, pk=doc_id, kind=LAB_REPORT, withdrawal=None)
     versions = doc.versions()
     if doc != versions[0]:
         messages.error(request, "This file was replaced. Enter the readings from this version.")

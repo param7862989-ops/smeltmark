@@ -74,7 +74,9 @@ CBAM emissions pack. Full plan: `PLAN.md`.
 - Organisation and Membership are access-control tables: guarded in app code, not RLS.
 - Every view that changes data uses `edit_required`; every other company view uses `org_required`. The only exceptions are `opened` and
   `opened_file` in `share_views.py`, which check the link instead. A test opens every other address in `capture/urls.py` without an account.
-- Source documents are immutable (DB trigger). A correction is a new row with `replaces` set.
+- Source documents are immutable (DB trigger). A correction is a new row with `replaces` set. A wrong upload gets a `Withdrawal`
+  (immutable, with a reason), never a deletion, and only while no confirmed number comes from any of its versions. It is left out
+  of the list, the checks, the bill reader and new binders. The same file may come back only as another kind.
   Anything that changes later (extracted fields, confirmations) goes in its own table.
 - Uploads are served only by `capture.views.document_file` and `document_page`. Never add a public MEDIA_URL.
 - A `ShareLink` is for one named person and one version, and it ends. A buyer's link leads to the summary only, never to the binder or
@@ -155,8 +157,8 @@ CBAM emissions pack. Full plan: `PLAN.md`.
 - Phase 5, the outputs: 5a the operator's emissions report (done), 5b its summary with free allocation (done), 5c laboratory
   readings of carbon (done), 5d the monitoring plan (done), 5e the evidence binder (done), 5f the EU's Excel file (done),
   5g share links (done). Phase 5 is complete.
-- Phase 6, before the pilots: 6a server settings (done), 6b email by SES (done), 6c S3 (done). Next: 6d hosting, 6e alerts, 6f withdrawing an upload,
-  6g DPDP, then Excel and real bills checked by hand, and 6h Hindi.
+- Phase 6, before the pilots: 6a server settings (done), 6b email by SES (done), 6c S3 (done), 6f withdrawing an upload (done). Next:
+  6d hosting, 6e alerts, 6g DPDP, then Excel and real bills checked by hand, and 6h Hindi.
 - The filled EU file was recalculated with LibreOffice only, for two made-up plants: emissions, emissions per tonne and free allocation
   matched ours. LibreOffice lacks spill references (`A1#`), so those were emulated. It was never opened in Excel. Do that before the first
   customer sends one. Tests check the cells we fill in, not the template's results.
@@ -198,8 +200,8 @@ CBAM emissions pack. Full plan: `PLAN.md`.
 - Uploads go to local disk, or to S3 when `AWS_STORAGE_BUCKET_NAME` is set (README). The bucket's privacy and versioning are set in
   AWS, not checked by the app. Code reaches stored files only through Django's storage, never a path: `tests/test_storage.py` runs
   uploads, page images, reports, the binder and share links against S3 imitated by moto. Static files come with hosting (6d).
-- Uploads take PDF, JPEG and PNG only. No spreadsheets, and no way to withdraw a wrong upload or
-  change its kind yet.
+- Uploads take PDF, JPEG and PNG only. No spreadsheets. A wrong kind is fixed by withdrawing and adding the file again. A withdrawal
+  can't be undone, and an old version of a withdrawn document still blocks the same file from being added again.
 - Gas sold by volume is taken at the standard 10,000 kcal per SCM. Bills often print the real heat value; using it would be more
   exact. The same goes for a lab analysis of coal, and for the density printed on a diesel invoice.
 - India's coal factors are printed in its 2024 report (BUR-4, Table 2.8). The April 2026 inventory says it uses the same method but

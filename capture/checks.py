@@ -21,6 +21,7 @@ from .models import (
     CarbonReading,
     Process,
     SourceDocument,
+    Withdrawal,
 )
 
 # Melting and rolling usually turn well over this share of the material into steel. A rule of
@@ -288,6 +289,7 @@ def _entries(entries) -> list[Finding]:
     replaced = set(
         SourceDocument.objects.filter(replaced_by__isnull=False).values_list("pk", flat=True)
     )
+    withdrawn = set(Withdrawal.objects.values_list("document_id", flat=True))
     found = [
         Finding(
             "material_invoice",
@@ -327,6 +329,13 @@ def _entries(entries) -> list[Finding]:
         ),
         Finding(
             "mixed",
+            "Numbers from a file that was withdrawn",
+            "Someone added them while the file was being withdrawn. Remove each one, or add the "
+            "right file and take the number from it.",
+            entries=[e for e in entries if e.document_id in withdrawn],
+        ),
+        Finding(
+            "mixed",
             "Numbers with no document",
             "The verifier will ask for proof of each one. If there is a bill or log, add it, take "
             "the number from it, then remove the one entered by hand.",
@@ -355,9 +364,9 @@ def _documents() -> list[Finding]:
     """Documents nobody has taken a number from. They have no month, so they show in every year."""
     unused = [
         d
-        for d in SourceDocument.objects.filter(replaced_by=None, entries=None).exclude(
-            kind__in=(SourceDocument.Kind.VERIFICATION_REPORT, SourceDocument.Kind.EVIDENCE)
-        )
+        for d in SourceDocument.objects.filter(
+            replaced_by=None, entries=None, withdrawal=None
+        ).exclude(kind__in=(SourceDocument.Kind.VERIFICATION_REPORT, SourceDocument.Kind.EVIDENCE))
         if not any(
             model.objects.filter(document__in=d.versions()).exists()
             for model in (ActivityRecord, CarbonReading)
