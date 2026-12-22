@@ -372,3 +372,16 @@ def test_a_company_name_with_braces_gets_through(client, visitor, made):
     _, url = share(client, org, user)
     html = come_in(visitor, url).content.decode()
     assert "A {0} &lt;Steel&gt;" in html and "A {0} <Steel>" in mail.outbox[-1].body
+
+
+def test_a_failed_email_says_so_and_sends_nothing(client, visitor, made, monkeypatch):
+    org, user = made
+    link, url = share(client, org, user)
+
+    def fail(*args, **kwargs):
+        raise OSError("Network is unreachable")
+
+    monkeypatch.setattr("core.otp.send_mail", fail)
+    html = visitor.post(url).content.decode().replace("&#x27;", "'")
+    assert "The email couldn't be sent" in html and "Too many" not in html
+    assert not LoginCode.objects.filter(email=f"share:{link.id}").exists()

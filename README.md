@@ -29,6 +29,16 @@ uv run celery -A config worker -l info
 
 The second one reads bills with AI and needs `GEMINI_API_KEY`. Without it, numbers are typed in.
 
+Login codes and share link codes are printed in the server's console until email is set up.
+To send them with Amazon SES in Mumbai (`ap-south-1`):
+
+1. In the SES console, verify the domain the email comes from, with its DKIM records.
+2. Ask AWS for production access. Until then SES only delivers to addresses you have verified.
+3. Make SMTP credentials in SES. They are not your AWS access key.
+4. In `.env`, set `EMAIL_HOST=email-smtp.ap-south-1.amazonaws.com`, `EMAIL_HOST_USER`,
+   `EMAIL_HOST_PASSWORD`, and `DEFAULT_FROM_EMAIL` to an address on the verified domain.
+5. Check it with `uv run python manage.py sendtestemail you@example.com`.
+
 `capture/data/eu-operator-emissions-report-v1.0.xlsx` is the European Commission's
 [operator's emissions report template](https://taxation-customs.ec.europa.eu/carbon-border-adjustment-mechanism/cbam-legislation-and-guidance_en),
 V1.0, © European Union, licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Smeltmark

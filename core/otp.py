@@ -3,6 +3,7 @@ minutes and 5 tries."""
 
 import hashlib
 import hmac
+import logging
 import secrets
 from datetime import timedelta
 
@@ -16,6 +17,11 @@ from .models import LoginCode, User
 TTL = timedelta(minutes=10)
 MAX_ATTEMPTS = 5
 MAX_CODES_PER_HOUR = 5
+log = logging.getLogger(__name__)
+
+
+class NotSent(Exception):
+    """The mail server didn't take the email. The code was thrown away, and the error is logged."""
 
 
 def _hash(key: str, code: str) -> str:
@@ -30,11 +36,15 @@ def issue_code(email: str) -> None:
     email = email.strip().lower()
     if not User.objects.filter(email=email, is_active=True).exists():
         return
-    send_code(email, email, "Your Smeltmark login code", "Your login code is {}.")
+    try:
+        send_code(email, email, "Your Smeltmark login code", "Your login code is {}.")
+    except NotSent:
+        pass  # logged; the page can't say so without telling who has an account
 
 
 def send_code(key: str, to: str, subject: str, text: str, digits: int = 6) -> bool:
-    """Email a code that only counts for `key`. False if too many were sent in the last hour."""
+    """Email a code that only counts for `key`. False if too many were sent in the last hour; raises
+    NotSent if the mail server failed."""
     recent = LoginCode.objects.filter(
         email=key, created_at__gte=timezone.now() - timedelta(hours=1)
     )
@@ -42,8 +52,15 @@ def send_code(key: str, to: str, subject: str, text: str, digits: int = 6) -> bo
         return False
     code = f"{secrets.randbelow(10**digits):0{digits}d}"
     LoginCode.objects.filter(email=key, used=False).update(used=True)  # one live code at a time
-    LoginCode.objects.create(email=key, code_hash=_hash(key, code), expires_at=timezone.now() + TTL)
-    send_mail(subject, f"{text.replace('{}', code)} It expires in 10 minutes.", None, [to])
+    row = LoginCode.objects.create(
+        email=key, code_hash=_hash(key, code), expires_at=timezone.now() + TTL
+    )
+    try:
+        send_mail(subject, f"{text.replace('{}', code)} It expires in 10 minutes.", None, [to])
+    except OSError as e:  # smtplib's errors are OSErrors too
+        row.delete()  # so a failure doesn't count against the hourly limit
+        log.exception("A code email wasn't sent")
+        raise NotSent from e
     return True
 
 

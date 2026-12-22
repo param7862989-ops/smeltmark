@@ -42,16 +42,43 @@ def test_a_laptop_may_use_any_key():
     assert value({"DJANGO_DEBUG": "1", "DJANGO_SECRET_KEY": "change-me"}, "DEBUG") == "True"
 
 
-def test_the_deployment_check_finds_only_email_left():
-    """Email is step 6b; until then the console backend is all Django finds."""
-    answer = django(
-        SERVER,
-        "from django.core.management import call_command; "
-        "call_command('check', deploy=True, fail_level='DEBUG')",
-    )
-    assert "mail.E001" in answer.stderr
+SES = {
+    "EMAIL_HOST": "email-smtp.ap-south-1.amazonaws.com",
+    "EMAIL_HOST_USER": "AKIAEXAMPLE",
+    "EMAIL_HOST_PASSWORD": "secret",
+}
+CHECK = (
+    "from django.core.management import call_command; "
+    "call_command('check', deploy=True, fail_level='DEBUG')"
+)
+
+
+def test_the_deployment_check_passes_with_ses():
+    answer = django(SERVER | SES, CHECK)
+    assert answer.returncode == 0 and "no issues" in answer.stdout, answer.stderr
+
+
+def test_without_a_mail_server_the_deployment_check_fails():
+    answer = django(SERVER, CHECK)
     found = {line.split(")")[0] for line in answer.stderr.splitlines() if line.startswith("?: (")}
-    assert found == {"?: (mail.E001"}
+    assert answer.returncode == 1 and found == {"?: (mail.E001"}
+
+
+def test_ses_is_reached_over_tls_with_a_time_limit():
+    shown = django(
+        SERVER | SES,
+        "from django.core.mail import mailers; m = mailers.default; "
+        "print(type(m).__module__, m.host, m.port, m.username, m.use_tls, m.use_ssl, m.timeout)",
+    )
+    assert shown.stdout.split() == [
+        "django.core.mail.backends.smtp",
+        "email-smtp.ap-south-1.amazonaws.com",
+        "587",
+        "AKIAEXAMPLE",
+        "True",
+        "False",
+        "10",
+    ], shown.stderr
 
 
 def test_on_a_server_everything_is_https():

@@ -1,4 +1,5 @@
 import re
+import smtplib
 
 import pytest
 from django.core import mail
@@ -126,3 +127,40 @@ def test_code_works_once_and_new_code_replaces_old(two_orgs):
 def test_codes_stored_hashed(two_orgs):
     otp.issue_code("a@example.com")
     assert code_from_mail() not in LoginCode.objects.get().code_hash
+
+
+# --- when the mail server fails ---------------------------------------------
+
+
+@pytest.fixture
+def mail_down(monkeypatch):
+    def fail(*args, **kwargs):
+        raise smtplib.SMTPServerDisconnected("Connection unexpectedly closed")
+
+    monkeypatch.setattr("core.otp.send_mail", fail)
+
+
+def test_a_failed_login_email_is_logged_and_the_page_says_the_same(
+    client, two_orgs, mail_down, caplog
+):
+    r = client.post("/login/", {"email": "a@example.com"})
+    assert r.status_code == 302 and r.url == "/login/verify/"
+    assert not LoginCode.objects.exists()  # nothing to guess at, and no hit on the hourly limit
+    assert "A code email wasn't sent" in caplog.text and "unexpectedly closed" in caplog.text
+
+
+def test_a_failed_send_doesnt_count_against_the_limit(two_orgs, monkeypatch):
+    calls = []
+    real = otp.send_mail
+
+    def flaky(*args, **kwargs):
+        calls.append(1)
+        if len(calls) <= 5:
+            raise smtplib.SMTPException("Throttling")
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr("core.otp.send_mail", flaky)
+    for _ in range(5):
+        otp.issue_code("a@example.com")
+    otp.issue_code("a@example.com")
+    assert otp.verify_code("a@example.com", code_from_mail()).email == "a@example.com"

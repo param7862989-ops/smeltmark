@@ -145,7 +145,9 @@ CBAM emissions pack. Full plan: `PLAN.md`.
 - PDFium is not thread-safe: only call it through `capture/pdf.py`, which holds a lock.
 
 ## Known gaps
-- Login is email OTP only; phone/SMS OTP needs a provider. Email prints to the console until SMTP/SES is set.
+- Login is email OTP only; phone/SMS OTP needs a provider. Email goes by Amazon SES over SMTP when `EMAIL_HOST` is set (README),
+  and is printed in the console otherwise. A failed send is logged and its code thrown away (`otp.NotSent`). Bounces and complaints
+  aren't tracked.
 - Phase 3 steps: 3a documents (done), 3b plant, entries and the confirm screen (done), 3c worker and AI bill reading (done), 3d supplier (precursor) data
   (done).
 - Phase 4, checks and calculation: 4a official factors and default values (done), 4b checks (done), 4c the calculation for the
@@ -153,7 +155,7 @@ CBAM emissions pack. Full plan: `PLAN.md`.
 - Phase 5, the outputs: 5a the operator's emissions report (done), 5b its summary with free allocation (done), 5c laboratory
   readings of carbon (done), 5d the monitoring plan (done), 5e the evidence binder (done), 5f the EU's Excel file (done),
   5g share links (done). Phase 5 is complete.
-- Phase 6, before the pilots: 6a server settings (done). Next: 6b email, 6c S3, 6d hosting, 6e alerts, 6f withdrawing an upload,
+- Phase 6, before the pilots: 6a server settings (done), 6b email by SES (done). Next: 6c S3, 6d hosting, 6e alerts, 6f withdrawing an upload,
   6g DPDP, then Excel and real bills checked by hand, and 6h Hindi.
 - The filled EU file was recalculated with LibreOffice only, for two made-up plants: emissions, emissions per tonne and free allocation
   matched ours. LibreOffice lacks spill references (`A1#`), so those were emulated. It was never opened in Excel. Do that before the first

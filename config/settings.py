@@ -164,12 +164,25 @@ GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
-# shortcut: console email prints login codes to the server log; set up SMTP/SES before pilots.
-MAILERS = {
-    "default": {
-        "BACKEND": "django.core.mail.backends.console.EmailBackend",
-    },
-}
+# Amazon SES in Mumbai, by SMTP: EMAIL_HOST=email-smtp.ap-south-1.amazonaws.com, with the SMTP user
+# and password made in the SES console (not an access key). Without EMAIL_HOST, codes are printed
+# in the server's console, which is only for a laptop: `check --deploy` refuses it.
+if os.environ.get("EMAIL_HOST"):
+    MAILERS = {
+        "default": {
+            "BACKEND": "django.core.mail.backends.smtp.EmailBackend",
+            "OPTIONS": {
+                "host": os.environ["EMAIL_HOST"],
+                "port": int(os.environ.get("EMAIL_PORT", "587")),
+                "username": os.environ.get("EMAIL_HOST_USER", ""),
+                "password": os.environ.get("EMAIL_HOST_PASSWORD", ""),
+                "use_tls": True,  # STARTTLS; SES refuses to log in without it
+                "timeout": 10,  # seconds, so a slow mail server can't hang a page
+            },
+        }
+    }
+else:
+    MAILERS = {"default": {"BACKEND": "django.core.mail.backends.console.EmailBackend"}}
 
 AUTH_USER_MODEL = "core.User"
 LOGIN_URL = "login"

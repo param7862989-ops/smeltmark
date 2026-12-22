@@ -14,7 +14,7 @@ from django.utils import timezone
 from django.views.decorators.cache import cache_control
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from core import audit
+from core import audit, otp
 from core.access import edit_required, org_required
 from core.models import AuditEvent
 from core.tenancy import tenant
@@ -192,9 +192,14 @@ def opened(request, link, token):
             return redirect("share", token)
         error = "That code is wrong or has expired."
     elif request.method == "POST":
-        if work.send_code(link):
-            return redirect(reverse("share", args=[token]) + "?sent=1")
-        error = "Too many codes were sent. Try again in an hour."
+        try:
+            sent = work.send_code(link)
+        except otp.NotSent:
+            error = "The email couldn't be sent. Try again in a few minutes."
+        else:
+            if sent:
+                return redirect(reverse("share", args=[token]) + "?sent=1")
+            error = "Too many codes were sent. Try again in an hour."
     context = {
         "link": link,
         "email": work.masked(link.email),
