@@ -1,19 +1,19 @@
 {% extends "capture/_share_base.html" %}
-{% block title %}{{ link }}{% endblock %}
+{% block title %}{{ link|t }}{% endblock %}
 {% block content %}
-<h1>{{ link }}</h1>
-<p>From {{ link.organisation.name }}, for {{ link.name }}. This link works until {{ link.expires_at|date:"j F Y, H:i" }}, Indian time.</p>
-{% if link.draft %}<p class="note plain">This is a draft. The year wasn't over when it was made, so its figures will change.</p>{% endif %}
+<h1>{{ link|t }}</h1>
+<p>{% blocktranslate with organisation_name=link.organisation.name link_name=link.name expires_at=link.expires_at|date:"j F Y, H:i" %}From {{ organisation_name }}, for {{ link_name }}. This link works until {{ expires_at }}, Indian time.{% endblocktranslate %}</p>
+{% if link.draft %}<p class="note plain">{% translate "This is a draft. The year wasn't over when it was made, so its figures will change." %}</p>{% endif %}
 <section class="stacked">
-  <h2>Files</h2>
+  <h2>{% translate "Files" %}</h2>
   <ul class="entries">
     {% for name, title, what in files %}
     <li class="unpainted">
-      <div><strong>{{ title }}</strong><p>{{ what }}</p></div>
-      <p><a href="{% url 'share_file' token name %}" aria-label="Open {{ title|lower }}">{% if name == "binder" %}Download{% else %}Open{% endif %}</a></p>
+      <div><strong>{{ title|t }}</strong><p>{{ what|t }}</p></div>
+      <p><a href="{% url 'share_file' token name %}" aria-label="{% blocktranslate with title=title|t|lower %}Open {{ title }}{% endblocktranslate %}">{% if name == "binder" %}{% translate "Download" %}{% else %}{% translate "Open" %}{% endif %}</a></p>
     </li>
     {% endfor %}
   </ul>
 </section>
-{% if link.report %}<p class="hint">These are the plant's own figures. Before you use them in a CBAM declaration, an accredited verifier has to have checked them: Regulation (EU) 2023/956, Article 8(1).</p>{% endif %}
+{% if link.report %}<p class="hint">{% translate "These are the plant's own figures. Before you use them in a CBAM declaration, an accredited verifier has to have checked them: Regulation (EU) 2023/956, Article 8(1)." %}</p>{% endif %}
 {% endblock %}

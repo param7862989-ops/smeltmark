@@ -1,56 +1,56 @@
 {% extends "core/base.html" %}
-{% block title %}Plant{% endblock %}
+{% block title %}{% translate "Plant" %}{% endblock %}
 {% block nav_plant %}aria-current="page"{% endblock %}
 {% block content %}
 {% if plant %}
 <div class="title-row">
   <h1>{{ plant }}</h1>
-  {% if request.can_edit %}<a class="button quiet" href="{% url 'plant_edit' %}">Edit plant</a>{% endif %}
+  {% if request.can_edit %}<a class="button quiet" href="{% url 'plant_edit' %}">{% translate "Edit plant" %}</a>{% endif %}
 </div>
 <dl class="facts">
-  <div><dt>Address</dt><dd>{{ plant.address|linebreaksbr }}</dd></div>
-  <div><dt>Coordinates of the main emission source</dt><dd>{{ plant.coordinates|default:"Not given yet" }}</dd></div>
-  <div><dt>UN/LOCODE</dt><dd>{{ plant.unlocode|default:"Not given yet" }}</dd></div>
-  <div><dt>CBAM Registry number</dt><dd>{{ plant.registry_id|default:"None" }}</dd></div>
-  <div><dt>Operator</dt><dd>{{ request.org.name }}<br>{{ plant.operator_address|default:"Registered address not given yet"|linebreaksbr }}</dd></div>
-  <div><dt>Company registration number</dt><dd>{{ plant.operator_registration|default:"Not given yet" }}</dd></div>
-  <div><dt>For the EU's Excel file</dt><dd>{% if plant.eu_file %}Plant: {{ plant.street_number }} {{ plant.street }}, {{ plant.postcode }} {{ plant.city }}<br>Registered office: {{ plant.operator_street_number }} {{ plant.operator_street }}, {{ plant.operator_postcode }} {{ plant.operator_city }}, {{ plant.get_operator_country_display }}{% if plant.operator_registry_id %}<br>CBAM Registry number {{ plant.operator_registry_id }}{% endif %}{% else %}Addresses in parts not given yet{% endif %}</dd></div>
+  <div><dt>{% translate "Address" %}</dt><dd>{{ plant.address|linebreaksbr }}</dd></div>
+  <div><dt>{% translate "Coordinates of the main emission source" %}</dt><dd>{{ plant.coordinates|default:_("Not given yet") }}</dd></div>
+  <div><dt>UN/LOCODE</dt><dd>{{ plant.unlocode|default:_("Not given yet") }}</dd></div>
+  <div><dt>{% translate "CBAM Registry number" %}</dt><dd>{{ plant.registry_id|default:_("None") }}</dd></div>
+  <div><dt>{% translate "Operator" %}</dt><dd>{{ request.org.name }}<br>{{ plant.operator_address|default:_("Registered address not given yet")|linebreaksbr }}</dd></div>
+  <div><dt>{% translate "Company registration number" %}</dt><dd>{{ plant.operator_registration|default:_("Not given yet") }}</dd></div>
+  <div><dt>{% translate "For the EU's Excel file" %}</dt><dd>{% if plant.eu_file %}{% blocktranslate with street_number=plant.street_number street=plant.street postcode=plant.postcode city=plant.city operator_street_number=plant.operator_street_number operator_street=plant.operator_street operator_postcode=plant.operator_postcode operator_city=plant.operator_city operator_country=plant.get_operator_country_display|t %}Plant: {{ street_number }} {{ street }}, {{ postcode }} {{ city }}<br>Registered office: {{ operator_street_number }} {{ operator_street }}, {{ operator_postcode }} {{ operator_city }}, {{ operator_country }}{% endblocktranslate %}{% if plant.operator_registry_id %}<br>{% blocktranslate with operator_registry_id=plant.operator_registry_id %}CBAM Registry number {{ operator_registry_id }}{% endblocktranslate %}{% endif %}{% else %}{% translate "Addresses in parts not given yet" %}{% endif %}</dd></div>
 </dl>
 <div class="desk">
   <section class="stacked">
-    <h2>Processes</h2>
+    <h2>{% translate "Processes" %}</h2>
     {% if processes %}
     <ul class="entries">
       {% for p in processes %}
       <li class="unpainted">
         <div>
           <strong>{{ p }}</strong>
-          <p>{{ p.get_route_display }}</p>
-          <small>Makes {{ p.cn_codes_display|join:", " }}</small>
+          <p>{{ p.get_route_display|t }}</p>
+          <small>{% blocktranslate with cn_codes_display=p.cn_codes_display|join:", " %}Makes {{ cn_codes_display }}{% endblocktranslate %}</small>
         </div>
-        {% if request.can_edit %}<a href="{% url 'process' p.id %}" aria-label="Edit {{ p }}">Edit</a>{% endif %}
+        {% if request.can_edit %}<a href="{% url 'process' p.id %}" aria-label="{% blocktranslate %}Edit {{ p }}{% endblocktranslate %}">{% translate "Edit" %}</a>{% endif %}
       </li>
       {% endfor %}
     </ul>
     {% else %}
-    <div class="empty"><p>No processes yet.{% if request.can_edit %} Add one for each main step, such as melting and rolling.{% endif %}</p></div>
+    <div class="empty"><p>{% translate "No processes yet." %}{% if request.can_edit %} {% translate "Add one for each main step, such as melting and rolling." %}{% endif %}</p></div>
     {% endif %}
   </section>
   {% if request.can_edit %}
   <form method="post" action="{% url 'process_add' %}" class="stacked">{% csrf_token %}
-    <h2>Add a process</h2>
+    <h2>{% translate "Add a process" %}</h2>
     {% include "core/fields.html" with form=process_form %}
-    <div><button>Add process</button></div>
+    <div><button>{% translate "Add process" %}</button></div>
   </form>
   {% endif %}
 </div>
 {% elif request.can_edit %}
-<h1>Set up your plant</h1>
+<h1>{% translate "Set up your plant" %}</h1>
 <form method="post" action="{% url 'plant_edit' %}" class="stacked narrow">{% csrf_token %}
   {% include "core/fields.html" with form=plant_form %}
-  <div><button>Save plant</button></div>
+  <div><button>{% translate "Save plant" %}</button></div>
 </form>
 {% else %}
-<div class="empty"><h2>The plant isn't set up yet</h2><p>An owner, editor or consultant can add it.</p></div>
+<div class="empty"><h2>{% translate "The plant isn't set up yet" %}</h2><p>{% translate "An owner, editor or consultant can add it." %}</p></div>
 {% endif %}
 {% endblock %}

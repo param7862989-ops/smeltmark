@@ -2,35 +2,35 @@
 {% load capture_tags %}
 {% block numbers %}
 <section class="stacked">
-  <h2>Figures from this report</h2>
+  <h2>{% translate "Figures from this report" %}</h2>
   {% if figures %}
   <ul class="entries">
     {% for f in figures %}
     <li class="verification_report">
       <span class="paint"></span>
       <div>
-        <strong>{{ f.good }}</strong>
-        <p>{{ f.direct|amount }} direct{% if f.indirect is not None %}, {{ f.indirect|amount }} indirect{% endif %}{% if f.free_allocation is not None %}, {{ f.free_allocation|amount }} free allocation{% endif %}, in tonnes of CO2e per tonne, {{ f.year }}</p>
-        <p>Verified by {{ f.verifier }}</p>
-        <small>Confirmed by {{ f.confirmed_by.email }}, {{ f.confirmed_at|date:"j M Y" }}</small>
-        {% if f.document_id != doc.id %}<p class="problem">Taken from version {{ f.document.version }}.{% if doc == latest %} Check it against this one.{% endif %}</p>{% endif %}
+        <strong>{{ f.good|t }}</strong>
+        <p>{% blocktranslate with direct=f.direct|amount %}{{ direct }} direct{% endblocktranslate %}{% if f.indirect is not None %}, {% blocktranslate with x=f.indirect|amount %}{{ x }} indirect{% endblocktranslate %}{% endif %}{% if f.free_allocation is not None %}, {% blocktranslate with x=f.free_allocation|amount %}{{ x }} free allocation{% endblocktranslate %}{% endif %} ({% translate "in tonnes of CO2e per tonne" %}), {{ f.year }}</p>
+        <p>{% blocktranslate with verifier=f.verifier %}Verified by {{ verifier }}{% endblocktranslate %}</p>
+        <small>{% blocktranslate with confirmed_by_email=f.confirmed_by.email confirmed_at=f.confirmed_at|date:"j M Y" %}Confirmed by {{ confirmed_by_email }}, {{ confirmed_at }}{% endblocktranslate %}</small>
+        {% if f.document_id != doc.id %}<p class="problem">{% blocktranslate with document_version=f.document.version %}Taken from version {{ document_version }}.{% endblocktranslate %}{% if doc == latest %} {% translate "Check it against this one." %}{% endif %}</p>{% endif %}
       </div>
-      {% if request.can_edit %}<a href="{% url 'figures' f.id %}" aria-label="Edit {{ f }}">Edit</a>{% endif %}
+      {% if request.can_edit %}<a href="{% url 'figures' f.id %}" aria-label="{% blocktranslate with what=f|t %}Edit {{ what }}{% endblocktranslate %}">{% translate "Edit" %}</a>{% endif %}
     </li>
     {% endfor %}
   </ul>
   {% else %}
-  <p>Nothing recorded yet.</p>
+  <p>{% translate "Nothing recorded yet." %}</p>
   {% endif %}
 </section>
 {% if form %}
 <form method="post" action="{% url 'figures_add' doc.id %}" class="stacked">{% csrf_token %}
-  <h2>Add figures</h2>
+  <h2>{% translate "Add figures" %}</h2>
   {% include "core/fields.html" %}
-  <p class="hint">Check them against the report first. Your name is recorded with them.</p>
-  <div><button>Confirm figures</button></div>
+  <p class="hint">{% translate "Check them against the report first. Your name is recorded with them." %}</p>
+  <div><button>{% translate "Confirm figures" %}</button></div>
 </form>
 {% elif request.can_edit and not has_goods %}
-<p class="note plain">Say what you buy from this maker first. <a href="{% url 'suppliers' %}">Add it under Suppliers</a></p>
+<p class="note plain">{% url 'suppliers' as link1 %}{% blocktranslate %}Say what you buy from this maker first. <a href="{{ link1 }}">Add it under Suppliers</a>{% endblocktranslate %}</p>
 {% endif %}
 {% endblock %}

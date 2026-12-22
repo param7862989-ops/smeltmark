@@ -1,10 +1,10 @@
 {# The confirmed numbers behind a figure. Needs `entries` from a stored calculation. #}
 {% load capture_tags %}
 <details>
-  <summary>{{ entries|length }} number{{ entries|pluralize }} behind this</summary>
+  <summary>{% blocktranslate count n=entries|length %}{{ n }} number behind this{% plural %}{{ n }} numbers behind this{% endblocktranslate %}</summary>
   <ul class="versions">
     {% for e in entries %}
-    <li>{{ e.month|date:"F" }}: {{ e.quantity|rounded:6 }} {{ e.unit }}{% if e.carbon %} with {{ e.carbon }}% carbon{% endif %}, {% if e.document %}<a href="{% url 'document' e.document %}">{{ e.name }}</a>{% else %}entered by hand{% endif %}{% if e.note %} <small>{{ e.note }}</small>{% endif %}</li>
+    <li>{{ e.month|date:"F" }}: {{ e.quantity|rounded:6 }} {{ e.unit }}{% if e.carbon %}, {% blocktranslate with carbon=e.carbon %}{{ carbon }}% carbon{% endblocktranslate %}{% endif %}, {% if e.document %}<a href="{% url 'document' e.document %}">{{ e.name }}</a>{% else %}{% translate "entered by hand" %}{% endif %}{% if e.note %} <small>{{ e.note }}</small>{% endif %}</li>
     {% endfor %}
   </ul>
 </details>

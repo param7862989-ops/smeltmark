@@ -7,6 +7,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 
 from core import audit
 from core.access import edit_required, org_required
+from core.words import say, t
 
 from .forms import InstallationForm, ProcessForm
 from .models import Installation, Process
@@ -29,7 +30,7 @@ def _save(request, form, what, before=None, **fixed):
             **details,
             after=obj.facts(),
         )
-    messages.success(request, f"{obj} saved.")
+    messages.success(request, t(say("%(obj)s saved.", obj=obj)))
 
 
 def _render_plant(request, process_form=None):
@@ -61,7 +62,7 @@ def plant_edit(request):
     if request.method == "POST" and form.is_valid():
         _save(request, form, "plant", before)
         return redirect("plant")
-    title = "Edit plant" if current else "Set up your plant"
+    title = say("Edit plant") if current else say("Set up your plant")
     return render(request, "capture/plant_form.html", {"form": form, "title": title})
 
 
@@ -70,7 +71,7 @@ def plant_edit(request):
 def process_add(request):
     installation = Installation.objects.first()
     if installation is None:
-        messages.error(request, "Set up your plant first.")
+        messages.error(request, t(say("Set up your plant first.")))
         return redirect("plant")
     form = ProcessForm(request.POST)
     if form.is_valid():
@@ -91,7 +92,11 @@ def process_edit(request, process_id):
     return render(
         request,
         "capture/plant_form.html",
-        {"form": form, "title": f"Edit {before['name']}", "process_id": process_id},
+        {
+            "form": form,
+            "title": say("Edit %(name)s", name=before["name"]),
+            "process_id": process_id,
+        },
     )
 
 
@@ -102,7 +107,13 @@ def process_remove(request, process_id):
     used = (process.entries, process.passed_on, process.carbon_readings)
     if any(rows.exists() for rows in used):
         messages.error(
-            request, f"{process} has numbers recorded against it, so it can't be removed."
+            request,
+            t(
+                say(
+                    "%(process)s has numbers recorded against it, so it can't be removed.",
+                    process=process,
+                )
+            ),
         )
         return redirect("process", process.id)
     with transaction.atomic():
@@ -116,5 +127,5 @@ def process_remove(request, process_id):
             id=str(process_id),
             before=before,
         )
-    messages.success(request, f"{process} removed.")
+    messages.success(request, t(say("%(process)s removed.", process=process)))
     return redirect("plant")

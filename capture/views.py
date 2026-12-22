@@ -6,6 +6,7 @@ from django.views.decorators.cache import cache_control
 from django.views.decorators.http import require_GET, require_POST
 
 from core.access import edit_required, org_required
+from core.words import say, t
 
 from . import documents, pdf, reading
 from .forms import EntryForm
@@ -54,9 +55,9 @@ def document_list(request):
 def document_add(request):
     kind, files = request.POST.get("kind"), request.FILES.getlist("files")
     if kind not in SourceDocument.Kind:
-        messages.error(request, "Choose what kind of document you're adding.")
+        messages.error(request, t(say("Choose what kind of document you're adding.")))
     elif not files:
-        messages.error(request, "Choose at least one file.")
+        messages.error(request, t(say("Choose at least one file.")))
     else:
         added = 0
         for f in files:
@@ -64,9 +65,16 @@ def document_add(request):
                 documents.add(request.org, request.user, f, kind)
                 added += 1
             except documents.Rejected as e:
-                messages.error(request, str(e))
+                messages.error(request, t(str(e)))
         if added:
-            messages.success(request, f"{added} document{'' if added == 1 else 's'} added.")
+            messages.success(
+                request,
+                t(
+                    say("1 document added.")
+                    if added == 1
+                    else say("%(n)s documents added.", n=added)
+                ),
+            )
     return redirect("documents")
 
 
@@ -143,7 +151,7 @@ def _entry_form(doc, versions, entries, suggestion):
 def document_read(request, doc_id):
     doc = get_object_or_404(SourceDocument, pk=doc_id, withdrawal=None)
     if reading.found(doc):
-        messages.error(request, "This document has already been read.")
+        messages.error(request, t(say("This document has already been read.")))
     else:
         reading.start(request.org, request.user, doc)
     return redirect("document", doc.id)
@@ -163,14 +171,23 @@ def document_replace(request, doc_id):
     old = get_object_or_404(SourceDocument, pk=doc_id, withdrawal=None)
     upload = request.FILES.get("file")
     if not upload:
-        messages.error(request, "Choose a file.")
+        messages.error(request, t(say("Choose a file.")))
         return redirect("document", old.id)
     try:
         new = documents.add(request.org, request.user, upload, old.kind, replaces=old)
     except documents.Rejected as e:
-        messages.error(request, str(e))
+        messages.error(request, t(str(e)))
         return redirect("document", old.id)
-    messages.success(request, f"Version {new.version} added. Version {old.version} is kept.")
+    messages.success(
+        request,
+        t(
+            say(
+                "Version %(version)s added. Version %(before)s is kept.",
+                version=new.version,
+                before=old.version,
+            )
+        ),
+    )
     return redirect("document", new.id)
 
 
@@ -181,9 +198,11 @@ def document_withdraw(request, doc_id):
     try:
         documents.withdraw(request.org, request.user, doc, request.POST.get("reason", ""))
     except documents.Rejected as e:
-        messages.error(request, str(e))
+        messages.error(request, t(str(e)))
         return redirect("document", doc.id)
-    messages.success(request, f"{doc} was withdrawn. It is kept, at the end of this list.")
+    messages.success(
+        request, t(say("%(doc)s was withdrawn. It is kept, at the end of this list.", doc=doc))
+    )
     return redirect("documents")
 
 

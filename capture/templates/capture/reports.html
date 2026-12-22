@@ -1,47 +1,47 @@
 {% extends "core/base.html" %}
-{% block title %}Report {{ year }}{% endblock %}
+{% block title %}{% blocktranslate %}Report {{ year }}{% endblocktranslate %}{% endblock %}
 {% block nav_reports %}aria-current="page"{% endblock %}
 {% block content %}
 <div class="title-row">
-  <h1>Emissions report, {{ year }}</h1>
+  <h1>{% blocktranslate %}Emissions report, {{ year }}{% endblocktranslate %}</h1>
   {% if years|length > 1 %}
-  <nav class="years" aria-label="Year">
+  <nav class="years" aria-label="{% translate "Year" %}">
     {% for y in years %}<a href="{% url 'reports_year' y %}" {% if y == year %}aria-current="page"{% endif %}>{{ y }}</a>{% endfor %}
   </nav>
   {% endif %}
   {% if request.can_edit and not missing %}
   <form method="post" action="{% url 'report_make' year %}">{% csrf_token %}
-    <button {% if current %}class="quiet"{% endif %}>Make {% if not run.whole_year %}a draft{% else %}the report{% endif %}</button>
+    <button {% if current %}class="quiet"{% endif %}>{% if not run.whole_year %}{% translate "Make a draft" %}{% else %}{% translate "Make the report" %}{% endif %}</button>
   </form>
   {% endif %}
 </div>
-<p>Your verifier checks the full report. The summary is the part your EU buyers may see: it leaves out how much you made, burned and bought. The EU sets what must be in both: Regulation (EU) 2025/2547, Annex IV.</p>
+<p>{% translate "Your verifier checks the full report. The summary is the part your EU buyers may see: it leaves out how much you made, burned and bought. The EU sets what must be in both: Regulation (EU) 2025/2547, Annex IV." %}</p>
 {% if missing %}
 <section class="stacked needs">
-  <h2>What the report still needs</h2>
-  {% if missing.cannot %}<div><h3>Smeltmark can't report this yet</h3><ul class="reasons">{% for m in missing.cannot %}<li>{{ m }}</li>{% endfor %}</ul></div>{% endif %}
-  {% if missing.emissions %}<div><h3><a href="{% url 'emissions_year' year %}">Emissions</a></h3><ul class="reasons">{% for m in missing.emissions %}<li>{{ m }}</li>{% endfor %}</ul></div>{% endif %}
-  {% if missing.checks %}<div><h3><a href="{% url 'checks_year' year %}">Checks</a></h3><ul class="reasons">{% for m in missing.checks %}<li>{{ m }}</li>{% endfor %}</ul></div>{% endif %}
-  {% if missing.plant %}<div><h3><a href="{% if request.can_edit %}{% url 'plant_edit' %}{% else %}{% url 'plant' %}{% endif %}">Plant</a></h3><ul class="reasons">{% for m in missing.plant %}<li>{{ m }}</li>{% endfor %}</ul></div>{% endif %}
-  {% if missing.year %}<div><h3>{% if request.can_edit %}<a href="#details">Details for {{ year }}</a>{% else %}Details for {{ year }}{% endif %}</h3><ul class="reasons">{% for m in missing.year %}<li>{{ m }}</li>{% endfor %}</ul></div>{% endif %}
+  <h2>{% translate "What the report still needs" %}</h2>
+  {% if missing.cannot %}<div><h3>{% translate "Smeltmark can't report this yet" %}</h3><ul class="reasons">{% for m in missing.cannot %}<li>{{ m|t }}</li>{% endfor %}</ul></div>{% endif %}
+  {% if missing.emissions %}<div><h3><a href="{% url 'emissions_year' year %}">{% translate "Emissions" %}</a></h3><ul class="reasons">{% for m in missing.emissions %}<li>{{ m|t }}</li>{% endfor %}</ul></div>{% endif %}
+  {% if missing.checks %}<div><h3><a href="{% url 'checks_year' year %}">{% translate "Checks" %}</a></h3><ul class="reasons">{% for m in missing.checks %}<li>{{ m|t }}</li>{% endfor %}</ul></div>{% endif %}
+  {% if missing.plant %}<div><h3><a href="{% if request.can_edit %}{% url 'plant_edit' %}{% else %}{% url 'plant' %}{% endif %}">{% translate "Plant" %}</a></h3><ul class="reasons">{% for m in missing.plant %}<li>{{ m|t }}</li>{% endfor %}</ul></div>{% endif %}
+  {% if missing.year %}<div><h3>{% if request.can_edit %}<a href="#details">{% blocktranslate %}Details for {{ year }}{% endblocktranslate %}</a>{% else %}{% blocktranslate %}Details for {{ year }}{% endblocktranslate %}{% endif %}</h3><ul class="reasons">{% for m in missing.year %}<li>{{ m|t }}</li>{% endfor %}</ul></div>{% endif %}
 </section>
 {% elif not run.whole_year %}
-<p class="note plain">{{ year }} isn't over, so this makes a draft up to {{ run.through|date:"F" }}. Every page of it says so. Your verifier needs the one for the whole year.</p>
+<p class="note plain">{% blocktranslate with through=run.through|date:"F" %}{{ year }} isn't over, so this makes a draft up to {{ through }}. Every page of it says so. Your verifier needs the one for the whole year.{% endblocktranslate %}</p>
 {% endif %}
 {% if reports %}
 <section class="stacked">
-  <h2>Reports made</h2>
-  {% if not current %}<p class="note plain">Version {{ reports.0.version }} no longer matches what is recorded.{% if request.can_edit %} Make a new one before you send it.{% endif %}</p>{% endif %}
+  <h2>{% translate "Reports made" %}</h2>
+  {% if not current %}<p class="note plain">{% blocktranslate with reports_version=reports.0.version %}Version {{ reports_version }} no longer matches what is recorded.{% endblocktranslate %}{% if request.can_edit %} {% translate "Make a new one before you send it." %}{% endif %}</p>{% endif %}
   <ul class="entries">
     {% for r in reports %}
     <li class="unpainted">
       <div>
-        <strong>Version {{ r.version }}{% if r.draft %}, draft{% endif %}</strong>
-        <p class="files"><a href="{% url 'report_file' r.id %}" aria-label="Full report, version {{ r.version }}">Full report</a>{% if r.summary_file %} <a href="{% url 'report_summary' r.id %}" aria-label="Summary, version {{ r.version }}">Summary</a>{% endif %} <a href="{% url 'eu_file' r.id %}" aria-label="EU Excel file, version {{ r.version }}">EU Excel file</a></p>
-        <p>January{% if r.run.through.month > 1 %} to {{ r.run.through|date:"F" }}{% endif %} {{ r.year }}</p>
-        <small>Made {{ r.made_at|date:"j M Y, H:i" }} by {{ r.made_by.email }} from <a href="{% url 'run' r.run_id %}">this calculation</a></small>
-        <small class="hash">Full report, SHA-256 {{ r.sha256 }}</small>
-        {% if r.summary_sha256 %}<small class="hash">Summary, SHA-256 {{ r.summary_sha256 }}</small>{% endif %}
+        <strong>{% if r.draft %}{% blocktranslate with r_version=r.version %}Version {{ r_version }}, draft{% endblocktranslate %}{% else %}{% blocktranslate with r_version=r.version %}Version {{ r_version }}{% endblocktranslate %}{% endif %}</strong>
+        <p class="files"><a href="{% url 'report_file' r.id %}" aria-label="{% blocktranslate with r_version=r.version %}Full report, version {{ r_version }}{% endblocktranslate %}">{% translate "Full report" %}</a>{% if r.summary_file %} <a href="{% url 'report_summary' r.id %}" aria-label="{% blocktranslate with r_version=r.version %}Summary, version {{ r_version }}{% endblocktranslate %}">{% translate "Summary" %}</a>{% endif %} <a href="{% url 'eu_file' r.id %}" aria-label="{% blocktranslate with r_version=r.version %}EU Excel file, version {{ r_version }}{% endblocktranslate %}">{% translate "EU Excel file" %}</a></p>
+        <p>{% if r.run.through.month > 1 %}{% blocktranslate with through=r.run.through|date:"F" year=r.year %}January to {{ through }} {{ year }}{% endblocktranslate %}{% else %}{% blocktranslate with year=r.year %}January {{ year }}{% endblocktranslate %}{% endif %}</p>
+        <small>{% url 'run' r.run_id as link1 %}{% blocktranslate with made_at=r.made_at|date:"j M Y, H:i" made_by_email=r.made_by.email %}Made {{ made_at }} by {{ made_by_email }} from <a href="{{ link1 }}">this calculation</a>{% endblocktranslate %}</small>
+        <small class="hash">{% blocktranslate with sha256=r.sha256 %}Full report, SHA-256 {{ sha256 }}{% endblocktranslate %}</small>
+        {% if r.summary_sha256 %}<small class="hash">{% blocktranslate with summary_sha256=r.summary_sha256 %}Summary, SHA-256 {{ summary_sha256 }}{% endblocktranslate %}</small>{% endif %}
       </div>
     </li>
     {% endfor %}
@@ -50,29 +50,29 @@
 {% endif %}
 {% if reports %}
 <section class="stacked" id="binder">
-  <h2>Evidence binder</h2>
-  <p>One ZIP file for your verifier: the report, the monitoring plan and every document behind the numbers. Its index says which document each number comes from and who confirmed it. It shows everything you bought and made, so don't send it to buyers.</p>
+  <h2>{% translate "Evidence binder" %}</h2>
+  <p>{% translate "One ZIP file for your verifier: the report, the monitoring plan and every document behind the numbers. Its index says which document each number comes from and who confirmed it. It shows everything you bought and made, so don't send it to buyers." %}</p>
   {% if not current %}
-  <p class="note plain">A binder can be made once the report above matches what is recorded.</p>
+  <p class="note plain">{% translate "A binder can be made once the report above matches what is recorded." %}</p>
   {% elif plan_problem %}
-  <p class="note plain">{{ plan_problem }} <a href="{% url 'plan_year' year %}">Open the monitoring plan</a></p>
+  <p class="note plain">{% url 'plan_year' year as link1 %}{% blocktranslate with plan_problem=plan_problem|t %}{{ plan_problem }} <a href="{{ link1 }}">Open the monitoring plan</a>{% endblocktranslate %}</p>
   {% elif request.can_edit %}
   <form method="post" action="{% url 'binder_make' year %}">{% csrf_token %}
-    <button {% if binder_current %}class="quiet"{% endif %}>Make {% if not run.whole_year %}a draft binder{% else %}the binder{% endif %}</button>
-    <p class="hint">Got calibration certificates or stock counts? <a href="{% url 'documents' %}?kind=evidence">Add them as other evidence</a> first.</p>
+    <button {% if binder_current %}class="quiet"{% endif %}>{% if not run.whole_year %}{% translate "Make a draft binder" %}{% else %}{% translate "Make the binder" %}{% endif %}</button>
+    <p class="hint">{% url 'documents' as link1 %}{% blocktranslate %}Got calibration certificates or stock counts? <a href="{{ link1 }}?kind=evidence">Add them as other evidence</a> first.{% endblocktranslate %}</p>
   </form>
   {% endif %}
   {% if binders %}
-  {% if not binder_current %}<p class="note plain">Binder version {{ binders.0.version }} no longer matches what is recorded.</p>{% endif %}
+  {% if not binder_current %}<p class="note plain">{% blocktranslate with binders_version=binders.0.version %}Binder version {{ binders_version }} no longer matches what is recorded.{% endblocktranslate %}</p>{% endif %}
   <ul class="entries">
     {% for b in binders %}
     <li class="unpainted">
       <div>
-        <strong>Version {{ b.version }}{% if b.draft %}, draft{% endif %}</strong>
-        <p class="files"><a href="{% url 'binder_file' b.id %}" aria-label="Download binder, version {{ b.version }}">Download, {{ b.size|filesizeformat }}</a> <a href="{% url 'binder_index' b.id %}" aria-label="Index of binder, version {{ b.version }}">Index</a></p>
-        <p>Report version {{ b.report.version }}, plan version {{ b.plan.version }}, {{ b.details.documents|length }} document{{ b.details.documents|length|pluralize }}</p>
-        <small>Made {{ b.made_at|date:"j M Y, H:i" }} by {{ b.made_by.email }}</small>
-        <small class="hash">Index, SHA-256 {{ b.sha256 }}</small>
+        <strong>{% if b.draft %}{% blocktranslate with b_version=b.version %}Version {{ b_version }}, draft{% endblocktranslate %}{% else %}{% blocktranslate with b_version=b.version %}Version {{ b_version }}{% endblocktranslate %}{% endif %}</strong>
+        <p class="files">{% url 'binder_file' b.id as link1 %}{% url 'binder_index' b.id as link2 %}{% blocktranslate with b_version=b.version size=b.size|filesizeformat %}<a href="{{ link1 }}" aria-label="Download binder, version {{ b_version }}">Download, {{ size }}</a> <a href="{{ link2 }}" aria-label="Index of binder, version {{ b_version }}">Index</a>{% endblocktranslate %}</p>
+        <p>{% blocktranslate count n=b.details.documents|length with report=b.report.version plan=b.plan.version %}Report version {{ report }}, plan version {{ plan }}, {{ n }} document{% plural %}Report version {{ report }}, plan version {{ plan }}, {{ n }} documents{% endblocktranslate %}</p>
+        <small>{% blocktranslate with made_at=b.made_at|date:"j M Y, H:i" made_by_email=b.made_by.email %}Made {{ made_at }} by {{ made_by_email }}{% endblocktranslate %}</small>
+        <small class="hash">{% blocktranslate with sha256=b.sha256 %}Index, SHA-256 {{ sha256 }}{% endblocktranslate %}</small>
       </div>
     </li>
     {% endfor %}
@@ -80,24 +80,24 @@
   {% endif %}
 </section>
 <section class="stacked">
-  <h2>Share links</h2>
-  <p>Send your verifier the binder, or a buyer the summary, with a link that stops working on a day you choose. You see when they open it.</p>
-  <div><a class="button quiet" href="{% url 'shares' %}">{% if request.can_edit %}Share{% else %}See what is shared{% endif %}</a></div>
+  <h2>{% translate "Share links" %}</h2>
+  <p>{% translate "Send your verifier the binder, or a buyer the summary, with a link that stops working on a day you choose. You see when they open it." %}</p>
+  <div><a class="button quiet" href="{% url 'shares' %}">{% if request.can_edit %}{% translate "Share" %}{% else %}{% translate "See what is shared" %}{% endif %}</a></div>
 </section>
 {% endif %}
 {% if request.can_edit %}
 <form method="post" action="{% url 'report_details' year %}" class="stacked report-details" id="details">{% csrf_token %}
-  <h2>Details for {{ year }}</h2>
+  <h2>{% blocktranslate %}Details for {{ year }}{% endblocktranslate %}</h2>
   {% include "core/fields.html" %}
   {% for g in goods %}
   <fieldset>
-    <legend>{{ g.title }}</legend>
-    {% if forloop.first %}<p class="hint">Take these from your lab or spectrometer records, as the average over the year. Percentages are by weight. Enter 0 if there is none.</p>{% endif %}
-    {% for e in g.non_field_errors %}<p class="problem" role="alert">{{ e }}</p>{% endfor %}
+    <legend>{{ g.title|t }}</legend>
+    {% if forloop.first %}<p class="hint">{% translate "Take these from your lab or spectrometer records, as the average over the year. Percentages are by weight. Enter 0 if there is none." %}</p>{% endif %}
+    {% for e in g.non_field_errors %}<p class="problem" role="alert">{{ e|t }}</p>{% endfor %}
     <div class="mix">{% for field in g %}{% include "core/field.html" %}{% endfor %}</div>
   </fieldset>
   {% endfor %}
-  <div><button {% if not missing %}class="quiet"{% endif %}>Save details</button></div>
+  <div><button {% if not missing %}class="quiet"{% endif %}>{% translate "Save details" %}</button></div>
 </form>
 {% endif %}
 {% endblock %}

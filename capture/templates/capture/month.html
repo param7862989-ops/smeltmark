@@ -5,12 +5,12 @@
 {% block content %}
 <div class="title-row">
   <h1>{{ month|date:"F Y" }}</h1>
-  <nav class="years" aria-label="Month">
+  <nav class="years" aria-label="{% translate "Month" %}">
     {% if older %}<a href="{% url 'month' older.year older.month %}">{{ older|date:"M Y" }}</a>{% endif %}
     {% if newer %}<a href="{% url 'month' newer.year newer.month %}">{{ newer|date:"M Y" }}</a>{% endif %}
-    <a href="{% url 'year' month.year %}">All of {{ month.year }}</a>
+    <a href="{% url 'year' month.year %}">{% blocktranslate with year=month.year %}All of {{ year }}{% endblocktranslate %}</a>
   </nav>
-  {% if request.can_edit and has_process %}<a class="button quiet" href="{% url 'entry_manual' %}?month={{ month|date:'Y-m-d' }}">Enter a number by hand</a>{% endif %}
+  {% if request.can_edit and has_process %}<a class="button quiet" href="{% url 'entry_manual' %}?month={{ month|date:'Y-m-d' }}">{% translate "Enter a number by hand" %}</a>{% endif %}
 </div>
 {% regroup entries by process as groups %}
 {% for g in groups %}
@@ -22,23 +22,23 @@
       <span class="paint"></span>
       <div>
         <strong>{{ e.quantity|amount }} {{ e.unit }}</strong>
-        <p>{{ e.get_item_display }}</p>
+        <p>{{ e.get_item_display|t }}</p>
         {% include "capture/_maker.html" %}
       </div>
       <div>
-        {% if e.document %}<a href="{% url 'document' e.document_id %}">{{ e.document }}</a>{% else %}<p>Entered by hand</p>{% endif %}
+        {% if e.document %}<a href="{% url 'document' e.document_id %}">{{ e.document }}</a>{% else %}<p>{% translate "Entered by hand" %}</p>{% endif %}
         {% if e.note %}<p>{{ e.note }}</p>{% endif %}
-        <small>Confirmed by {{ e.confirmed_by.email }}, {{ e.confirmed_at|date:"j M Y" }}</small>
+        <small>{% blocktranslate with confirmed_by_email=e.confirmed_by.email confirmed_at=e.confirmed_at|date:"j M Y" %}Confirmed by {{ confirmed_by_email }}, {{ confirmed_at }}{% endblocktranslate %}</small>
       </div>
-      {% if request.can_edit %}<a href="{% url 'entry' e.id %}" aria-label="Edit {{ e }}">Edit</a>{% endif %}
+      {% if request.can_edit %}<a href="{% url 'entry' e.id %}" aria-label="{% blocktranslate with what=e|t %}Edit {{ what }}{% endblocktranslate %}">{% translate "Edit" %}</a>{% endif %}
     </li>
     {% endfor %}
   </ul>
 </section>
 {% empty %}
 <div class="empty">
-  <h2>Nothing recorded for this month</h2>
-  {% if request.can_edit %}<p><a href="{% url 'documents' %}">Open a document</a> from this month and confirm the numbers on it.</p>{% endif %}
+  <h2>{% translate "Nothing recorded for this month" %}</h2>
+  {% if request.can_edit %}<p>{% url 'documents' as link1 %}{% blocktranslate %}<a href="{{ link1 }}">Open a document</a> from this month and confirm the numbers on it.{% endblocktranslate %}</p>{% endif %}
 </div>
 {% endfor %}
 {% endblock %}

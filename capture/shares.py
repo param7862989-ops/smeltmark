@@ -9,6 +9,7 @@ import uuid
 from django.core.signing import BadSignature, Signer
 
 from core import otp
+from core.words import say, t
 
 from .models import ShareLink
 
@@ -34,8 +35,13 @@ def send_code(link: ShareLink) -> bool:
     return otp.send_code(
         f"share:{link.id}",
         link.email,
-        "Your code to open a shared file",
-        f"{link.organisation.name} shared a file with you on Smeltmark. Your code is {{}}.",
+        t(say("Your code to open a shared file")),
+        t(
+            say(
+                "%(company)s shared a file with you on Smeltmark. Your code is {}.",
+                company=link.organisation.name,
+            )
+        ),
         DIGITS,
     )
 

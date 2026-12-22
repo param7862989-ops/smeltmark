@@ -18,6 +18,7 @@ from core import audit, otp
 from core.access import edit_required, org_required
 from core.models import AuditEvent
 from core.tenancy import tenant
+from core.words import say, t
 
 from . import binder
 from . import shares as work
@@ -79,7 +80,9 @@ def _add(request):
             email=link.email,
             expires_at=link.expires_at.isoformat(),
         )
-    messages.success(request, f"Link made. Copy it below and send it to {link.name}.")
+    messages.success(
+        request, t(say("Link made. Copy it below and send it to %(name)s.", name=link.name))
+    )
     return redirect("shares")
 
 
@@ -99,7 +102,7 @@ def withdraw(request, link_id):
                 link=str(link.id),
                 email=link.email,
             )
-    messages.success(request, f"The link for {link.name} no longer works.")
+    messages.success(request, t(say("The link for %(name)s no longer works.", name=link.name)))
     return redirect("shares")
 
 
@@ -143,25 +146,25 @@ def _files(link) -> dict:
     if link.report:
         return {
             "summary": (
-                "Summary of the emissions report",
-                "PDF: emissions per tonne of each product, and how they were worked out",
+                say("Summary of the emissions report"),
+                say("PDF: emissions per tonne of each product, and how they were worked out"),
                 lambda: report_pdf(link.report, summary=True),
             )
         }
     made = link.binder
     return {
         "binder": (
-            "Evidence binder",
-            "ZIP: everything below, and every document behind the numbers",
+            say("Evidence binder"),
+            say("ZIP: everything below, and every document behind the numbers"),
             lambda: binder_zip(made),
         ),
         "index": (
-            "Index of the binder",
-            "PDF: which document each number comes from, and who confirmed it",
+            say("Index of the binder"),
+            say("PDF: which document each number comes from, and who confirmed it"),
             lambda: index_pdf(made),
         ),
-        "report": ("Emissions report", "PDF", lambda: report_pdf(made.report)),
-        "plan": ("Monitoring plan", "PDF", lambda: plan_pdf(made.plan)),
+        "report": (say("Emissions report"), "PDF", lambda: report_pdf(made.report)),
+        "plan": (say("Monitoring plan"), "PDF", lambda: plan_pdf(made.plan)),
     }
 
 
@@ -190,16 +193,16 @@ def opened(request, link, token):
             request.session.cycle_key()
             request.session[f"share:{link.id}"] = time.time() + STAYS_OPEN
             return redirect("share", token)
-        error = "That code is wrong or has expired."
+        error = say("That code is wrong or has expired.")
     elif request.method == "POST":
         try:
             sent = work.send_code(link)
         except otp.NotSent:
-            error = "The email couldn't be sent. Try again in a few minutes."
+            error = say("The email couldn't be sent. Try again in a few minutes.")
         else:
             if sent:
                 return redirect(reverse("share", args=[token]) + "?sent=1")
-            error = "Too many codes were sent. Try again in an hour."
+            error = say("Too many codes were sent. Try again in an hour.")
     context = {
         "link": link,
         "email": work.masked(link.email),
@@ -222,7 +225,9 @@ def opened_file(request, link, token, name):
     try:
         response = send()
     except binder.Damaged:
-        messages.error(request, "This file can't be opened. Ask the person who sent the link.")
+        messages.error(
+            request, t(say("This file can't be opened. Ask the person who sent the link."))
+        )
         return redirect("share", token)
     _log(link, "share.download", file=title)
     return response

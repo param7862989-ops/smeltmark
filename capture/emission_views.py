@@ -9,6 +9,7 @@ from django.utils.timezone import localdate
 from django.views.decorators.http import require_GET, require_POST
 
 from core.access import edit_required, org_required
+from core.words import say, t
 
 from . import emissions as work
 from .forms import FIRST_MONTH
@@ -84,10 +85,21 @@ def calculate(request, year):
     try:
         made, new = work.calculate(request.org, request.user, year)
     except work.Refused:
-        messages.error(request, f"{year} can't be calculated yet. The reasons are below.")
+        messages.error(
+            request, t(say("%(year)s can't be calculated yet. The reasons are below.", year=year))
+        )
         return redirect("emissions_year", year)
     if new:
-        messages.success(request, f"Calculated {year} up to {made.through:%B}.")
+        messages.success(
+            request,
+            t(
+                say(
+                    "Calculated %(year)s up to %(month)s.",
+                    year=year,
+                    month=say(f"{made.through:%B}"),
+                )
+            ),
+        )
     else:
-        messages.success(request, "Nothing has changed since the last calculation.")
+        messages.success(request, t(say("Nothing has changed since the last calculation.")))
     return redirect("emissions_year", year)

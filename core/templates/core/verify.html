@@ -1,17 +1,17 @@
 {% extends "core/base.html" %}
-{% block title %}Enter your code{% endblock %}
+{% block title %}{% translate "Enter your code" %}{% endblock %}
 {% block content %}
 <div class="narrow">
-  <h1>Enter your code</h1>
-  <p>If {{ email }} has an account, we've emailed it a 6-digit code.</p>
-  {% if error %}<p class="note error" role="alert">{{ error }}</p>{% endif %}
+  <h1>{% translate "Enter your code" %}</h1>
+  <p>{% blocktranslate %}If {{ email }} has an account, we've emailed it a 6-digit code.{% endblocktranslate %}</p>
+  {% if error %}<p class="note error" role="alert">{{ error|t }}</p>{% endif %}
   <form method="post" class="stacked">{% csrf_token %}
     <div class="field">
-      <label for="code">Code</label>
+      <label for="code">{% translate "Code" %}</label>
       <input id="code" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code" autofocus>
     </div>
-    <div><button>Log in</button></div>
+    <div><button>{% translate "Log in" %}</button></div>
   </form>
-  <p><a href="{% url 'login' %}">Use a different email</a></p>
+  <p><a href="{% url 'login' %}">{% translate "Use a different email" %}</a></p>
 </div>
 {% endblock %}

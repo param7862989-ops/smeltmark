@@ -28,6 +28,7 @@ from cbam_engine import (
 from cbam_engine.defaults import EXEMPT
 from cbam_engine.factors import TABLE_3, TABLE_5
 from core import audit
+from core.words import say, stored
 
 from . import checks
 from .models import (
@@ -49,6 +50,30 @@ RULESET, FACTORS = EU_2025_2547_V2, IN_2026_V2
 # burns off here. This marks the second one's id.
 CARBON = ":carbon"
 ZERO = Decimal(0)
+
+
+# Kept in a calculation in English and put into the reader's language on the page.
+WORKED_OUT = stored("Worked out for %(process)s on this page")
+ZERO_FROM = stored("Made in %(country)s, so it counts as zero")
+MAKERS_OWN = stored("%(maker)s's %(year)s figures, verified by %(verifier)s")
+EU_DEFAULT = stored(
+    "EU default value for %(country)s, because there are no verified figures for %(year)s"
+)
+CARBON_IN = stored("Carbon in %(item)s")
+AVERAGED = stored(
+    "This maker's is %(rate)s. Makers of CN %(code)s are averaged by weight: "
+    "(EU) 2025/2547, Article 14(2)"
+)
+KEPT = (  # the same, without anything filled in
+    say("Standard factor for this fuel"),
+    say("Counted as pure rock"),
+    say("Standard carbon content"),
+    say("Carbon content from laboratory analyses"),
+    say("Carbon content from the supplier's test certificate"),
+    say("Carbon that stayed in what was made"),
+    say("other countries"),
+    say("coal"),
+)
 
 
 @dataclass
@@ -79,7 +104,7 @@ def gather(year: int) -> Plan:
     coming, and fuel without its steel would push the figure up."""
     finished = checks.finished_months(year)
     if not finished:
-        return Plan(None, problems=[f"No month of {year} is over yet."])
+        return Plan(None, problems=[say("No month of %(year)s is over yet.", year=year)])
     plan = Plan(finished[-1])
     entries = (
         ActivityRecord.objects.filter(month__in=finished, quantity__gt=0)
@@ -96,11 +121,14 @@ def gather(year: int) -> Plan:
     for s in plan.steps:
         for other in {o.made_in for o in s.own} - made:
             plan.problems.append(
-                f"{plan.processes[s.production.id]} used something made in "
-                f"{Process.objects.get(pk=other)}, which has no steel made recorded."
+                say(
+                    "%(process)s used something made in %(other)s, which has no steel made recorded.",
+                    process=plan.processes[s.production.id],
+                    other=Process.objects.get(pk=other),
+                )
             )
     if not plan.steps and not plan.problems:
-        plan.problems.append(f"No steel made is recorded for {year} yet.")
+        plan.problems.append(say("No steel made is recorded for %(year)s yet.", year=year))
     return plan
 
 
@@ -112,14 +140,19 @@ def _add(plan, process, figures, year) -> None:
     if not made:
         if any(e.kind != "electricity_bill" for e in entries):
             plan.problems.append(
-                f"{process} used fuel or material in {year} but made no steel, so there is "
-                "nothing to share its emissions over."
+                say(
+                    "%(process)s used fuel or material in %(year)s but made no steel, so there is nothing to share its emissions over.",
+                    process=process,
+                    year=year,
+                )
             )
         return
     if any(RULESET.counts_indirect(code) for code in process.cn_codes):
         plan.problems.append(
-            f"{process} makes iron ore pellets or sinter, which also count electricity. "
-            "Smeltmark can't calculate those yet."
+            say(
+                "%(process)s makes iron ore pellets or sinter, which also count electricity. Smeltmark can't calculate those yet.",
+                process=process,
+            )
         )
     fuels = []
     for e in burned:
@@ -130,14 +163,15 @@ def _add(plan, process, figures, year) -> None:
     for e in carried:
         if e.made_in:
             own.append(OwnPrecursor(str(e.pk), q(e.quantity, e.unit), str(e.made_in_id)))
-            plan.basis[str(e.pk)] = Basis(f"Worked out for {e.made_in} on this page")
+            plan.basis[str(e.pk)] = Basis(WORKED_OUT % {"process": e.made_in})
             continue
         try:
             direct, verified, basis = _per_tonne(e.good, figures.get(e.good_id), year)
         except ValueError:
-            problem = (
-                f"The EU lists no default value for {e.good}. Check its CN code, "
-                f"{e.good.cn_code_display}."
+            problem = say(
+                "The EU lists no default value for %(good)s. Check its CN code, %(code)s.",
+                good=e.good,
+                code=e.good.cn_code_display,
             )
             if problem not in plan.problems:
                 plan.problems.append(problem)
@@ -218,13 +252,13 @@ def _per_tonne(good, figures, year):
             q(0, "tCO2/t"),
             True,
             Basis(
-                f"Made in {good.get_country_display()}, so it counts as zero",
+                ZERO_FROM % {"country": good.get_country_display()},
                 ("(EU) 2025/2547, Annex III, point B",),
             ),
         )
     if figures:
         basis = Basis(
-            f"{good.maker}'s {year} figures, verified by {figures.verifier}",
+            MAKERS_OWN % {"maker": good.maker, "year": year, "verifier": figures.verifier},
             ("(EU) 2025/2547, Annex II, point A.1(4)",),
             str(figures.document_id),
         )
@@ -236,7 +270,7 @@ def _per_tonne(good, figures, year):
         f"plus the {RULESET.mark_up(year):.0%} mark-up for {year}"
     )
     basis = Basis(
-        f"EU default value for {origin}, because there are no verified figures for {year}",
+        EU_DEFAULT % {"country": origin, "year": year},
         (source,),
     )
     return default.value, False, basis
@@ -263,7 +297,7 @@ def prepare(year: int):
         return plan, calculate_plant(plan.steps, RULESET)
     except Circular:
         raise Refused(
-            ["Two processes each use what the other made, so neither can be worked out first."]
+            [say("Two processes each use what the other made, so neither can be worked out first.")]
         ) from None
 
 
@@ -372,7 +406,7 @@ def _process(plan, answer, pid, result) -> dict:
         "emissions": _digits(total),
         "per_tonne": _digits(result.see_total.quantity.value),
         "default_share": _digits(answer.default_share[pid]),
-        "left_out": "the carbon in the metal, if this process melts any" if other else "",
+        "left_out": say("the carbon in the metal, if this process melts any") if other else "",
         "not_recorded": _not_recorded(process, entries),
         "below_zero": sum(own) < 0,
         "lines": lines,
@@ -421,15 +455,13 @@ def _line(plan, answer, inputs) -> dict:
     own_rate = _own_rate(plan, key)
     if counted and own_rate is not None and own_rate != counted.value:
         references.append(
-            f"This maker's is {own_rate.normalize():f}. Makers of CN "
-            f"{format_cn(first.good.cn_code)} are averaged by weight: "
-            "(EU) 2025/2547, Article 14(2)"
+            AVERAGED % {"rate": f"{own_rate.normalize():f}", "code": format_cn(first.good.cn_code)}
         )
     label, maker = first.get_item_display(), ""
     if leaves:
         label = "Carbon that stayed in what was made"
     elif carbon and first.item not in ADDED_CARBON:
-        label = f"Carbon in {label[0].lower()}{label[1:]}"
+        label = CARBON_IN % {"item": label[0].lower() + label[1:]}
     elif not carbon:
         maker = str(first.made_in or (first.good.made_by if first.good else ""))
     readings = {r.pk: r for id, _ in inputs for r in plan.basis[id].readings}

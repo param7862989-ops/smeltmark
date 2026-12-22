@@ -1,0 +1,2977 @@
+# Hindi for Smeltmark. Written by hand: never run makemessages, which can't see all of it.
+# After a change: uv run python manage.py compilemessages -l hi -i .venv
+msgid ""
+msgstr ""
+"Project-Id-Version: Smeltmark\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: hi\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "%(a)s and %(b)s"
+msgstr "%(a)s और %(b)s"
+
+msgid "%(a)s or %(b)s"
+msgstr "%(a)s या %(b)s"
+
+msgid "%(amount)s %(unit)s at %(rate)s t CO2e per %(per)s"
+msgstr "%(amount)s %(unit)s, %(rate)s t CO2e प्रति %(per)s की दर से"
+
+msgid "%(binder)s made."
+msgstr "%(binder)s: बन गया।"
+
+msgid "%(calculated_at)s by %(calculated_by_email)s"
+msgstr "%(calculated_at)s, %(calculated_by_email)s द्वारा"
+
+msgid "%(carbon)s%% carbon"
+msgstr "%(carbon)s%% कार्बन"
+
+msgid "%(code)s is what this process sells or passes on, so it doesn't belong here."
+msgstr "%(code)s वह है जो यह प्रक्रिया बेचती है या आगे देती है, इसलिए वह यहाँ नहीं आता।"
+
+msgid "%(code)s isn't iron or steel. Smeltmark covers codes that start with 72, 73 or 2601 for now."
+msgstr "%(code)s आयरन या स्टील नहीं है। Smeltmark अभी 72, 73 या 2601 से शुरू होने वाले कोड ही लेता है।"
+
+msgid "%(company)s shared a file with you on Smeltmark. Your code is {}."
+msgstr "%(company)s ने Smeltmark पर आपके साथ एक फ़ाइल शेयर की है। आपका कोड {} है।"
+
+msgid "%(contact_name)s, <a href=\"mailto:%(contact_email)s\">%(contact_email)s</a>. Write from the email address you use with Smeltmark, or the one a link was sent to, so we can find your details."
+msgstr "%(contact_name)s, <a href=\"mailto:%(contact_email)s\">%(contact_email)s</a>। उसी ईमेल पते से लिखें जिससे आप Smeltmark इस्तेमाल करते हैं या जिस पर लिंक भेजा गया था, ताकि हम आपकी जानकारी ढूँढ सकें।"
+
+msgid "%(default_share)s of it rests on EU default values."
+msgstr "इसका %(default_share)s हिस्सा EU के डिफ़ॉल्ट मानों पर टिका है।"
+
+msgid "%(details)s of %(details2)s still to write."
+msgstr "%(details2)s में से %(details)s अभी लिखने बाकी हैं।"
+
+msgid "%(direct)s direct"
+msgstr "%(direct)s प्रत्यक्ष"
+
+msgid "%(doc)s has already been withdrawn."
+msgstr "%(doc)s पहले ही वापस लिया जा चुका है।"
+
+msgid "%(doc)s was withdrawn. It is kept, at the end of this list."
+msgstr "%(doc)s वापस ले लिया गया। यह इस सूची के अंत में रखा है।"
+
+msgid "%(doc)s wasn't withdrawn: %(used)s numbers taken from it are still recorded. Remove them first."
+msgstr "%(doc)s वापस नहीं लिया गया: इससे ली गई %(used)s संख्याएँ अभी दर्ज हैं। पहले उन्हें हटाएँ।"
+
+msgid "%(doc)s wasn't withdrawn: 1 number taken from it is still recorded. Remove it first."
+msgstr "%(doc)s वापस नहीं लिया गया: इससे ली गई 1 संख्या अभी दर्ज है। पहले उसे हटाएँ।"
+
+msgid "%(document)s withdrawn"
+msgstr "%(document)s वापस लिया गया"
+
+msgid "%(emissions)s t CO2e"
+msgstr "%(emissions)s t CO2e"
+
+msgid "%(emissions)s tonnes of CO2e over %(output)s tonnes made. The same figure holds for every CN code this process makes: %(cn_codes)s."
+msgstr "%(output)s टन उत्पादन पर %(emissions)s टन CO2e। इस प्रक्रिया में बनने वाले हर CN कोड के लिए यही आँकड़ा लागू है: %(cn_codes)s।"
+
+msgid "%(first)s %(month)s to %(last)s %(until)s"
+msgstr "%(first)s %(month)s से %(last)s %(until)s"
+
+msgid "%(good)s (%(code)s)"
+msgstr "%(good)s (%(code)s)"
+
+msgid "%(good)s has numbers recorded against it, so it can't be removed."
+msgstr "%(good)s पर संख्याएँ दर्ज हैं, इसलिए इसे हटाया नहीं जा सकता।"
+
+msgid "%(good)s, %(year)s"
+msgstr "%(good)s, %(year)s"
+
+msgid "%(item)s (%(process)s)"
+msgstr "%(item)s (%(process)s)"
+
+msgid "%(item)s for %(process)s in %(month)s"
+msgstr "%(item)s, %(process)s, %(month)s"
+
+msgid "%(item)s from %(made_by)s"
+msgstr "%(item)s, निर्माता %(made_by)s"
+
+msgid "%(item)s is measured in %(units)s."
+msgstr "%(item)s इनमें मापा जाता है: %(units)s।"
+
+msgid "%(item)s, %(month)s, %(process)s"
+msgstr "%(item)s, %(month)s, %(process)s"
+
+msgid "%(item)s, %(process)s"
+msgstr "%(item)s, %(process)s"
+
+msgid "%(item)s, %(process)s: %(lacks)s."
+msgstr "%(item)s, %(process)s: %(lacks)s।"
+
+msgid "%(kind)s, withdrawn: %(reason)s"
+msgstr "%(kind)s, वापस लिया गया: %(reason)s"
+
+msgid "%(link)s, draft"
+msgstr "%(link)s, ड्राफ़्ट"
+
+msgid "%(made)s made."
+msgstr "%(made)s: बन गया।"
+
+msgid "%(made_by)s is listed under %(item)s."
+msgstr "%(made_by)s इसके तहत दर्ज है: %(item)s।"
+
+msgid "%(maker)s's %(year)s figures, verified by %(verifier)s"
+msgstr "%(maker)s के %(year)s के आँकड़े, %(verifier)s द्वारा सत्यापित"
+
+msgid "%(measuring)s still to describe. They are the dashed ones below."
+msgstr "%(measuring)s का विवरण देना बाकी है। नीचे जिनकी रेखा टूटी हुई है, वे यही हैं।"
+
+msgid "%(month)s to %(until)s"
+msgstr "%(month)s से %(until)s"
+
+msgid "%(n)s documents added."
+msgstr "%(n)s दस्तावेज़ जोड़े गए।"
+
+msgid "%(n)s lab reading behind this"
+msgid_plural "%(n)s lab readings behind this"
+msgstr[0] "इसके पीछे %(n)s लैब रीडिंग"
+msgstr[1] "इसके पीछे %(n)s लैब रीडिंग"
+
+msgid "%(n)s number behind this"
+msgid_plural "%(n)s numbers behind this"
+msgstr[0] "इसके पीछे %(n)s संख्या"
+msgstr[1] "इसके पीछे %(n)s संख्याएँ"
+
+msgid "%(n)s number recorded"
+msgid_plural "%(n)s numbers recorded"
+msgstr[0] "%(n)s संख्या दर्ज"
+msgstr[1] "%(n)s संख्याएँ दर्ज"
+
+msgid "%(n)s pages"
+msgstr "%(n)s पेज"
+
+msgid "%(name)s is missing from the store."
+msgstr "%(name)s स्टोर में नहीं मिली।"
+
+msgid "%(name)s isn't the file that was added. It has been damaged."
+msgstr "%(name)s वह फ़ाइल नहीं है जो जोड़ी गई थी। वह ख़राब हो गई है।"
+
+msgid "%(name)s makes goods of different kinds (%(kinds)s). The EU file takes one kind for each process. Set them up as separate processes."
+msgstr "%(name)s में अलग-अलग किस्म का माल बनता है (%(kinds)s)। EU फ़ाइल हर प्रक्रिया के लिए एक ही किस्म लेती है। इन्हें अलग-अलग प्रक्रियाओं के रूप में सेट करें।"
+
+msgid "%(name)s removed."
+msgstr "%(name)s हटा दिया गया।"
+
+msgid "%(name)s uses steel from %(maker)s, which makes several CN codes. The EU file needs to know how much of each was used, and that isn't recorded."
+msgstr "%(name)s में %(maker)s का स्टील इस्तेमाल होता है, जो कई CN कोड बनाती है। EU फ़ाइल को जानना होता है कि हर एक का कितना इस्तेमाल हुआ, और यह दर्ज नहीं है।"
+
+msgid "%(name)s wasn't added. Use a PDF, JPEG or PNG file."
+msgstr "%(name)s नहीं जोड़ी गई। PDF, JPEG या PNG फ़ाइल इस्तेमाल करें।"
+
+msgid "%(name)s wasn't added: %(reason)s"
+msgstr "%(name)s नहीं जोड़ी गई: %(reason)s"
+
+msgid "%(name)s wasn't added: it is larger than %(max_bytes)s MB. Scan it at a lower quality or split it."
+msgstr "%(name)s नहीं जोड़ी गई: यह %(max_bytes)s MB से बड़ी है। इसे कम क्वालिटी पर स्कैन करें या हिस्सों में बाँटें।"
+
+msgid "%(name)s wasn't added: it was withdrawn as %(label)s. It can only come back as another kind of document."
+msgstr "%(name)s नहीं जोड़ी गई: इसे \"%(label)s\" के रूप में वापस लिया गया था। यह केवल किसी दूसरी तरह के दस्तावेज़ के रूप में वापस आ सकती है।"
+
+msgid "%(name)s wasn't added: someone else just added or replaced it. Reload the page."
+msgstr "%(name)s नहीं जोड़ी गई: किसी और ने अभी इसे जोड़ा या बदला है। पेज फिर से लोड करें।"
+
+msgid "%(name)s wasn't added: the same file is already here as %(same)s."
+msgstr "%(name)s नहीं जोड़ी गई: यही फ़ाइल यहाँ पहले से %(same)s नाम से है।"
+
+msgid "%(name)s: not written yet"
+msgstr "%(name)s: अभी नहीं लिखा गया"
+
+msgid "%(obj)s saved."
+msgstr "%(obj)s सेव हो गया।"
+
+msgid "%(organisation_name)s sees when you open the link and what you download."
+msgstr "%(organisation_name)s देख सकता है कि आपने लिंक कब खोला और क्या डाउनलोड किया।"
+
+msgid "%(organisation_name)s shared a file with you"
+msgstr "%(organisation_name)s ने आपके साथ एक फ़ाइल शेयर की है"
+
+msgid "%(plan_problem)s <a href=\"%(link1)s\">Open the monitoring plan</a>"
+msgstr "%(plan_problem)s <a href=\"%(link1)s\">निगरानी योजना खोलें</a>"
+
+msgid "%(process)s doesn't make %(code)s."
+msgstr "%(process)s में %(code)s नहीं बनता।"
+
+msgid "%(process)s has numbers recorded against it, so it can't be removed."
+msgstr "%(process)s पर संख्याएँ दर्ज हैं, इसलिए इसे हटाया नहीं जा सकता।"
+
+msgid "%(process)s has the route Other, so Smeltmark doesn't know whether it melts metal and can't say how its carbon is counted."
+msgstr "%(process)s का रूट \"अन्य\" है, इसलिए Smeltmark नहीं जानता कि इसमें धातु पिघलती है या नहीं, और यह नहीं बता सकता कि इसका कार्बन कैसे गिना जाता है।"
+
+msgid "%(process)s makes iron ore pellets or sinter, which also count electricity. Smeltmark can't calculate those yet."
+msgstr "%(process)s में लौह अयस्क के पेलेट या सिंटर बनते हैं, जिनमें बिजली भी गिनी जाती है। Smeltmark अभी उनकी गणना नहीं कर सकता।"
+
+msgid "%(process)s makes several. Choose which one this is."
+msgstr "%(process)s में कई बनते हैं। चुनें कि यह कौन-सा है।"
+
+msgid "%(process)s removed."
+msgstr "%(process)s हटा दिया गया।"
+
+msgid "%(process)s used fuel or material in %(year)s but made no steel, so there is nothing to share its emissions over."
+msgstr "%(process)s में %(year)s में ईंधन या माल इस्तेमाल हुआ पर स्टील नहीं बना, इसलिए उसका उत्सर्जन बाँटने के लिए कुछ नहीं है।"
+
+msgid "%(process)s used something made in %(other)s, which has no steel made recorded."
+msgstr "%(process)s में %(other)s का बना माल इस्तेमाल हुआ, पर वहाँ बना हुआ स्टील दर्ज नहीं है।"
+
+msgid "%(process)s: %(eu_file)s from default values in the EU file, %(report)s in your report"
+msgstr "%(process)s: EU फ़ाइल में %(eu_file)s डिफ़ॉल्ट मानों से, आपकी रिपोर्ट में %(report)s"
+
+msgid "%(process)s: %(lacks)s."
+msgstr "%(process)s: %(lacks)s।"
+
+msgid "%(replaces)s has already been replaced. Open its latest version instead."
+msgstr "%(replaces)s की जगह पहले ही नई फ़ाइल आ चुकी है। इसका सबसे नया वर्शन खोलें।"
+
+msgid "%(report)s made."
+msgstr "%(report)s: बन गई।"
+
+msgid "%(row)s is still used in the plan, so it can't be removed."
+msgstr "%(row)s योजना में अब भी इस्तेमाल हो रहा है, इसलिए इसे हटाया नहीं जा सकता।"
+
+msgid "%(row)s saved."
+msgstr "%(row)s सेव हो गया।"
+
+msgid "%(same)s is already in the list."
+msgstr "%(same)s पहले से सूची में है।"
+
+msgid "%(text)s isn't a CN code. Use all 8 digits: 7207 11 14."
+msgstr "%(text)s CN कोड नहीं है। पूरे 8 अंक लिखें: 7207 11 14।"
+
+msgid "%(uploaded_at)s by %(uploaded_by_email)s"
+msgstr "%(uploaded_at)s, %(uploaded_by_email)s द्वारा"
+
+msgid "%(value)s isn't in its list"
+msgstr "%(value)s उसकी सूची में नहीं है"
+
+msgid "%(what)s from %(maker)s"
+msgstr "%(what)s, निर्माता %(maker)s"
+
+msgid "%(x)s free allocation"
+msgstr "%(x)s मुफ़्त आवंटन"
+
+msgid "%(x)s indirect"
+msgstr "%(x)s अप्रत्यक्ष"
+
+msgid "%(year)s can't be calculated yet."
+msgstr "%(year)s की गणना अभी नहीं हो सकती।"
+
+msgid "%(year)s can't be calculated yet. The reasons are below."
+msgstr "%(year)s की गणना अभी नहीं हो सकती। कारण नीचे हैं।"
+
+msgid "%(year)s hasn't been calculated yet."
+msgstr "%(year)s की गणना अभी नहीं हुई है।"
+
+msgid "%(year)s isn't over, so this makes a draft up to %(through)s. Every page of it says so. Your verifier needs the one for the whole year."
+msgstr "%(year)s अभी पूरा नहीं हुआ है, इसलिए यह %(through)s तक का ड्राफ़्ट बनाएगा। इसके हर पेज पर यह लिखा होगा। आपके वेरिफ़ायर को पूरे साल की रिपोर्ट चाहिए।"
+
+msgid "(EU) 2025/2547, Annex II, point A.2(4)"
+msgstr "(EU) 2025/2547, अनुबंध II, बिंदु A.2(4)"
+
+msgid "- Select an option -"
+msgstr "चुनें"
+
+msgid "1 document added."
+msgstr "1 दस्तावेज़ जोड़ा गया।"
+
+msgid "8 digits, one per line."
+msgstr "8 अंक, हर लाइन में एक।"
+
+msgid "8 digits, one per line. Your EU buyer or customs agent has them."
+msgstr "8 अंक, हर लाइन में एक। ये आपके EU के ख़रीदार या कस्टम एजेंट के पास होते हैं।"
+
+msgid "8 digits. The first 6 are the same as the HSN code on the invoice. The maker or your customs agent can give you all 8."
+msgstr "8 अंक। पहले 6 वही हैं जो इनवॉइस पर HSN कोड में हैं। निर्माता या आपका कस्टम एजेंट पूरे 8 बता सकता है।"
+
+msgid "<a href=\"%(link1)s\" aria-label=\"Download binder, version %(b_version)s\">Download, %(size)s</a> <a href=\"%(link2)s\" aria-label=\"Index of binder, version %(b_version)s\">Index</a>"
+msgstr "<a href=\"%(link1)s\" aria-label=\"बाइंडर डाउनलोड करें, वर्शन %(b_version)s\">डाउनलोड करें, %(size)s</a> <a href=\"%(link2)s\" aria-label=\"बाइंडर की सूची, वर्शन %(b_version)s\">सूची</a>"
+
+msgid "<a href=\"%(link1)s\">%(year)s report</a>: %(direct)s direct"
+msgstr "<a href=\"%(link1)s\">%(year)s की रिपोर्ट</a>: %(direct)s प्रत्यक्ष"
+
+msgid "<a href=\"%(link1)s\">Open a document</a> from this month and confirm the numbers on it."
+msgstr "इस महीने का कोई <a href=\"%(link1)s\">दस्तावेज़ खोलें</a> और उसकी संख्याओं की पुष्टि करें।"
+
+msgid "<a href=\"%(link1)s\">Open the checks</a> to see where each problem is."
+msgstr "हर समस्या कहाँ है, यह देखने के लिए <a href=\"%(link1)s\">जाँच खोलें</a>।"
+
+msgid "<a href=\"%(link1)s\">Sample %(sample)s</a>: %(carbon)s%% carbon, %(period)s"
+msgstr "<a href=\"%(link1)s\">सैंपल %(sample)s</a>: %(carbon)s%% कार्बन, %(period)s"
+
+msgid "<strong>%(calculated_at)s</strong> (shown here)"
+msgstr "<strong>%(calculated_at)s</strong> (यहाँ दिख रही है)"
+
+msgid "<strong>%(per_tonne)s</strong> tonnes of CO2e per tonne made"
+msgstr "<strong>%(per_tonne)s</strong> टन CO2e प्रति टन उत्पादन"
+
+msgid "<strong>CO2 comes out at:</strong><br>%(emission_sources)s"
+msgstr "<strong>CO2 यहाँ से निकलती है:</strong><br>%(emission_sources)s"
+
+msgid "<strong>Not the final figure.</strong> It leaves out %(left_out)s. The EU method counts that too."
+msgstr "<strong>यह अंतिम आँकड़ा नहीं है।</strong> इसमें यह शामिल नहीं है: %(left_out)s। EU के तरीके में यह भी गिना जाता है।"
+
+msgid "<strong>Not the final figure.</strong> It uses steel from %(too_low_from)s, whose figure leaves something out."
+msgstr "<strong>यह अंतिम आँकड़ा नहीं है।</strong> इसमें %(too_low_from)s का स्टील इस्तेमाल हुआ है, जिसके आँकड़े में कुछ छूटा हुआ है।"
+
+msgid "<strong>Version %(v_version)s</strong> (shown here)"
+msgstr "<strong>वर्शन %(v_version)s</strong> (यहाँ दिख रहा है)"
+
+msgid "<strong>Withdrawn</strong> on %(withdrawn_at)s by %(withdrawn_by_email)s: %(reason)s. It is kept as it was added, but nothing is taken from it and it doesn't go into new evidence binders."
+msgstr "%(withdrawn_at)s को %(withdrawn_by_email)s ने इसे <strong>वापस ले लिया</strong>: %(reason)s। यह जैसा जोड़ा गया था वैसा ही रखा है, पर इससे कुछ नहीं लिया जाता और यह नए सबूत बाइंडर में नहीं जाता।"
+
+msgid "A binder can be made once the report above matches what is recorded."
+msgstr "जब ऊपर की रिपोर्ट दर्ज आँकड़ों से मेल खाएगी, तब बाइंडर बनाया जा सकेगा।"
+
+msgid "A code in India is IN and three more characters: INBHU."
+msgstr "भारत में कोड IN और तीन और अक्षर या अंक होता है: INBHU।"
+
+msgid "A second source, such as the furnace log against the invoices."
+msgstr "दूसरा स्रोत, जैसे इनवॉइस के मुकाबले फ़र्नेस का लॉग।"
+
+msgid "A sponge iron kiln can't run without coal or gas. Add the fuel invoices."
+msgstr "स्पंज आयरन किल्न कोयले या गैस के बिना नहीं चल सकती। ईंधन के इनवॉइस जोड़ें।"
+
+msgid "A summary of the personal data we hold about you and what we do with it, and who else we shared it with."
+msgstr "हमारे पास आपका जो निजी डेटा है उसका सार, हम उसका क्या करते हैं, और हमने उसे और किसके साथ शेयर किया।"
+
+msgid "About this calculation"
+msgstr "इस गणना के बारे में"
+
+msgid "About this file"
+msgstr "इस फ़ाइल के बारे में"
+
+msgid "Accredited, such as by NABL"
+msgstr "मान्यता प्राप्त, जैसे NABL से"
+
+msgid "Activity"
+msgstr "गतिविधि"
+
+msgid "Add a meter or scale"
+msgstr "मीटर या काँटा जोड़ें"
+
+msgid "Add a number"
+msgstr "संख्या जोड़ें"
+
+msgid "Add a process"
+msgstr "प्रक्रिया जोड़ें"
+
+msgid "Add a process before you enter numbers."
+msgstr "संख्याएँ दर्ज करने से पहले एक प्रक्रिया जोड़ें।"
+
+msgid "Add a reading"
+msgstr "रीडिंग जोड़ें"
+
+msgid "Add a verification report"
+msgstr "सत्यापन रिपोर्ट जोड़ें"
+
+msgid "Add documents"
+msgstr "दस्तावेज़ जोड़ें"
+
+msgid "Add each material you buy from each maker."
+msgstr "हर निर्माता से ख़रीदा जाने वाला हर माल जोड़ें।"
+
+msgid "Add each sample on the report. If several cover the same month, their average is used. Months no sample covers keep the EU's standard value."
+msgstr "रिपोर्ट का हर सैंपल जोड़ें। अगर एक ही महीने के कई सैंपल हैं, तो उनका औसत लिया जाता है। जिन महीनों का कोई सैंपल नहीं है, उनमें EU का मानक मान रहता है।"
+
+msgid "Add figures"
+msgstr "आँकड़े जोड़ें"
+
+msgid "Add one for each main step, such as melting and rolling."
+msgstr "हर मुख्य चरण के लिए एक जोड़ें, जैसे मेल्टिंग और रोलिंग।"
+
+msgid "Add process"
+msgstr "प्रक्रिया जोड़ें"
+
+msgid "Add something you buy"
+msgstr "ख़रीदा जाने वाला माल जोड़ें"
+
+msgid "Add something you will use later"
+msgstr "कुछ ऐसा जोड़ें जो आप आगे इस्तेमाल करेंगे"
+
+msgid "Add the bill. If one bill covers several processes, enter each one's share. Electricity doesn't change the emissions counted for steel."
+msgstr "बिल जोड़ें। अगर एक बिल कई प्रक्रियाओं का है, तो हर एक का हिस्सा दर्ज करें। स्टील के लिए गिने जाने वाले उत्सर्जन पर बिजली का असर नहीं पड़ता।"
+
+msgid "Add to the list"
+msgstr "सूची में जोड़ें"
+
+msgid "Added"
+msgstr "जोड़ा गया"
+
+msgid "Added by mistake?"
+msgstr "ग़लती से जोड़ दिया?"
+
+msgid "Address"
+msgstr "पता"
+
+msgid "Addresses in parts not given yet"
+msgstr "पते के अलग-अलग हिस्से अभी नहीं दिए गए"
+
+msgid "AI read this and filled in the dashed boxes:"
+msgstr "AI ने इसे पढ़कर टूटी रेखा वाले खाने भर दिए हैं:"
+
+msgid "AI read this document and found no numbers to record. If there are any, type them in below."
+msgstr "AI ने यह दस्तावेज़ पढ़ा और दर्ज करने लायक कोई संख्या नहीं मिली। अगर कोई है, तो नीचे ख़ुद लिखें।"
+
+msgid "AI read this from the document:"
+msgstr "AI ने दस्तावेज़ में यह पढ़ा:"
+
+msgid "All of %(year)s"
+msgstr "पूरा %(year)s"
+
+msgid "all other alloying elements together"
+msgstr "बाकी सभी मिश्र तत्व मिलाकर"
+
+msgid "all other alloying elements together, in %"
+msgstr "बाकी सभी मिश्र तत्व मिलाकर, % में"
+
+msgid "Alloys with no carbon content"
+msgstr "मिश्र धातु, जिनकी कार्बन मात्रा नहीं दी गई"
+
+msgid "An arc furnace burns its electrodes away, and that counts. Enter the weight used, which is what you bought less what is still in stock."
+msgstr "आर्क फ़र्नेस अपने इलेक्ट्रोड जला देती है, और वह गिना जाता है। इस्तेमाल हुआ वज़न दर्ज करें, यानी ख़रीद में से बचा हुआ स्टॉक घटाकर।"
+
+msgid "An owner, editor or consultant can add it."
+msgstr "मालिक, संपादक या सलाहकार इसे जोड़ सकता है।"
+
+msgid "An owner, editor or consultant can calculate it."
+msgstr "मालिक, संपादक या सलाहकार इसकी गणना कर सकता है।"
+
+msgid "Ask %(organisation_name)s for a new one."
+msgstr "%(organisation_name)s से नया लिंक माँगें।"
+
+msgid "Back to the monitoring plan"
+msgstr "निगरानी योजना पर वापस जाएँ"
+
+msgid "Before you send it"
+msgstr "भेजने से पहले"
+
+msgid "being read"
+msgstr "पढ़ा जा रहा है"
+
+msgid "Billets or ingots"
+msgstr "बिलेट या इंगट"
+
+msgid "Bills, invoices and reports that a company adds may carry names, addresses or customer numbers. We keep them for that company, as they were added. To read the numbers on a bill, its pages are sent to Google's Gemini service, which is asked not to store them. Photos are converted first, which removes the place where they were taken."
+msgstr "कंपनी जो बिल, इनवॉइस और रिपोर्ट जोड़ती है, उनमें नाम, पते या ग्राहक संख्या हो सकती है। हम उन्हें उस कंपनी के लिए वैसे ही रखते हैं जैसे वे जोड़े गए थे। बिल की संख्याएँ पढ़ने के लिए उसके पेज Google की Gemini सेवा को भेजे जाते हैं, जिससे कहा जाता है कि वह उन्हें न रखे। फ़ोटो पहले बदली जाती हैं, जिससे वह जगह हट जाती है जहाँ वे खींची गई थीं।"
+
+msgid "Binder version %(binders_version)s no longer matches what is recorded."
+msgstr "बाइंडर का वर्शन %(binders_version)s अब दर्ज आँकड़ों से मेल नहीं खाता।"
+
+msgid "Biomass or another zero-rated fuel is burned. Smeltmark can't record it yet."
+msgstr "बायोमास या कोई और शून्य-दर ईंधन जलाया जाता है। Smeltmark अभी उसे दर्ज नहीं कर सकता।"
+
+msgid "Bought from"
+msgstr "इनसे ख़रीदा"
+
+msgid "bought materials"
+msgstr "ख़रीदा हुआ माल"
+
+msgid "By weight, as the report prints it: 0.22 for 0.22%."
+msgstr "वज़न के हिसाब से, जैसा रिपोर्ट में छपा है: 0.22% के लिए 0.22।"
+
+msgid "Calculate %(year)s"
+msgstr "%(year)s की गणना करें"
+
+msgid "Calculate %(year)s again"
+msgstr "%(year)s की गणना फिर से करें"
+
+msgid "Calculate it again before you use it."
+msgstr "इस्तेमाल करने से पहले इसकी गणना फिर से करें।"
+
+msgid "Calculated"
+msgstr "गणना की गई"
+
+msgid "Calculated %(year)s up to %(month)s."
+msgstr "%(year)s की %(month)s तक की गणना हो गई।"
+
+msgid "carbon"
+msgstr "कार्बन"
+
+msgid "Carbon content from laboratory analyses"
+msgstr "प्रयोगशाला की जाँच से कार्बन की मात्रा"
+
+msgid "Carbon content from the supplier's test certificate"
+msgstr "सप्लायर के टेस्ट प्रमाणपत्र से कार्बन की मात्रा"
+
+msgid "Carbon content, in %"
+msgstr "कार्बन की मात्रा, % में"
+
+msgid "Carbon in %(item)s"
+msgstr "कार्बन: %(item)s"
+
+msgid "Carbon in %(item)s, %(process)s, sample %(sample)s"
+msgstr "कार्बन: %(item)s, %(process)s, सैंपल %(sample)s"
+
+msgid "Carbon measured in what goes into %(process)s, but not in what it makes"
+msgstr "%(process)s में जाने वाले माल का कार्बन मापा गया, पर उसमें बनने वाले का नहीं"
+
+msgid "Carbon only counts where metal is melted or made from ore. <a href=\"%(link1)s\">Add your furnace or kiln</a>"
+msgstr "कार्बन तभी गिना जाता है जब धातु पिघलाई जाए या अयस्क से बनाई जाए। <a href=\"%(link1)s\">अपनी फ़र्नेस या किल्न जोड़ें</a>"
+
+msgid "Carbon raiser"
+msgstr "कार्बन रेज़र"
+
+msgid "Carbon readings from this report"
+msgstr "इस रिपोर्ट की कार्बन रीडिंग"
+
+msgid "Carbon that stayed in what was made"
+msgstr "बने हुए माल में रह गया कार्बन"
+
+msgid "carbon, in %"
+msgstr "कार्बन, % में"
+
+msgid "Cast iron scrap"
+msgstr "कास्ट आयरन स्क्रैप"
+
+msgid "CBAM doesn't cover CN %(code)s, so it can't be in the report."
+msgstr "CN %(code)s CBAM में नहीं आता, इसलिए यह रिपोर्ट में नहीं हो सकता।"
+
+msgid "CBAM doesn't cover CN %(code)s, which %(process)s makes."
+msgstr "CN %(code)s CBAM में नहीं आता, जो %(process)s में बनता है।"
+
+msgid "CBAM doesn't cover CN %(code)s."
+msgstr "CN %(code)s CBAM में नहीं आता।"
+
+msgid "CBAM Registry number"
+msgstr "CBAM रजिस्ट्री नंबर"
+
+msgid "CBAM Registry number %(operator_registry_id)s"
+msgstr "CBAM रजिस्ट्री नंबर %(operator_registry_id)s"
+
+msgid "CBAM Registry number (optional)"
+msgstr "CBAM रजिस्ट्री नंबर (वैकल्पिक)"
+
+msgid "Charcoal"
+msgstr "चारकोल"
+
+msgid "Check"
+msgstr "जाँचें"
+
+msgid "Check %(label)s"
+msgstr "%(label)s जाँचें"
+
+msgid "Check each one against the new version and confirm it again."
+msgstr "हर एक को नए वर्शन से मिलाएँ और फिर से पुष्टि करें।"
+
+msgid "Check it against the document first. Your name is recorded with it."
+msgstr "पहले इसे दस्तावेज़ से मिला लें। इसके साथ आपका नाम दर्ज होता है।"
+
+msgid "Check it against the report first. Your name is recorded with it."
+msgstr "पहले इसे रिपोर्ट से मिला लें। इसके साथ आपका नाम दर्ज होता है।"
+
+msgid "Check it against this one."
+msgstr "इसे इस वर्शन से मिला लें।"
+
+msgid "Check them against the report first. Your name is recorded with them."
+msgstr "पहले इन्हें रिपोर्ट से मिला लें। इनके साथ आपका नाम दर्ज होता है।"
+
+msgid "Check this number"
+msgstr "यह संख्या जाँचें"
+
+msgid "Checks"
+msgstr "जाँच"
+
+msgid "Checks %(year)s"
+msgstr "जाँच %(year)s"
+
+msgid "Checks, %(year)s"
+msgstr "जाँच, %(year)s"
+
+msgid "Choose"
+msgstr "चुनें"
+
+msgid "Choose a CN code"
+msgstr "CN कोड चुनें"
+
+msgid "Choose a company"
+msgstr "कंपनी चुनें"
+
+msgid "Choose a country"
+msgstr "देश चुनें"
+
+msgid "Choose a file."
+msgstr "फ़ाइल चुनें।"
+
+msgid "Choose a good"
+msgstr "माल चुनें"
+
+msgid "Choose a month"
+msgstr "महीना चुनें"
+
+msgid "Choose a process"
+msgstr "प्रक्रिया चुनें"
+
+msgid "Choose a year"
+msgstr "साल चुनें"
+
+msgid "Choose an item"
+msgstr "मद चुनें"
+
+msgid "Choose at least one file."
+msgstr "कम से कम एक फ़ाइल चुनें।"
+
+msgid "Choose one"
+msgstr "एक चुनें"
+
+msgid "Choose one. If it isn't in the list, add it to the plan first."
+msgstr "एक चुनें। अगर सूची में नहीं है, तो पहले उसे योजना में जोड़ें।"
+
+msgid "Choose the month it was used."
+msgstr "वह महीना चुनें जब यह इस्तेमाल हुआ।"
+
+msgid "Choose the month yourself."
+msgstr "महीना ख़ुद चुनें।"
+
+msgid "Choose what kind of document you're adding."
+msgstr "चुनें कि आप किस तरह का दस्तावेज़ जोड़ रहे हैं।"
+
+msgid "Choose who made it"
+msgstr "चुनें कि इसे किसने बनाया"
+
+msgid "chromium"
+msgstr "क्रोमियम"
+
+msgid "chromium, in %"
+msgstr "क्रोमियम, % में"
+
+msgid "CN %(code)s also counts electricity. Smeltmark can't yet."
+msgstr "CN %(code)s में बिजली भी गिनी जाती है। Smeltmark अभी यह नहीं कर सकता।"
+
+msgid "CN %(code)s from %(process)s"
+msgstr "CN %(code)s, %(process)s"
+
+msgid "CN %(code)s from %(process)s: %(names)s."
+msgstr "CN %(code)s, %(process)s: %(names)s।"
+
+msgid "CN %(code)s is both made here and bought, and %(by)s use it. The EU file averages the two over the plant, and the report doesn't."
+msgstr "CN %(code)s यहाँ बनता भी है और ख़रीदा भी जाता है, और %(by)s इसे इस्तेमाल करती हैं। EU फ़ाइल पूरे प्लांट में दोनों का औसत लेती है, रिपोर्ट नहीं लेती।"
+
+msgid "CN %(code)s is made in %(names)s. The EU allows one process for each CN code."
+msgstr "CN %(code)s इनमें बनता है: %(names)s। EU हर CN कोड के लिए एक ही प्रक्रिया मानता है।"
+
+msgid "CN %(code)s is made in %(names)s. The EU wants one process for each CN code: Regulation (EU) 2025/2547, Article 4(1) and (6). Set them up as one, or correct the codes."
+msgstr "CN %(code)s इनमें बनता है: %(names)s। EU हर CN कोड के लिए एक प्रक्रिया चाहता है: विनियमन (EU) 2025/2547, अनुच्छेद 4(1) और (6)। इन्हें एक ही प्रक्रिया के रूप में सेट करें, या कोड ठीक करें।"
+
+msgid "CN %(code)s isn't in the EU file's list."
+msgstr "CN %(code)s EU फ़ाइल की सूची में नहीं है।"
+
+msgid "CN %(code)s isn't in the EU's list of steel codes, so it has no free allocation benchmark. Check all 8 digits."
+msgstr "CN %(code)s EU की स्टील कोड सूची में नहीं है, इसलिए इसका मुफ़्त आवंटन बेंचमार्क नहीं है। सभी 8 अंक जाँचें।"
+
+msgid "CN %(code)s isn't in the EU's list of steel codes. Check all 8 digits."
+msgstr "CN %(code)s EU की स्टील कोड सूची में नहीं है। सभी 8 अंक जाँचें।"
+
+msgid "CN code"
+msgstr "CN कोड"
+
+msgid "cn code"
+msgstr "CN कोड"
+
+msgid "CN code %(cn_code)s"
+msgstr "CN कोड %(cn_code)s"
+
+msgid "CN code %(cn_code_display)s"
+msgstr "CN कोड %(cn_code_display)s"
+
+msgid "CN codes for %(item)s start with %(starts)s."
+msgstr "%(item)s के CN कोड %(starts)s से शुरू होते हैं।"
+
+msgid "CN codes in one process"
+msgstr "एक प्रक्रिया में CN कोड"
+
+msgid "CN codes of what it makes"
+msgstr "इसमें बनने वाले माल के CN कोड"
+
+msgid "CO2 is captured or sent to another plant. Smeltmark can't count that yet."
+msgstr "CO2 पकड़ी जाती है या दूसरे प्लांट को भेजी जाती है। Smeltmark अभी उसे नहीं गिन सकता।"
+
+msgid "CO2 is measured continuously in a chimney. Smeltmark only calculates from fuel and material."
+msgstr "चिमनी में CO2 लगातार मापी जाती है। Smeltmark केवल ईंधन और माल से गणना करता है।"
+
+msgid "coal"
+msgstr "कोयला"
+
+msgid "Coal with no type"
+msgstr "कोयला, जिसका प्रकार नहीं दिया गया"
+
+msgid "Coal, type not given"
+msgstr "कोयला, प्रकार नहीं दिया गया"
+
+msgid "Code"
+msgstr "कोड"
+
+msgid "Coke"
+msgstr "कोक"
+
+msgid "Coking coal"
+msgstr "कोकिंग कोयला"
+
+msgid "Coking coal, non-coking coal and lignite each have their own emission factor. Open each one and choose the type. Ask the supplier if the invoice doesn't say."
+msgstr "कोकिंग कोयला, नॉन-कोकिंग कोयला और लिग्नाइट, हर एक का अपना उत्सर्जन फ़ैक्टर है। हर एक को खोलकर प्रकार चुनें। अगर इनवॉइस में नहीं लिखा, तो सप्लायर से पूछें।"
+
+msgid "Company registration number"
+msgstr "कंपनी पंजीकरण संख्या"
+
+msgid "Company's CBAM Registry number"
+msgstr "कंपनी का CBAM रजिस्ट्री नंबर"
+
+msgid "Compare the sheet Summary_4_goods with your report, then save."
+msgstr "Summary_4_goods शीट को अपनी रिपोर्ट से मिलाएँ, फिर सेव करें।"
+
+msgid "Confirm figures"
+msgstr "आँकड़ों की पुष्टि करें"
+
+msgid "Confirm number"
+msgstr "संख्या की पुष्टि करें"
+
+msgid "Confirm reading"
+msgstr "रीडिंग की पुष्टि करें"
+
+msgid "Confirmed by %(confirmed_by_email)s, %(confirmed_at)s"
+msgstr "पुष्टि की: %(confirmed_by_email)s, %(confirmed_at)s"
+
+msgid "Confirmed: %(quantity)s %(unit)s. %(entry)s."
+msgstr "पुष्टि हुई: %(quantity)s %(unit)s। %(entry)s।"
+
+msgid "consultant"
+msgstr "सलाहकार"
+
+msgid "Coordinates of the main chimney or furnace"
+msgstr "मुख्य चिमनी या फ़र्नेस के निर्देशांक"
+
+msgid "Coordinates of the main emission source"
+msgstr "मुख्य उत्सर्जन स्रोत के निर्देशांक"
+
+msgid "Counted as pure rock"
+msgstr "शुद्ध पत्थर माना गया"
+
+msgid "Counting a measured value on one side and the EU's standard value on the other can make the figure too low. Add a laboratory report on what was made in these months too, or remove the readings of the material."
+msgstr "एक तरफ़ मापा हुआ मान और दूसरी तरफ़ EU का मानक मान लेने से आँकड़ा बहुत कम आ सकता है। इन महीनों में जो बना उसकी भी प्रयोगशाला रिपोर्ट जोड़ें, या माल की रीडिंग हटाएँ।"
+
+msgid "Country it is made in"
+msgstr "किस देश में बना"
+
+msgid "Counts as zero, because it is made in %(country)s"
+msgstr "शून्य गिना जाता है, क्योंकि यह %(country)s में बना है"
+
+msgid "Covers January %(year)s."
+msgstr "इसमें जनवरी %(year)s शामिल है।"
+
+msgid "Covers January to %(through)s %(year)s."
+msgstr "इसमें जनवरी से %(through)s %(year)s तक शामिल है।"
+
+msgid "Data gaps and estimates"
+msgstr "छूटा हुआ डेटा और अनुमान"
+
+msgid "Data gaps and estimates. Write None if there were none."
+msgstr "छूटा हुआ डेटा और अनुमान। अगर कुछ नहीं था तो None लिखें।"
+
+msgid "dec"
+msgstr "दिस"
+
+msgid "December"
+msgstr "दिसंबर"
+
+msgid "Deliveries aren't what was used in the year. Say how you correct for stock."
+msgstr "जो माल आया वह साल में इस्तेमाल हुए माल के बराबर नहीं होता। बताएँ कि आप स्टॉक का हिसाब कैसे करते हैं।"
+
+msgid "Describe"
+msgstr "विवरण दें"
+
+msgid "Describe %(process)s"
+msgstr "%(process)s का विवरण दें"
+
+msgid "Describe how %(what)s is measured in %(process)s"
+msgstr "बताएँ कि %(process)s में %(what)s कैसे मापा जाता है"
+
+msgid "Describe it"
+msgstr "विवरण दें"
+
+msgid "Details for %(year)s"
+msgstr "%(year)s की जानकारी"
+
+msgid "Details for %(year)s saved."
+msgstr "%(year)s की जानकारी सेव हो गई।"
+
+msgid "Details for %(year)s, on the report page"
+msgstr "%(year)s की जानकारी, रिपोर्ट वाले पेज पर"
+
+msgid "Diesel"
+msgstr "डीज़ल"
+
+msgid "Direct emissions only. Electricity doesn't count for steel."
+msgstr "केवल प्रत्यक्ष उत्सर्जन। स्टील के लिए बिजली नहीं गिनी जाती।"
+
+msgid "Direct emissions, in tonnes of CO2e per tonne"
+msgstr "प्रत्यक्ष उत्सर्जन, टन CO2e प्रति टन में"
+
+msgid "Do meters in a chimney measure the CO2 continuously?"
+msgstr "क्या चिमनी में लगे मीटर CO2 को लगातार मापते हैं?"
+
+msgid "Documents"
+msgstr "दस्तावेज़"
+
+msgid "Documents companies add"
+msgstr "कंपनियों के जोड़े दस्तावेज़"
+
+msgid "Documents with nothing taken from them"
+msgstr "दस्तावेज़ जिनसे कुछ नहीं लिया गया"
+
+msgid "Does it also make iron or steel that it uses up itself?"
+msgstr "क्या इसमें ऐसा आयरन या स्टील भी बनता है जो यहीं पूरा इस्तेमाल हो जाता है?"
+
+msgid "Does the plant also run processes whose goods CBAM doesn't cover?"
+msgstr "क्या प्लांट में ऐसी प्रक्रियाएँ भी चलती हैं जिनका माल CBAM में नहीं आता?"
+
+msgid "Does the plant make its own electricity?"
+msgstr "क्या प्लांट अपनी बिजली ख़ुद बनाता है?"
+
+msgid "Dolomite (not burnt)"
+msgstr "डोलोमाइट (जलाया हुआ नहीं)"
+
+msgid "Done"
+msgstr "पूरा हुआ"
+
+msgid "Download"
+msgstr "डाउनलोड करें"
+
+msgid "Download a draft"
+msgstr "ड्राफ़्ट डाउनलोड करें"
+
+msgid "downloaded %(file)s"
+msgstr "%(file)s डाउनलोड किया"
+
+msgid "DPDP Act 2023, section 11"
+msgstr "DPDP अधिनियम 2023, धारा 11"
+
+msgid "DPDP Rules 2025, rule 8(3)"
+msgstr "DPDP नियम 2025, नियम 8(3)"
+
+msgid "draft"
+msgstr "ड्राफ़्ट"
+
+msgid "Each link is for one person and one version. They need no account. To open it they need a code we email them, so it won't open for anyone they forward it to."
+msgstr "हर लिंक एक व्यक्ति और एक वर्शन के लिए है। उन्हें खाते की ज़रूरत नहीं है। लिंक खोलने के लिए उन्हें वह कोड चाहिए जो हम ईमेल करते हैं, इसलिए आगे भेजने पर यह किसी और के लिए नहीं खुलेगा।"
+
+msgid "Edit"
+msgstr "बदलें"
+
+msgid "Edit %(m)s"
+msgstr "%(m)s बदलें"
+
+msgid "Edit %(name)s"
+msgstr "%(name)s बदलें"
+
+msgid "Edit %(p)s"
+msgstr "%(p)s बदलें"
+
+msgid "Edit %(row)s"
+msgstr "%(row)s बदलें"
+
+msgid "Edit %(what)s"
+msgstr "%(what)s बदलें"
+
+msgid "Edit description"
+msgstr "विवरण बदलें"
+
+msgid "Edit how %(what)s is measured in %(process)s"
+msgstr "बदलें कि %(process)s में %(what)s कैसे मापा जाता है"
+
+msgid "Edit plant"
+msgstr "प्लांट की जानकारी बदलें"
+
+msgid "Edit the description of %(process)s"
+msgstr "%(process)s का विवरण बदलें"
+
+msgid "editor"
+msgstr "संपादक"
+
+msgid "Electric arc furnace"
+msgstr "इलेक्ट्रिक आर्क फ़र्नेस"
+
+msgid "Electricity"
+msgstr "बिजली"
+
+msgid "Electricity bill"
+msgstr "बिजली बिल"
+
+msgid "Electricity comes from waste heat or a steam power plant, or some is sold. Its emissions have to be divided up, and Smeltmark can't do that yet."
+msgstr "बिजली बेकार गर्मी या स्टीम पावर प्लांट से आती है, या कुछ बेची जाती है। इसका उत्सर्जन बाँटना पड़ता है, और Smeltmark अभी यह नहीं कर सकता।"
+
+msgid "Electricity made here in the year, in MWh"
+msgstr "साल में यहाँ बनी बिजली, MWh में"
+
+msgid "Email"
+msgstr "ईमेल"
+
+msgid "Email me a code"
+msgstr "मुझे कोड ईमेल करें"
+
+msgid "Emissions"
+msgstr "उत्सर्जन"
+
+msgid "Emissions %(year)s"
+msgstr "उत्सर्जन %(year)s"
+
+msgid "Emissions are worked out per tonne made. Add the production log."
+msgstr "उत्सर्जन प्रति टन उत्पादन निकाला जाता है। उत्पादन लॉग जोड़ें।"
+
+msgid "Emissions can't be calculated until these are settled."
+msgstr "जब तक ये ठीक नहीं होते, उत्सर्जन की गणना नहीं हो सकती।"
+
+msgid "Emissions for %(year)s"
+msgstr "%(year)s का उत्सर्जन"
+
+msgid "Emissions report"
+msgstr "उत्सर्जन रिपोर्ट"
+
+msgid "Emissions report %(year)s, version %(version)s"
+msgstr "उत्सर्जन रिपोर्ट %(year)s, वर्शन %(version)s"
+
+msgid "Emissions report, %(year)s"
+msgstr "उत्सर्जन रिपोर्ट, %(year)s"
+
+msgid "Emissions, %(year)s"
+msgstr "उत्सर्जन, %(year)s"
+
+msgid "Ended %(expires_at)s"
+msgstr "%(expires_at)s को समाप्त हुआ"
+
+msgid "Ensure that there are no more than %(max)s decimal place."
+msgid_plural "Ensure that there are no more than %(max)s decimal places."
+msgstr[0] "दशमलव के बाद %(max)s से ज़्यादा अंक नहीं हो सकते।"
+msgstr[1] "दशमलव के बाद %(max)s से ज़्यादा अंक नहीं हो सकते।"
+
+msgid "Ensure that there are no more than %(max)s digit before the decimal point."
+msgid_plural "Ensure that there are no more than %(max)s digits before the decimal point."
+msgstr[0] "दशमलव से पहले %(max)s से ज़्यादा अंक नहीं हो सकते।"
+msgstr[1] "दशमलव से पहले %(max)s से ज़्यादा अंक नहीं हो सकते।"
+
+msgid "Ensure that there are no more than %(max)s digit in total."
+msgid_plural "Ensure that there are no more than %(max)s digits in total."
+msgstr[0] "कुल मिलाकर %(max)s से ज़्यादा अंक नहीं हो सकते।"
+msgstr[1] "कुल मिलाकर %(max)s से ज़्यादा अंक नहीं हो सकते।"
+
+msgid "Ensure this value has at most %(limit_value)d character (it has %(show_value)d)."
+msgid_plural "Ensure this value has at most %(limit_value)d characters (it has %(show_value)d)."
+msgstr[0] "इसमें ज़्यादा से ज़्यादा %(limit_value)d अक्षर हो सकते हैं (अभी %(show_value)d हैं)।"
+msgstr[1] "इसमें ज़्यादा से ज़्यादा %(limit_value)d अक्षर हो सकते हैं (अभी %(show_value)d हैं)।"
+
+msgid "Ensure this value is greater than or equal to %(limit_value)s."
+msgstr "यह %(limit_value)s या उससे ज़्यादा होना चाहिए।"
+
+msgid "Ensure this value is less than or equal to %(limit_value)s."
+msgstr "यह %(limit_value)s या उससे कम होना चाहिए।"
+
+msgid "Enter 1 to 12 months."
+msgstr "1 से 12 महीने लिखें।"
+
+msgid "Enter a number by hand"
+msgstr "संख्या हाथ से दर्ज करें"
+
+msgid "Enter a number."
+msgstr "संख्या लिखें।"
+
+msgid "Enter a valid email address."
+msgstr "सही ईमेल पता लिखें।"
+
+msgid "Enter a whole number."
+msgstr "पूरी संख्या लिखें, दशमलव के बिना।"
+
+msgid "Enter the CN code of what it makes and uses up."
+msgstr "जो यहीं बनता और इस्तेमाल हो जाता है उसका CN कोड लिखें।"
+
+msgid "Enter your code"
+msgstr "अपना कोड डालें"
+
+msgid "Entered by hand"
+msgstr "हाथ से दर्ज"
+
+msgid "entered by hand"
+msgstr "हाथ से दर्ज"
+
+msgid "EU default value for %(country)s, because there are no verified figures for %(year)s"
+msgstr "%(country)s के लिए EU का डिफ़ॉल्ट मान, क्योंकि %(year)s के सत्यापित आँकड़े नहीं हैं"
+
+msgid "EU Excel file"
+msgstr "EU की Excel फ़ाइल"
+
+msgid "EU Excel file %(year)s"
+msgstr "EU की Excel फ़ाइल %(year)s"
+
+msgid "EU Excel file, %(year)s"
+msgstr "EU की Excel फ़ाइल, %(year)s"
+
+msgid "EU Excel file, version %(r_version)s"
+msgstr "EU की Excel फ़ाइल, वर्शन %(r_version)s"
+
+msgid "Every calculation of %(year)s"
+msgstr "%(year)s की सभी गणनाएँ"
+
+msgid "Evidence binder"
+msgstr "सबूत बाइंडर"
+
+msgid "Evidence binder %(year)s, version %(version)s"
+msgstr "सबूत बाइंडर %(year)s, वर्शन %(version)s"
+
+msgid "Exactly where it is"
+msgstr "ठीक किस जगह लगा है"
+
+msgid "Explain why, and what shows it"
+msgstr "समझाएँ कि क्यों, और यह किससे साबित होता है"
+
+msgid "Factors"
+msgstr "फ़ैक्टर"
+
+msgid "Failed"
+msgstr "नहीं हो पाया"
+
+msgid "Ferro-manganese, chrome or nickel"
+msgstr "फ़ेरो-मैंगनीज़, क्रोम या निकल"
+
+msgid "Few laboratory readings of %(item)s in %(process)s"
+msgstr "%(process)s में %(item)s की प्रयोगशाला रीडिंग कम हैं"
+
+msgid "Figures are in tonnes of CO2e per tonne. EU defaults include a mark-up: 10%% in 2026, 20%% in 2027 and 30%% from 2028."
+msgstr "आँकड़े टन CO2e प्रति टन में हैं। EU के डिफ़ॉल्ट मानों में बढ़ोतरी जुड़ी है: 2026 में 10%%, 2027 में 20%% और 2028 से 30%%।"
+
+msgid "Figures from this report"
+msgstr "इस रिपोर्ट के आँकड़े"
+
+msgid "File fingerprint (SHA-256)"
+msgstr "फ़ाइल का फ़िंगरप्रिंट (SHA-256)"
+
+msgid "Files"
+msgstr "फ़ाइलें"
+
+msgid "Fill in the yellow cells below. Smeltmark doesn't know these."
+msgstr "नीचे दिए पीले खाने भरें। Smeltmark को इनकी जानकारी नहीं है।"
+
+msgid "Fingerprint of the numbers used (SHA-256)"
+msgstr "इस्तेमाल की गई संख्याओं का फ़िंगरप्रिंट (SHA-256)"
+
+msgid "First month the sample stands for"
+msgstr "सैंपल किस महीने से लागू है"
+
+msgid "Fix these first"
+msgstr "पहले इन्हें ठीक करें"
+
+msgid "For %(s_email)s. Made %(made_at)s by %(made_by_email)s"
+msgstr "%(s_email)s के लिए। %(made_at)s को %(made_by_email)s ने बनाया"
+
+msgid "For an EU buyer"
+msgstr "EU के ख़रीदार के लिए"
+
+msgid "For example \"another plant's bill\". The file is kept and moves to the end of the list, so anyone can see what happened."
+msgstr "जैसे \"दूसरे प्लांट का बिल\"। फ़ाइल रखी जाती है और सूची के अंत में चली जाती है, ताकि कोई भी देख सके कि क्या हुआ।"
+
+msgid "For example billets that go straight into your own rolling mill, when melting and rolling are set up here as one process. The EU allows that only if none of it is sold or used in another process."
+msgstr "जैसे बिलेट जो सीधे आपकी अपनी रोलिंग मिल में जाते हैं, जब मेल्टिंग और रोलिंग यहाँ एक ही प्रक्रिया के रूप में सेट हों। EU इसकी इजाज़त तभी देता है जब उसमें से कुछ भी बेचा न जाए और न दूसरी प्रक्रिया में इस्तेमाल हो।"
+
+msgid "For example, quotes for a meter, or a calibration certificate of theirs."
+msgstr "जैसे मीटर के कोटेशन, या उनका कैलिब्रेशन प्रमाणपत्र।"
+
+msgid "For example: main meter reading on 31 October, kept in the log book."
+msgstr "जैसे: 31 अक्टूबर को मुख्य मीटर की रीडिंग, लॉग बुक में रखी है।"
+
+msgid "For example: TC-1234."
+msgstr "जैसे: TC-1234।"
+
+msgid "For example: the nearest one is 400 km away and its price is out of proportion. Your verifier will ask for proof of this, and that the laboratory is competent."
+msgstr "जैसे: सबसे पास वाली 400 km दूर है और उसका दाम बहुत ज़्यादा है। आपका वेरिफ़ायर इसका सबूत माँगेगा, और इसका भी कि प्रयोगशाला सक्षम है।"
+
+msgid "For the EU's Excel file"
+msgstr "EU की Excel फ़ाइल के लिए"
+
+msgid "for the evidence binder"
+msgstr "सबूत बाइंडर के लिए"
+
+msgid "For your verifier"
+msgstr "आपके वेरिफ़ायर के लिए"
+
+msgid "Found, not confirmed yet"
+msgstr "मिली हैं, पुष्टि बाकी है"
+
+msgid "From %(organisation_name)s, for %(link_name)s. This link works until %(expires_at)s, Indian time."
+msgstr "%(organisation_name)s की ओर से, %(link_name)s के लिए। यह लिंक %(expires_at)s (भारतीय समय) तक काम करेगा।"
+
+msgid "From its certificate, such as 0.5% or 20 kg. Your verifier will ask for it."
+msgstr "उसके प्रमाणपत्र से, जैसे 0.5% या 20 kg। आपका वेरिफ़ायर इसे माँगेगा।"
+
+msgid "From the electricity they used. Leave it empty if the report doesn't give it."
+msgstr "उनकी इस्तेमाल की हुई बिजली से। अगर रिपोर्ट में नहीं है तो ख़ाली छोड़ दें।"
+
+msgid "From the raw material to the gate: what comes in, the main steps, and what is sold."
+msgstr "कच्चे माल से गेट तक: क्या आता है, मुख्य चरण, और क्या बिकता है।"
+
+msgid "Fuel burned"
+msgstr "जलाया गया ईंधन"
+
+msgid "Fuel invoice"
+msgstr "ईंधन का इनवॉइस"
+
+msgid "Fuel or material"
+msgstr "ईंधन या माल"
+
+msgid "fuels and materials"
+msgstr "ईंधन और माल"
+
+msgid "Full report"
+msgstr "पूरी रिपोर्ट"
+
+msgid "Full report, SHA-256 %(sha256)s"
+msgstr "पूरी रिपोर्ट, SHA-256 %(sha256)s"
+
+msgid "Full report, version %(r_version)s"
+msgstr "पूरी रिपोर्ट, वर्शन %(r_version)s"
+
+msgid "Furnace oil"
+msgstr "फ़र्नेस ऑयल"
+
+msgid "Gas that can still burn is used, bought or sold. Its emissions have to be divided up, and Smeltmark can't do that yet."
+msgstr "जल सकने वाली गैस इस्तेमाल की, ख़रीदी या बेची जाती है। इसका उत्सर्जन बाँटना पड़ता है, और Smeltmark अभी यह नहीं कर सकता।"
+
+msgid "Got calibration certificates or stock counts? <a href=\"%(link1)s?kind=evidence\">Add them as other evidence</a> first."
+msgstr "कैलिब्रेशन प्रमाणपत्र या स्टॉक की गिनती है? पहले <a href=\"%(link1)s?kind=evidence\">उन्हें अन्य सबूत के रूप में जोड़ें</a>।"
+
+msgid "Graphite electrodes"
+msgstr "ग्रेफ़ाइट इलेक्ट्रोड"
+
+msgid "Heat is bought, sold or shared between processes. Its emissions have to be divided up, and Smeltmark can't do that yet."
+msgstr "गर्मी (हीट) ख़रीदी, बेची या प्रक्रियाओं के बीच बाँटी जाती है। इसका उत्सर्जन बाँटना पड़ता है, और Smeltmark अभी यह नहीं कर सकता।"
+
+msgid "how a bill shared with another process is divided"
+msgstr "दूसरी प्रक्रिया के साथ साझा बिल कैसे बाँटा जाता है"
+
+msgid "How do you correct for stock?"
+msgstr "आप स्टॉक का हिसाब कैसे करते हैं?"
+
+msgid "How it is calibrated and checked"
+msgstr "इसका कैलिब्रेशन और जाँच कैसे होती है"
+
+msgid "how it is measured"
+msgstr "यह कैसे मापा जाता है"
+
+msgid "How long it works"
+msgstr "कितने समय तक काम करेगा"
+
+msgid "How long we keep it"
+msgstr "हम इसे कब तक रखते हैं"
+
+msgid "How much electricity the plant made in the year."
+msgstr "प्लांट ने साल में कितनी बिजली बनाई।"
+
+msgid "How often, by whom, and against what. For example: Checked before first use and stamped every year by the Legal Metrology department, with weights traceable to national standards. If it is a supplier's meter, say who looks after it."
+msgstr "कितनी बार, कौन, और किससे मिलाकर। जैसे: पहली बार इस्तेमाल से पहले जाँचा गया और हर साल विधिक माप विज्ञान (Legal Metrology) विभाग की मुहर लगती है, जिसके बाट राष्ट्रीय मानकों से जुड़े हैं। अगर मीटर सप्लायर का है, तो बताएँ कि उसकी देखभाल कौन करता है।"
+
+msgid "How the numbers are reviewed"
+msgstr "संख्याओं की समीक्षा कैसे होती है"
+
+msgid "How things are measured"
+msgstr "चीज़ें कैसे मापी जाती हैं"
+
+msgid "How you find what was lying in the yard on 1 January and 31 December, so that only what was used or made in the year counts."
+msgstr "आप 1 जनवरी और 31 दिसंबर को यार्ड में पड़ा माल कैसे पता करते हैं, ताकि केवल वही गिना जाए जो साल में इस्तेमाल हुआ या बना।"
+
+msgid "Hydrogen"
+msgstr "हाइड्रोजन"
+
+msgid "I confirm this number is right and can show where it came from."
+msgstr "मैं पुष्टि करता/करती हूँ कि यह संख्या सही है और मैं दिखा सकता/सकती हूँ कि यह कहाँ से आई।"
+
+msgid "If %(email)s has an account, we've emailed it a 6-digit code."
+msgstr "अगर %(email)s का खाता है, तो हमने उस पर 6 अंकों का कोड ईमेल कर दिया है।"
+
+msgid "If a company shared a link with you"
+msgstr "अगर किसी कंपनी ने आपके साथ लिंक शेयर किया है"
+
+msgid "If a laboratory has measured yours, <a href=\"%(link1)s?kind=lab_report\">add its report</a>."
+msgstr "अगर आपके माल को किसी प्रयोगशाला ने मापा है, तो <a href=\"%(link1)s?kind=lab_report\">उसकी रिपोर्ट जोड़ें</a>।"
+
+msgid "If another process shares this meter or bill: how do you divide it?"
+msgstr "अगर कोई दूसरी प्रक्रिया भी इसी मीटर या बिल में है: आप उसे कैसे बाँटते हैं?"
+
+msgid "If Excel warns about a circular reference, turn on iterative calculation under Options, Formulas. The file is built that way."
+msgstr "अगर Excel \"circular reference\" की चेतावनी दे, तो Options, Formulas में जाकर \"iterative calculation\" चालू करें। फ़ाइल ऐसी ही बनी है।"
+
+msgid "If it isn't, why couldn't you use one that is?"
+msgstr "अगर नहीं है, तो आप मान्यता प्राप्त प्रयोगशाला क्यों नहीं ले पाए?"
+
+msgid "If the plant started this year: how many months it was monitored (optional)"
+msgstr "अगर प्लांट इसी साल शुरू हुआ: कितने महीने निगरानी हुई (वैकल्पिक)"
+
+msgid "If yes, its CN codes"
+msgstr "अगर हाँ, तो उसके CN कोड"
+
+msgid "If you log in"
+msgstr "अगर आप लॉग इन करते हैं"
+
+msgid "If you used less than the document shows, enter what was used and explain here."
+msgstr "अगर आपने दस्तावेज़ में लिखे से कम इस्तेमाल किया, तो इस्तेमाल हुई मात्रा लिखें और यहाँ समझाएँ।"
+
+msgid "If your details are in a company's documents, that company decides what happens to them. You can still write to us and we will pass your request on."
+msgstr "अगर आपकी जानकारी किसी कंपनी के दस्तावेज़ों में है, तो उसका क्या होगा यह वह कंपनी तय करती है। फिर भी आप हमें लिख सकते हैं और हम आपका अनुरोध आगे भेज देंगे।"
+
+msgid "In English, as it should stand in the emissions report."
+msgstr "अंग्रेज़ी में, जैसा उत्सर्जन रिपोर्ट में होना चाहिए।"
+
+msgid "in tonnes of CO2e per tonne"
+msgstr "टन CO2e प्रति टन में"
+
+msgid "Independent, not accredited"
+msgstr "स्वतंत्र, मान्यता प्राप्त नहीं"
+
+msgid "Index of the binder"
+msgstr "बाइंडर की सूची"
+
+msgid "Index, SHA-256 %(sha256)s"
+msgstr "सूची, SHA-256 %(sha256)s"
+
+msgid "India"
+msgstr "भारत"
+
+msgid "Indirect emissions, in tonnes of CO2e per tonne (optional)"
+msgstr "अप्रत्यक्ष उत्सर्जन, टन CO2e प्रति टन में (वैकल्पिक)"
+
+msgid "Induction furnace"
+msgstr "इंडक्शन फ़र्नेस"
+
+msgid "Invoices count only if the seller is independent of your company."
+msgstr "इनवॉइस तभी मान्य हैं जब बेचने वाला आपकी कंपनी से स्वतंत्र हो।"
+
+msgid "Is a gas that can still burn, such as kiln or furnace gas, collected and used, bought or sold?"
+msgstr "क्या जल सकने वाली कोई गैस, जैसे किल्न या फ़र्नेस गैस, इकट्ठी करके इस्तेमाल की, ख़रीदी या बेची जाती है?"
+
+msgid "Is any biomass or other zero-rated fuel burned?"
+msgstr "क्या कोई बायोमास या दूसरा शून्य-दर ईंधन जलाया जाता है?"
+
+msgid "Is CO2 captured, or sent to another plant?"
+msgstr "क्या CO2 पकड़ी जाती है, या दूसरे प्लांट को भेजी जाती है?"
+
+msgid "Is steam, hot water or other heat bought from or sold to another plant, or piped from one process to another?"
+msgstr "क्या भाप, गर्म पानी या दूसरी गर्मी किसी और प्लांट से ख़रीदी या उसे बेची जाती है, या पाइप से एक प्रक्रिया से दूसरी में जाती है?"
+
+msgid "Isn't it in the list? <a href=\"%(link1)s\">Add a meter or scale</a>"
+msgstr "सूची में नहीं है? <a href=\"%(link1)s\">मीटर या काँटा जोड़ें</a>"
+
+msgid "It can be withdrawn once the %(n)s number taken from it is removed. If only the file is wrong, replace it instead."
+msgid_plural "It can be withdrawn once the %(n)s numbers taken from it are removed. If only the file is wrong, replace it instead."
+msgstr[0] "इससे ली गई %(n)s संख्या हटाने के बाद इसे वापस लिया जा सकता है। अगर केवल फ़ाइल ग़लत है, तो उसकी जगह सही फ़ाइल डालें।"
+msgstr[1] "इससे ली गई %(n)s संख्याएँ हटाने के बाद इसे वापस लिया जा सकता है। अगर केवल फ़ाइल ग़लत है, तो उसकी जगह सही फ़ाइल डालें।"
+
+msgid "it can't be opened. Save it as a PDF again, or add a photo of it."
+msgstr "यह खुल नहीं रही। इसे फिर से PDF के रूप में सेव करें, या इसकी फ़ोटो जोड़ें।"
+
+msgid "It expires in 10 minutes."
+msgstr "यह 10 मिनट में समाप्त हो जाएगा।"
+
+msgid "It has to start with %(country)s."
+msgstr "यह %(country)s से शुरू होना चाहिए।"
+
+msgid "It is for %(link_name)s. To check that it's you, we'll email a code to %(email)s."
+msgstr "यह %(link_name)s के लिए है। यह पक्का करने के लिए कि आप ही हैं, हम %(email)s पर एक कोड ईमेल करेंगे।"
+
+msgid "it is locked with a password. Save a copy without the password and add that."
+msgstr "इस पर पासवर्ड लगा है। बिना पासवर्ड की कॉपी सेव करके वह जोड़ें।"
+
+msgid "It is on the laboratory's report. Enter it."
+msgstr "यह प्रयोगशाला की रिपोर्ट पर है। इसे दर्ज करें।"
+
+msgid "It is on the supplier's test certificate. An alloy that is melted needs it."
+msgstr "यह सप्लायर के टेस्ट प्रमाणपत्र पर होता है। पिघलाई जाने वाली मिश्र धातु के लिए यह ज़रूरी है।"
+
+msgid "It is recorded in other months, so an invoice may be missing. If none was used, enter 0 by hand and say so."
+msgstr "यह दूसरे महीनों में दर्ज है, इसलिए शायद कोई इनवॉइस छूट गया है। अगर इस्तेमाल नहीं हुआ, तो हाथ से 0 दर्ज करें और यह लिख दें।"
+
+msgid "It shows everything: tonnes made, fuel and what you bought. If your company is registered in the CBAM Registry, upload it there, and buyers see only its summary. If it isn't, the EU has your buyer upload this whole file together with the verification report, so they will see it all."
+msgstr "इसमें सब कुछ दिखता है: कितने टन बनाया, ईंधन और आपकी ख़रीद। अगर आपकी कंपनी CBAM रजिस्ट्री में पंजीकृत है, तो इसे वहाँ अपलोड करें; ख़रीदार केवल इसका सारांश देखेंगे। अगर नहीं है, तो EU के नियम से आपका ख़रीदार यह पूरी फ़ाइल सत्यापन रिपोर्ट के साथ अपलोड करता है, यानी वह सब कुछ देखेगा।"
+
+msgid "Item"
+msgstr "मद"
+
+msgid "Its accreditation number, if it is accredited"
+msgstr "उसका मान्यता नंबर, अगर वह मान्यता प्राप्त है"
+
+msgid "Its largest error (optional)"
+msgstr "इसकी सबसे बड़ी त्रुटि (वैकल्पिक)"
+
+msgid "January %(year)s"
+msgstr "जनवरी %(year)s"
+
+msgid "January to %(through)s %(year)s"
+msgstr "जनवरी से %(through)s %(year)s"
+
+msgid "Kept as they were added. Nothing is taken from them, and they don't go into new evidence binders."
+msgstr "ये जैसे जोड़े गए थे वैसे ही रखे हैं। इनसे कुछ नहीं लिया जाता और ये नए सबूत बाइंडर में नहीं जाते।"
+
+msgid "kg"
+msgstr "kg"
+
+msgid "kilolitres (kL)"
+msgstr "किलोलीटर (kL)"
+
+msgid "kWh"
+msgstr "kWh"
+
+msgid "Laboratory"
+msgstr "प्रयोगशाला"
+
+msgid "Laboratory readings from a file that was replaced"
+msgstr "ऐसी फ़ाइल की प्रयोगशाला रीडिंग जो बदली जा चुकी है"
+
+msgid "Laboratory report on carbon"
+msgstr "कार्बन पर प्रयोगशाला की रिपोर्ट"
+
+msgid "Last month it stands for"
+msgstr "किस महीने तक लागू है"
+
+msgid "Last opened %(at)s"
+msgstr "पिछली बार %(at)s को खोला गया"
+
+msgid "Latitude, then longitude, with 6 decimals: 21.764468, 72.151930. In Google Maps, press and hold the spot and copy the numbers."
+msgstr "पहले अक्षांश, फिर देशांतर, 6 दशमलव अंकों के साथ: 21.764468, 72.151930। Google Maps में उस जगह को दबाकर रखें और संख्याएँ कॉपी करें।"
+
+msgid "Left for you to fill in"
+msgstr "आपके भरने के लिए बाकी"
+
+msgid "Less than %(share)s of the material became steel, which is unusually low. Look for steel that wasn't recorded, or material entered when it was bought instead of when it was used."
+msgstr "माल का %(share)s से भी कम हिस्सा स्टील बना, जो असामान्य रूप से कम है। देखें कि कहीं कोई स्टील दर्ज होने से तो नहीं छूटा, या माल इस्तेमाल के बजाय ख़रीद के महीने में तो दर्ज नहीं हुआ।"
+
+msgid "Lignite (brown coal)"
+msgstr "लिग्नाइट (भूरा कोयला)"
+
+msgid "Limestone (not burnt lime)"
+msgstr "चूना पत्थर (जला हुआ चूना नहीं)"
+
+msgid "Link made. Copy it below and send it to %(name)s."
+msgstr "लिंक बन गया। इसे नीचे से कॉपी करके %(name)s को भेजें।"
+
+msgid "Link to send"
+msgstr "भेजने वाला लिंक"
+
+msgid "Links made"
+msgstr "बनाए गए लिंक"
+
+msgid "litres (L)"
+msgstr "लीटर (L)"
+
+msgid "Little steel for the material used in %(process)s"
+msgstr "%(process)s में इस्तेमाल हुए माल के हिसाब से स्टील कम है"
+
+msgid "Log in"
+msgstr "लॉग इन करें"
+
+msgid "Log in to Smeltmark"
+msgstr "Smeltmark में लॉग इन करें"
+
+msgid "Log out"
+msgstr "लॉग आउट करें"
+
+msgid "Logs of what was done with personal data, for at least one year."
+msgstr "निजी डेटा के साथ क्या किया गया, इसका लॉग, कम से कम एक साल तक।"
+
+msgid "LPG"
+msgstr "LPG"
+
+msgid "Made %(made_at)s by %(made_by_email)s"
+msgstr "%(made_at)s को %(made_by_email)s ने बनाया"
+
+msgid "Made %(made_at)s by %(made_by_email)s from <a href=\"%(link1)s\">this calculation</a>"
+msgstr "%(made_at)s को %(made_by_email)s ने <a href=\"%(link1)s\">इस गणना</a> से बनाया"
+
+msgid "Made by %(made_by)s"
+msgstr "निर्माता: %(made_by)s"
+
+msgid "Made in %(country)s, so it counts as zero"
+msgstr "%(country)s में बना, इसलिए शून्य गिना जाता है"
+
+msgid "Made in %(made_in)s"
+msgstr "%(made_in)s में बना"
+
+msgid "Made in this plant"
+msgstr "इसी प्लांट में बना"
+
+msgid "Main"
+msgstr "मुख्य"
+
+msgid "main reducing agent"
+msgstr "मुख्य अपचायक"
+
+msgid "Main reducing agent of the iron it was made from (optional)"
+msgstr "जिस आयरन से यह बना उसका मुख्य अपचायक (वैकल्पिक)"
+
+msgid "Make a <a href=\"%(link1)s\">report or a binder</a> first."
+msgstr "पहले <a href=\"%(link1)s\">रिपोर्ट या बाइंडर</a> बनाएँ।"
+
+msgid "Make a draft"
+msgstr "ड्राफ़्ट बनाएँ"
+
+msgid "Make a draft binder"
+msgstr "बाइंडर का ड्राफ़्ट बनाएँ"
+
+msgid "Make a link"
+msgstr "लिंक बनाएँ"
+
+msgid "Make a new one before you send it."
+msgstr "भेजने से पहले नई बनाएँ।"
+
+msgid "Make a new version"
+msgstr "नया वर्शन बनाएँ"
+
+msgid "Make and serial number (optional)"
+msgstr "मेक और सीरियल नंबर (वैकल्पिक)"
+
+msgid "Make the binder"
+msgstr "बाइंडर बनाएँ"
+
+msgid "Make the emissions report first."
+msgstr "पहले उत्सर्जन रिपोर्ट बनाएँ।"
+
+msgid "Make the link"
+msgstr "लिंक बनाएँ"
+
+msgid "Make the plan"
+msgstr "योजना बनाएँ"
+
+msgid "Make the report"
+msgstr "रिपोर्ट बनाएँ"
+
+msgid "makers"
+msgstr "निर्माता"
+
+msgid "Makes %(cn_codes_display)s"
+msgstr "बनाती है: %(cn_codes_display)s"
+
+msgid "manganese"
+msgstr "मैंगनीज़"
+
+msgid "manganese, in %"
+msgstr "मैंगनीज़, % में"
+
+msgid "mar"
+msgstr "मार्च"
+
+msgid "Material used"
+msgstr "इस्तेमाल हुआ माल"
+
+msgid "Material with no maker"
+msgstr "माल, जिसका निर्माता नहीं बताया गया"
+
+msgid "Meters and scales"
+msgstr "मीटर और काँटे"
+
+msgid "Missing numbers are looked for up to %(last)s, the last month that is over."
+msgstr "छूटी हुई संख्याएँ %(last)s तक देखी जाती हैं, जो पूरा हो चुका आख़िरी महीना है।"
+
+msgid "MMBtu"
+msgstr "MMBtu"
+
+msgid "Monitoring plan"
+msgstr "निगरानी योजना"
+
+msgid "Monitoring plan %(year)s"
+msgstr "निगरानी योजना %(year)s"
+
+msgid "Monitoring plan %(year)s, version %(version)s"
+msgstr "निगरानी योजना %(year)s, वर्शन %(version)s"
+
+msgid "Monitoring plan, %(year)s"
+msgstr "निगरानी योजना, %(year)s"
+
+msgid "Month"
+msgstr "महीना"
+
+msgid "month"
+msgstr "महीना"
+
+msgid "Monthly data"
+msgstr "मासिक डेटा"
+
+msgid "Monthly data %(year)s"
+msgstr "मासिक डेटा %(year)s"
+
+msgid "Monthly data, %(year)s"
+msgstr "मासिक डेटा, %(year)s"
+
+msgid "More carbon stayed in what this process made than its own fuel and materials gave off, so that part counts as zero. Check that everything melted is recorded."
+msgstr "इस प्रक्रिया के अपने ईंधन और माल से जितना कार्बन निकला, उससे ज़्यादा उसके बनाए माल में रह गया, इसलिए वह हिस्सा शून्य गिना जाता है। जाँच लें कि पिघलाया गया सब कुछ दर्ज है।"
+
+msgid "More steel than material in %(process)s"
+msgstr "%(process)s में माल से ज़्यादा स्टील"
+
+msgid "Most kilns add one of them to take out sulphur, and it gives off CO2. If yours does, add the invoices."
+msgstr "ज़्यादातर किल्न में गंधक निकालने के लिए इनमें से एक डाला जाता है, और उससे CO2 निकलती है। अगर आपकी किल्न में भी डलता है, तो इनवॉइस जोड़ें।"
+
+msgid "Most mills burn fuel to reheat the steel. If yours does, add the fuel invoices."
+msgstr "ज़्यादातर मिलें स्टील को दोबारा गर्म करने के लिए ईंधन जलाती हैं। अगर आपकी भी जलाती है, तो ईंधन के इनवॉइस जोड़ें।"
+
+msgid "MWh"
+msgstr "MWh"
+
+msgid "Name"
+msgstr "नाम"
+
+msgid "Natural gas"
+msgstr "प्राकृतिक गैस"
+
+msgid "New file"
+msgstr "नई फ़ाइल"
+
+msgid "Newer reports give it beside the emissions. It lowers what your EU buyer pays. Without it, the EU's standard value is used."
+msgstr "नई रिपोर्टों में यह उत्सर्जन के साथ दिया होता है। इससे आपके EU के ख़रीदार को कम देना पड़ता है। इसके बिना EU का मानक मान लिया जाता है।"
+
+msgid "nickel"
+msgstr "निकल"
+
+msgid "nickel, in %"
+msgstr "निकल, % में"
+
+msgid "No"
+msgstr "नहीं"
+
+msgid "No %(item)s recorded for %(process)s"
+msgstr "%(process)s के लिए %(item)s दर्ज नहीं"
+
+msgid "No activity yet."
+msgstr "अभी कोई गतिविधि नहीं।"
+
+msgid "No carbon content given yet"
+msgstr "कार्बन की मात्रा अभी नहीं दी गई"
+
+msgid "No CN code given yet"
+msgstr "CN कोड अभी नहीं दिया गया"
+
+msgid "No contact has been set up on this server yet."
+msgstr "इस सर्वर पर अभी कोई संपर्क नहीं दिया गया है।"
+
+msgid "No documents yet"
+msgstr "अभी कोई दस्तावेज़ नहीं"
+
+msgid "No electricity recorded for %(process)s"
+msgstr "%(process)s के लिए बिजली दर्ज नहीं"
+
+msgid "No electrodes recorded for %(process)s"
+msgstr "%(process)s के लिए इलेक्ट्रोड दर्ज नहीं"
+
+msgid "No fuel burned and no material that brings emissions with it."
+msgstr "न कोई ईंधन जला, न ऐसा माल इस्तेमाल हुआ जो अपने साथ उत्सर्जन लाता हो।"
+
+msgid "No fuel recorded for %(process)s"
+msgstr "%(process)s के लिए ईंधन दर्ज नहीं"
+
+msgid "No iron or steel has more than 7%% carbon."
+msgstr "किसी आयरन या स्टील में 7%% से ज़्यादा कार्बन नहीं होता।"
+
+msgid "No limestone or dolomite recorded for %(process)s"
+msgstr "%(process)s के लिए चूना पत्थर या डोलोमाइट दर्ज नहीं"
+
+msgid "No maker given yet"
+msgstr "निर्माता अभी नहीं बताया गया"
+
+msgid "No material recorded for %(process)s"
+msgstr "%(process)s के लिए माल दर्ज नहीं"
+
+msgid "No month of %(year)s is over yet, so missing numbers aren't looked for."
+msgstr "%(year)s का कोई महीना अभी पूरा नहीं हुआ है, इसलिए छूटी हुई संख्याएँ नहीं देखी जातीं।"
+
+msgid "No month of %(year)s is over yet."
+msgstr "%(year)s का कोई महीना अभी पूरा नहीं हुआ है।"
+
+msgid "No processes yet"
+msgstr "अभी कोई प्रक्रिया नहीं"
+
+msgid "No processes yet."
+msgstr "अभी कोई प्रक्रिया नहीं।"
+
+msgid "No report for %(year)s, and the EU lists no default for this CN code. Check the code."
+msgstr "%(year)s की कोई रिपोर्ट नहीं है, और EU इस CN कोड के लिए कोई डिफ़ॉल्ट मान नहीं देता। कोड जाँचें।"
+
+msgid "No report for %(year)s, so the EU default applies: %(default)s"
+msgstr "%(year)s की कोई रिपोर्ट नहीं है, इसलिए EU का डिफ़ॉल्ट मान लागू है: %(default)s"
+
+msgid "No steel made is recorded for %(year)s yet."
+msgstr "%(year)s के लिए बना हुआ स्टील अभी दर्ज नहीं है।"
+
+msgid "No steel made recorded for %(process)s"
+msgstr "%(process)s के लिए बना हुआ स्टील दर्ज नहीं"
+
+msgid "No steelmaking alloy has more than 10%% carbon."
+msgstr "स्टील बनाने की किसी मिश्र धातु में 10%% से ज़्यादा कार्बन नहीं होता।"
+
+msgid "Non-coking coal (steam coal)"
+msgstr "नॉन-कोकिंग कोयला (स्टीम कोल)"
+
+msgid "None"
+msgstr "कोई नहीं"
+
+msgid "None yet. Add each one that a number in your monthly data comes from."
+msgstr "अभी कोई नहीं। हर वह मीटर या काँटा जोड़ें जिससे आपके मासिक डेटा की कोई संख्या आती है।"
+
+msgid "Not answered: %(question)s"
+msgstr "जवाब नहीं दिया: %(question)s"
+
+msgid "Not calculated yet"
+msgstr "अभी गणना नहीं हुई"
+
+msgid "Not described yet: %(lacks)s"
+msgstr "अभी नहीं बताया गया: %(lacks)s"
+
+msgid "Not given yet"
+msgstr "अभी नहीं दिया गया"
+
+msgid "Not in the list? <a href=\"{}\">Add it under Suppliers</a>"
+msgstr "सूची में नहीं है? <a href=\"{}\">इसे सप्लायर में जोड़ें</a>"
+
+msgid "Not known"
+msgstr "पता नहीं"
+
+msgid "Not opened yet"
+msgstr "अभी नहीं खोला गया"
+
+msgid "Not recorded here: %(not_recorded)s. If any was used, enter it, because it counts."
+msgstr "यहाँ दर्ज नहीं है: %(not_recorded)s। अगर इनमें से कुछ इस्तेमाल हुआ है, तो दर्ज करें, क्योंकि वह गिना जाता है।"
+
+msgid "Not registered in the CBAM Registry? Then your buyer also needs the EU Excel file you completed and the verification report. Send those yourself."
+msgstr "CBAM रजिस्ट्री में पंजीकृत नहीं हैं? तो आपके ख़रीदार को आपकी पूरी भरी हुई EU की Excel फ़ाइल और सत्यापन रिपोर्ट भी चाहिए। वे ख़ुद भेजें।"
+
+msgid "Note"
+msgstr "नोट"
+
+msgid "Note (optional)"
+msgstr "नोट (वैकल्पिक)"
+
+msgid "Nothing has changed since binder version %(version)s."
+msgstr "बाइंडर वर्शन %(version)s के बाद कुछ नहीं बदला है।"
+
+msgid "Nothing has changed since the last calculation."
+msgstr "पिछली गणना के बाद कुछ नहीं बदला है।"
+
+msgid "Nothing has changed since version %(version)s."
+msgstr "वर्शन %(version)s के बाद कुछ नहीं बदला है।"
+
+msgid "Nothing here yet."
+msgstr "यहाँ अभी कुछ नहीं है।"
+
+msgid "Nothing is shared yet."
+msgstr "अभी कुछ भी शेयर नहीं किया गया है।"
+
+msgid "Nothing recorded for %(process)s"
+msgstr "%(process)s के लिए कुछ दर्ज नहीं"
+
+msgid "Nothing recorded for %(year)s yet"
+msgstr "%(year)s के लिए अभी कुछ दर्ज नहीं"
+
+msgid "Nothing recorded for this month"
+msgstr "इस महीने के लिए कुछ दर्ज नहीं"
+
+msgid "Nothing recorded in %(year)s yet"
+msgstr "%(year)s में अभी कुछ दर्ज नहीं"
+
+msgid "nothing recorded yet"
+msgstr "अभी कुछ दर्ज नहीं"
+
+msgid "Nothing recorded yet."
+msgstr "अभी कुछ दर्ज नहीं।"
+
+msgid "Nothing to check yet"
+msgstr "अभी जाँचने के लिए कुछ नहीं"
+
+msgid "Nothing to fix"
+msgstr "ठीक करने के लिए कुछ नहीं"
+
+msgid "Nothing was saved. Fix the answers marked below."
+msgstr "कुछ सेव नहीं हुआ। नीचे जिन जवाबों पर निशान है उन्हें ठीक करें।"
+
+msgid "nov"
+msgstr "नव"
+
+msgid "November"
+msgstr "नवंबर"
+
+msgid "Numbers are checked for each process, such as melting or rolling."
+msgstr "संख्याएँ हर प्रक्रिया के लिए जाँची जाती हैं, जैसे मेल्टिंग या रोलिंग।"
+
+msgid "Numbers are grouped by process, such as melting or rolling."
+msgstr "संख्याएँ प्रक्रिया के हिसाब से रखी जाती हैं, जैसे मेल्टिंग या रोलिंग।"
+
+msgid "Numbers are recorded against this, so it can't become something else. Add a new one instead."
+msgstr "इस पर संख्याएँ दर्ज हैं, इसलिए इसे किसी और चीज़ में नहीं बदला जा सकता। इसके बजाय नया जोड़ें।"
+
+msgid "Numbers belong to a process, such as melting or rolling. <a href=\"%(link1)s\">Set up your plant</a>"
+msgstr "हर संख्या किसी प्रक्रिया की होती है, जैसे मेल्टिंग या रोलिंग। <a href=\"%(link1)s\">अपना प्लांट सेट करें</a>"
+
+msgid "Numbers from a file that was replaced"
+msgstr "ऐसी फ़ाइल की संख्याएँ जो बदली जा चुकी है"
+
+msgid "Numbers from a file that was withdrawn"
+msgstr "ऐसी फ़ाइल की संख्याएँ जो वापस ली जा चुकी है"
+
+msgid "Numbers from this document"
+msgstr "इस दस्तावेज़ की संख्याएँ"
+
+msgid "Numbers with no document"
+msgstr "संख्याएँ जिनका कोई दस्तावेज़ नहीं"
+
+msgid "One document is used here and in another process. Say how."
+msgstr "एक ही दस्तावेज़ यहाँ और दूसरी प्रक्रिया में इस्तेमाल हुआ है। बताएँ कैसे।"
+
+msgid "One figure will differ from your report"
+msgstr "एक आँकड़ा आपकी रिपोर्ट से अलग होगा"
+
+msgid "One of these lines may be the total of the others. Enter the total."
+msgstr "हो सकता है इनमें से एक लाइन बाकी का कुल हो। कुल दर्ज करें।"
+
+msgid "One per line, such as: Induction furnace 1, 10 t, chimney 1. Include reheating furnaces, ladle heaters, dryers and generators. If nothing in it gives off CO2, write None."
+msgstr "हर लाइन में एक, जैसे: Induction furnace 1, 10 t, chimney 1। री-हीटिंग फ़र्नेस, लैडल हीटर, ड्रायर और जनरेटर भी लिखें। अगर इसमें किसी चीज़ से CO2 नहीं निकलती, तो None लिखें।"
+
+msgid "One person's name."
+msgstr "एक व्यक्ति का नाम।"
+
+msgid "One ZIP file for your verifier: the report, the monitoring plan and every document behind the numbers. Its index says which document each number comes from and who confirmed it. It shows everything you bought and made, so don't send it to buyers."
+msgstr "आपके वेरिफ़ायर के लिए एक ZIP फ़ाइल: रिपोर्ट, निगरानी योजना और संख्याओं के पीछे का हर दस्तावेज़। इसकी सूची बताती है कि हर संख्या किस दस्तावेज़ से आई और किसने उसकी पुष्टि की। इसमें आपकी सारी ख़रीद और उत्पादन दिखता है, इसलिए इसे ख़रीदारों को न भेजें।"
+
+msgid "Only if the company is registered. It starts with the country's code."
+msgstr "केवल तब जब कंपनी पंजीकृत हो। यह देश के कोड से शुरू होता है।"
+
+msgid "Only if the plant makes its own. Add up the meter readings. Enter it in the monthly data too, as electricity of the process that used it."
+msgstr "केवल तब जब प्लांट अपनी बिजली बनाता हो। मीटर की रीडिंग जोड़ लें। इसे मासिक डेटा में भी दर्ज करें, उस प्रक्रिया की बिजली के रूप में जिसने इसे इस्तेमाल किया।"
+
+msgid "Only the first %(pages_read)s of %(pages)s pages were read. Check the rest yourself."
+msgstr "%(pages)s में से केवल पहले %(pages_read)s पेज पढ़े गए। बाकी ख़ुद जाँच लें।"
+
+msgid "Only the latest version can be withdrawn. Open it instead."
+msgstr "केवल सबसे नया वर्शन वापस लिया जा सकता है। उसे खोलें।"
+
+msgid "Only the latest version goes into new evidence binders."
+msgstr "नए सबूत बाइंडर में केवल सबसे नया वर्शन जाता है।"
+
+msgid "Only the months whose steel or material the sample was taken from."
+msgstr "केवल वे महीने जिनके स्टील या माल से सैंपल लिया गया था।"
+
+msgid "Open"
+msgstr "खोलें"
+
+msgid "Open %(title)s"
+msgstr "%(title)s खोलें"
+
+msgid "Open a shared file"
+msgstr "शेयर की गई फ़ाइल खोलें"
+
+msgid "Open each one and confirm the numbers on it, so nothing on them is left out."
+msgstr "हर एक को खोलकर उसकी संख्याओं की पुष्टि करें, ताकि उनमें से कुछ न छूटे।"
+
+msgid "Open it in Excel 2021 or newer on a computer, and choose Enable Editing. A browser, a phone or a preview shows it without results."
+msgstr "इसे कंप्यूटर पर Excel 2021 या उससे नए वर्शन में खोलें और \"Enable Editing\" चुनें। ब्राउज़र, फ़ोन या प्रीव्यू में नतीजे नहीं दिखते।"
+
+msgid "Open the original file"
+msgstr "मूल फ़ाइल खोलें"
+
+msgid "Open the plan"
+msgstr "योजना खोलें"
+
+msgid "Open the plan, version %(p_version)s"
+msgstr "योजना खोलें, वर्शन %(p_version)s"
+
+msgid "opened the page"
+msgstr "पेज खोला"
+
+msgid "Operator"
+msgstr "ऑपरेटर"
+
+msgid "Other"
+msgstr "अन्य"
+
+msgid "Other alloys carry no CBAM emissions, so they don't belong here."
+msgstr "दूसरी मिश्र धातुओं पर CBAM उत्सर्जन नहीं लगता, इसलिए वे यहाँ नहीं आतीं।"
+
+msgid "Other alloys, such as ferro-silicon"
+msgstr "दूसरी मिश्र धातुएँ, जैसे फ़ेरो-सिलिकॉन"
+
+msgid "Other computer systems"
+msgstr "दूसरे कंप्यूटर सिस्टम"
+
+msgid "other countries"
+msgstr "दूसरे देश"
+
+msgid "Other evidence"
+msgstr "अन्य सबूत"
+
+msgid "Other evidence, such as a calibration certificate"
+msgstr "अन्य सबूत, जैसे कैलिब्रेशन प्रमाणपत्र"
+
+msgid "Our own isn't technically possible or would cost too much"
+msgstr "अपना लगाना तकनीकी रूप से संभव नहीं है या बहुत महँगा पड़ेगा"
+
+msgid "Our own meter or scale, right where it is used or made"
+msgstr "हमारा अपना मीटर या काँटा, ठीक वहीं जहाँ यह इस्तेमाल होता या बनता है"
+
+msgid "Our own scale, each delivery or batch"
+msgstr "हमारा अपना काँटा, हर डिलीवरी या बैच"
+
+msgid "owner"
+msgstr "मालिक"
+
+msgid "Page %(n)s of %(pages)s"
+msgstr "%(pages)s में से पेज %(n)s"
+
+msgid "Page %(page)s"
+msgstr "पेज %(page)s"
+
+msgid "Part of the address may be missing. Copy the whole link from the message you got, or ask for a new one."
+msgstr "हो सकता है पते का कुछ हिस्सा छूट गया हो। मिले हुए संदेश से पूरा लिंक कॉपी करें, या नया लिंक माँगें।"
+
+msgid "part of the scrap that is pre-consumer"
+msgstr "स्क्रैप का वह हिस्सा जो उपभोक्ता तक पहुँचने से पहले का है"
+
+msgid "part of the scrap that is pre-consumer, in %"
+msgstr "स्क्रैप का वह हिस्सा जो उपभोक्ता तक पहुँचने से पहले का है, % में"
+
+msgid "PDF: emissions per tonne of each product, and how they were worked out"
+msgstr "PDF: हर उत्पाद का प्रति टन उत्सर्जन, और वह कैसे निकाला गया"
+
+msgid "PDF: which document each number comes from, and who confirmed it"
+msgstr "PDF: हर संख्या किस दस्तावेज़ से आई, और किसने पुष्टि की"
+
+msgid "PDFs or photos, up to 20 MB each. You can choose several at once."
+msgstr "PDF या फ़ोटो, हर एक 20 MB तक। आप एक साथ कई चुन सकते हैं।"
+
+msgid "Petroleum coke"
+msgstr "पेट्रोलियम कोक"
+
+msgid "Pig iron"
+msgstr "पिग आयरन"
+
+msgid "Plans made"
+msgstr "बनाई गई योजनाएँ"
+
+msgid "Plant"
+msgstr "प्लांट"
+
+msgid "Plant and controls"
+msgstr "प्लांट और नियंत्रण"
+
+msgid "Plant name"
+msgstr "प्लांट का नाम"
+
+msgid "Plant: %(street_number)s %(street)s, %(postcode)s %(city)s<br>Registered office: %(operator_street_number)s %(operator_street)s, %(operator_postcode)s %(operator_city)s, %(operator_country)s"
+msgstr "प्लांट: %(street_number)s %(street)s, %(postcode)s %(city)s<br>पंजीकृत कार्यालय: %(operator_street_number)s %(operator_street)s, %(operator_postcode)s %(operator_city)s, %(operator_country)s"
+
+msgid "Plant: city"
+msgstr "प्लांट: शहर"
+
+msgid "Plant: number"
+msgstr "प्लांट: नंबर"
+
+msgid "Plant: PIN code"
+msgstr "प्लांट: पिन कोड"
+
+msgid "Plant: street"
+msgstr "प्लांट: सड़क"
+
+msgid "Pollution meters for dust or SO2 don't count."
+msgstr "धूल या SO2 के प्रदूषण मीटर नहीं गिने जाते।"
+
+msgid "Privacy and your data"
+msgstr "गोपनीयता और आपका डेटा"
+
+msgid "Privacy and your data | Smeltmark"
+msgstr "गोपनीयता और आपका डेटा | Smeltmark"
+
+msgid "Process"
+msgstr "प्रक्रिया"
+
+msgid "process"
+msgstr "प्रक्रिया"
+
+msgid "Processes"
+msgstr "प्रक्रियाएँ"
+
+msgid "processes"
+msgstr "प्रक्रियाएँ"
+
+msgid "Production"
+msgstr "उत्पादन"
+
+msgid "Production log"
+msgstr "उत्पादन लॉग"
+
+msgid "Production route"
+msgstr "उत्पादन रूट"
+
+msgid "quantity"
+msgstr "मात्रा"
+
+msgid "Quantity not clear"
+msgstr "मात्रा साफ़ नहीं है"
+
+msgid "Raw material invoice"
+msgstr "कच्चे माल का इनवॉइस"
+
+msgid "Read this document with AI"
+msgstr "यह दस्तावेज़ AI से पढ़वाएँ"
+
+msgid "Reading this document for you. You don't have to wait: you can type the number in below."
+msgstr "आपके लिए यह दस्तावेज़ पढ़ा जा रहा है। रुकने की ज़रूरत नहीं है: आप नीचे संख्या ख़ुद लिख सकते हैं।"
+
+msgid "Readings of a supplier's meter"
+msgstr "सप्लायर के मीटर की रीडिंग"
+
+msgid "ready to check"
+msgstr "जाँच के लिए तैयार"
+
+msgid "Recent activity"
+msgstr "हाल की गतिविधि"
+
+msgid "Records of what was used to work out a plant's emissions, including who confirmed each number and the evidence given to a verifier, for at least six years after the year they cover."
+msgstr "प्लांट का उत्सर्जन निकालने में जो इस्तेमाल हुआ उसके रिकॉर्ड, जिनमें हर संख्या की पुष्टि किसने की और वेरिफ़ायर को दिए सबूत शामिल हैं, जिस साल के हैं उसके बाद कम से कम छह साल तक।"
+
+msgid "Registered address"
+msgstr "पंजीकृत पता"
+
+msgid "Registered address not given yet"
+msgstr "पंजीकृत पता अभी नहीं दिया गया"
+
+msgid "Registered office: city"
+msgstr "पंजीकृत कार्यालय: शहर"
+
+msgid "Registered office: country"
+msgstr "पंजीकृत कार्यालय: देश"
+
+msgid "Registered office: number"
+msgstr "पंजीकृत कार्यालय: नंबर"
+
+msgid "Registered office: PIN code"
+msgstr "पंजीकृत कार्यालय: पिन कोड"
+
+msgid "Registered office: street"
+msgstr "पंजीकृत कार्यालय: सड़क"
+
+msgid "Remove from the list"
+msgstr "सूची से हटाएँ"
+
+msgid "Remove these figures"
+msgstr "ये आँकड़े हटाएँ"
+
+msgid "Remove this description"
+msgstr "यह विवरण हटाएँ"
+
+msgid "Remove this meter or scale"
+msgstr "यह मीटर या काँटा हटाएँ"
+
+msgid "Remove this number"
+msgstr "यह संख्या हटाएँ"
+
+msgid "Remove this process"
+msgstr "यह प्रक्रिया हटाएँ"
+
+msgid "Remove this reading"
+msgstr "यह रीडिंग हटाएँ"
+
+msgid "Removed: %(name)s. The old value stays in the activity log."
+msgstr "हटाया गया: %(name)s। पुराना मान गतिविधि लॉग में रहता है।"
+
+msgid "Replace file"
+msgstr "फ़ाइल बदलें"
+
+msgid "Replace this file"
+msgstr "यह फ़ाइल बदलें"
+
+msgid "Report"
+msgstr "रिपोर्ट"
+
+msgid "Report %(year)s"
+msgstr "रिपोर्ट %(year)s"
+
+msgid "Report version %(report)s, plan version %(plan)s, %(n)s document"
+msgid_plural "Report version %(report)s, plan version %(plan)s, %(n)s documents"
+msgstr[0] "रिपोर्ट वर्शन %(report)s, योजना वर्शन %(plan)s, %(n)s दस्तावेज़"
+msgstr[1] "रिपोर्ट वर्शन %(report)s, योजना वर्शन %(plan)s, %(n)s दस्तावेज़"
+
+msgid "Reports made"
+msgstr "बनाई गई रिपोर्ट"
+
+msgid "Rolling mill"
+msgstr "रोलिंग मिल"
+
+msgid "Rules"
+msgstr "नियम"
+
+msgid "Sample %(sample)s, %(lab)s"
+msgstr "सैंपल %(sample)s, %(lab)s"
+
+msgid "Sample or heat number"
+msgstr "सैंपल या हीट नंबर"
+
+msgid "Sampling plan, if a laboratory analyses its carbon"
+msgstr "सैंपल लेने की योजना, अगर इसका कार्बन प्रयोगशाला जाँचती है"
+
+msgid "Save"
+msgstr "सेव करें"
+
+msgid "Save changes"
+msgstr "बदलाव सेव करें"
+
+msgid "Save details"
+msgstr "जानकारी सेव करें"
+
+msgid "Save plant"
+msgstr "प्लांट सेव करें"
+
+msgid "Save process"
+msgstr "प्रक्रिया सेव करें"
+
+msgid "Say what you buy from this maker first. <a href=\"%(link1)s\">Add it under Suppliers</a>"
+msgstr "पहले बताएँ कि आप इस निर्माता से क्या ख़रीदते हैं। <a href=\"%(link1)s\">इसे सप्लायर में जोड़ें</a>"
+
+msgid "Say why it is being withdrawn, such as \"wrong month\"."
+msgstr "बताएँ कि इसे वापस क्यों लिया जा रहा है, जैसे \"ग़लत महीना\"।"
+
+msgid "Scrap doesn't count, because it brings no emissions with it."
+msgstr "स्क्रैप नहीं गिना जाता, क्योंकि वह अपने साथ उत्सर्जन नहीं लाता।"
+
+msgid "Scrap from factories that cut or shape steel, not from used goods."
+msgstr "स्टील काटने या आकार देने वाले कारख़ानों का स्क्रैप, पुराने सामान का नहीं।"
+
+msgid "Section 12(2)"
+msgstr "धारा 12(2)"
+
+msgid "Section 12(3)"
+msgstr "धारा 12(3)"
+
+msgid "Section 13; DPDP Rules 2025, rule 14(3)"
+msgstr "धारा 13; DPDP नियम 2025, नियम 14(3)"
+
+msgid "Section 14"
+msgstr "धारा 14"
+
+msgid "See what is shared"
+msgstr "देखें क्या शेयर किया गया है"
+
+msgid "Select a valid choice. %(value)s is not one of the available choices."
+msgstr "सूची में से चुनें। %(value)s सूची में नहीं है।"
+
+msgid "Select a valid choice. That choice is not one of the available choices."
+msgstr "सूची में से चुनें। यह विकल्प सूची में नहीं है।"
+
+msgid "Send a new code"
+msgstr "नया कोड भेजें"
+
+msgid "Send me a code"
+msgstr "मुझे कोड भेजें"
+
+msgid "Send your verifier the binder, or a buyer the summary, with a link that stops working on a day you choose. You see when they open it."
+msgstr "अपने वेरिफ़ायर को बाइंडर, या ख़रीदार को सारांश, ऐसे लिंक से भेजें जो आपके चुने दिन पर बंद हो जाता है। वे उसे कब खोलते हैं, यह आपको दिखेगा।"
+
+msgid "sep"
+msgstr "सित"
+
+msgid "September"
+msgstr "सितंबर"
+
+msgid "Set up the plant and its processes first."
+msgstr "पहले प्लांट और उसकी प्रक्रियाएँ सेट करें।"
+
+msgid "Set up your plant"
+msgstr "अपना प्लांट सेट करें"
+
+msgid "Set up your plant first."
+msgstr "पहले अपना प्लांट सेट करें।"
+
+msgid "Share"
+msgstr "शेयर करें"
+
+msgid "Share links"
+msgstr "शेयर लिंक"
+
+msgid "Sheet %(grouper)s"
+msgstr "शीट %(grouper)s"
+
+msgid "Shown below"
+msgstr "नीचे दिख रही है"
+
+msgid "Size"
+msgstr "साइज़"
+
+msgid "Smeltmark can't make this plan yet"
+msgstr "Smeltmark अभी यह योजना नहीं बना सकता"
+
+msgid "Smeltmark can't report this yet"
+msgstr "Smeltmark अभी इसकी रिपोर्ट नहीं बना सकता"
+
+msgid "Smeltmark helps steel plants work out the emissions of their steel for the EU's carbon border tax (CBAM). This page says what we keep about you, why, and how to ask us to change or remove it."
+msgstr "Smeltmark स्टील प्लांटों को EU के कार्बन सीमा कर (CBAM) के लिए उनके स्टील का उत्सर्जन निकालने में मदद करता है। यह पेज बताता है कि हम आपके बारे में क्या रखते हैं, क्यों रखते हैं, और उसे बदलवाने या हटवाने के लिए हमसे कैसे कहें।"
+
+msgid "Smeltmark sends a report to Sentry, a service that alerts us to errors. It says which part of our program failed and when. It has no names, email addresses, numbers or documents in it."
+msgstr "Smeltmark अपनी रिपोर्ट Sentry को भेजता है, जो हमें गड़बड़ियों की सूचना देने वाली सेवा है। उसमें लिखा होता है कि हमारे प्रोग्राम का कौन-सा हिस्सा कब रुका। उसमें कोई नाम, ईमेल पता, संख्या या दस्तावेज़ नहीं होता।"
+
+msgid "So that a visitor could walk to it: At the main gate, left of the security cabin."
+msgstr "ताकि कोई बाहरी व्यक्ति वहाँ पहुँच सके: At the main gate, left of the security cabin."
+
+msgid "Some %(item)s doesn't say who made it."
+msgstr "कुछ %(item)s में नहीं लिखा कि इसे किसने बनाया।"
+
+msgid "Some coal doesn't say which type it is."
+msgstr "कुछ कोयले में नहीं लिखा कि वह किस प्रकार का है।"
+
+msgid "Some months with no laboratory reading of %(item)s in %(process)s"
+msgstr "%(process)s में कुछ महीनों की %(item)s की प्रयोगशाला रीडिंग नहीं है"
+
+msgid "Some steel made in %(name)s has no CN code."
+msgstr "%(name)s में बने कुछ स्टील का CN कोड नहीं है।"
+
+msgid "Someone added them while the file was being withdrawn. Remove each one, or add the right file and take the number from it."
+msgstr "जब फ़ाइल वापस ली जा रही थी तब किसी ने इन्हें जोड़ा। हर एक को हटाएँ, या सही फ़ाइल जोड़कर संख्या उससे लें।"
+
+msgid "Someone else saved this a moment ago. Open it again and check it."
+msgstr "किसी और ने अभी-अभी इसे सेव किया है। इसे फिर से खोलकर जाँचें।"
+
+msgid "Something has changed since %(year)s was calculated. Calculate it again."
+msgstr "%(year)s की गणना के बाद कुछ बदल गया है। इसकी गणना फिर से करें।"
+
+msgid "Specific embedded free allocation, in tonnes of CO2e per tonne (optional)"
+msgstr "विशिष्ट अंतर्निहित मुफ़्त आवंटन, टन CO2e प्रति टन में (वैकल्पिक)"
+
+msgid "Sponge iron"
+msgstr "स्पंज आयरन"
+
+msgid "Sponge iron kiln"
+msgstr "स्पंज आयरन किल्न"
+
+msgid "Sponge iron, pig iron, billets and some alloys bring their makers' emissions into your steel. A maker's own figures count only if a verifier accredited for CBAM has checked them. Otherwise the EU's default value is used."
+msgstr "स्पंज आयरन, पिग आयरन, बिलेट और कुछ मिश्र धातुएँ अपने निर्माता का उत्सर्जन आपके स्टील में लाती हैं। निर्माता के अपने आँकड़े तभी गिने जाते हैं जब CBAM के लिए मान्यता प्राप्त वेरिफ़ायर ने उन्हें जाँचा हो। नहीं तो EU का डिफ़ॉल्ट मान लिया जाता है।"
+
+msgid "Standard carbon content"
+msgstr "कार्बन की मानक मात्रा"
+
+msgid "standard cubic metres (SCM)"
+msgstr "स्टैंडर्ड क्यूबिक मीटर (SCM)"
+
+msgid "Standard factor for this fuel"
+msgstr "इस ईंधन का मानक फ़ैक्टर"
+
+msgid "Start with your latest electricity bill. A clear phone photo is fine."
+msgstr "अपने सबसे नए बिजली बिल से शुरू करें। फ़ोन से ली साफ़ फ़ोटो भी चलेगी।"
+
+msgid "Steel can't weigh more than what it was made from. Look for a missing material invoice, a wrong unit, or material entered in the month it was bought instead of the month it was used."
+msgstr "स्टील का वज़न उस माल से ज़्यादा नहीं हो सकता जिससे वह बना। देखें कि कहीं माल का कोई इनवॉइस छूटा तो नहीं, इकाई ग़लत तो नहीं, या माल इस्तेमाल के बजाय ख़रीद के महीने में तो दर्ज नहीं हुआ।"
+
+msgid "Steel made"
+msgstr "बना हुआ स्टील"
+
+msgid "Steel made with no CN code"
+msgstr "बना हुआ स्टील, जिसका CN कोड नहीं दिया गया"
+
+msgid "Steel scrap"
+msgstr "स्टील स्क्रैप"
+
+msgid "Steel was made, so something was melted or rolled. Add the scrap, sponge iron, billets or other material it was made from."
+msgstr "स्टील बना, यानी कुछ पिघलाया या रोल किया गया। जिस स्क्रैप, स्पंज आयरन, बिलेट या दूसरे माल से वह बना, उसे जोड़ें।"
+
+msgid "Such as by hours run, or by tonnes made. Leave it empty if nothing else shares it."
+msgstr "जैसे चलने के घंटों से, या बने हुए टन से। अगर इसे कोई और इस्तेमाल नहीं करता तो ख़ाली छोड़ दें।"
+
+msgid "Such as laboratories, calibration firms or a consultant, and how you check their work. Write None if there are none."
+msgstr "जैसे प्रयोगशालाएँ, कैलिब्रेशन कंपनियाँ या सलाहकार, और आप उनका काम कैसे जाँचते हैं। अगर कोई नहीं है तो None लिखें।"
+
+msgid "Such as molybdenum, vanadium and copper. Not carbon."
+msgstr "जैसे मोलिब्डेनम, वैनेडियम और ताँबा। कार्बन नहीं।"
+
+msgid "Such as Tally, spreadsheets or weighbridge software that numbers pass through, and how you keep them correct and backed up. Smeltmark is described for you. Write None if there are none."
+msgstr "जैसे Tally, स्प्रेडशीट या धर्मकाँटे का सॉफ़्टवेयर जिनसे संख्याएँ गुज़रती हैं, और आप उन्हें सही और बैकअप के साथ कैसे रखते हैं। Smeltmark का विवरण अपने आप लिखा जाता है। अगर कोई नहीं है तो None लिखें।"
+
+msgid "Such as trucks and loaders, offices, or another firm on the same land. Write None if there is nothing. Vehicles that only move things aren't counted."
+msgstr "जैसे ट्रक और लोडर, दफ़्तर, या उसी ज़मीन पर कोई दूसरी कंपनी। अगर कुछ नहीं है तो None लिखें। केवल सामान ढोने वाली गाड़ियाँ नहीं गिनी जातीं।"
+
+msgid "Such as Weighbridge, Crane scale or Gas meter."
+msgstr "जैसे Weighbridge, Crane scale या Gas meter।"
+
+msgid "Summary"
+msgstr "सारांश"
+
+msgid "Summary of emissions report %(year)s, version %(version)s"
+msgstr "उत्सर्जन रिपोर्ट %(year)s का सारांश, वर्शन %(version)s"
+
+msgid "Summary of the emissions report"
+msgstr "उत्सर्जन रिपोर्ट का सारांश"
+
+msgid "Summary, SHA-256 %(summary_sha256)s"
+msgstr "सारांश, SHA-256 %(summary_sha256)s"
+
+msgid "Summary, version %(r_version)s"
+msgstr "सारांश, वर्शन %(r_version)s"
+
+msgid "Supplier's verification report"
+msgstr "सप्लायर की सत्यापन रिपोर्ट"
+
+msgid "Suppliers"
+msgstr "सप्लायर"
+
+msgid "system"
+msgstr "सिस्टम"
+
+msgid "Take these from your lab or spectrometer records, as the average over the year. Percentages are by weight. Enter 0 if there is none."
+msgstr "ये अपने लैब या स्पेक्ट्रोमीटर के रिकॉर्ड से लें, पूरे साल के औसत के रूप में। प्रतिशत वज़न के हिसाब से हैं। अगर कुछ नहीं है तो 0 लिखें।"
+
+msgid "Taken from version %(document_version)s."
+msgstr "वर्शन %(document_version)s से लिया गया।"
+
+msgid "Template %(version)s, © European Union, <a href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a>. Smeltmark changed nothing in it but the values it fills in."
+msgstr "टेम्पलेट %(version)s, © European Union, <a href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a>। Smeltmark ने इसमें भरे गए मानों के अलावा कुछ नहीं बदला।"
+
+msgid "Test method"
+msgstr "जाँच का तरीका"
+
+msgid "That code is wrong or has expired."
+msgstr "यह कोड ग़लत है या समाप्त हो गया है।"
+
+msgid "That file wants both addresses in parts. The rest of Smeltmark doesn't need them."
+msgstr "उस फ़ाइल में दोनों पते अलग-अलग हिस्सों में चाहिए। Smeltmark में और कहीं इनकी ज़रूरत नहीं है।"
+
+msgid "That is too high for tonnes of CO2e per tonne. Check whether the report uses kg."
+msgstr "टन CO2e प्रति टन के हिसाब से यह बहुत ज़्यादा है। देखें कि कहीं रिपोर्ट में kg तो नहीं है।"
+
+msgid "That isn't in India. Put the latitude first."
+msgstr "यह जगह भारत में नहीं है। अक्षांश पहले लिखें।"
+
+msgid "The address of the registered office, in parts"
+msgstr "पंजीकृत कार्यालय का पता, अलग-अलग हिस्सों में"
+
+msgid "The benchmark type of CN %(code)s from %(maker)s, from their verification report"
+msgstr "%(maker)s के CN %(code)s का बेंचमार्क प्रकार, उनकी सत्यापन रिपोर्ट से"
+
+msgid "The bill covers %(days)s. Choose the month yourself."
+msgstr "बिल %(days)s का है। महीना ख़ुद चुनें।"
+
+msgid "The bill doesn't clearly say which days it covers. Choose the month yourself."
+msgstr "बिल में साफ़ नहीं लिखा कि यह किन दिनों का है। महीना ख़ुद चुनें।"
+
+msgid "The bill only says %(word)s. One unit is one kWh, unless the bill is charged in kVAh. Choose it yourself."
+msgstr "बिल में केवल %(word)s लिखा है। एक यूनिट एक kWh होती है, जब तक बिल kVAh पर न बना हो। ख़ुद चुनें।"
+
+msgid "The bill reader is busy. Try again in a few minutes, or type the numbers in yourself."
+msgstr "बिल रीडर अभी व्यस्त है। कुछ मिनट बाद फिर कोशिश करें, या संख्याएँ ख़ुद लिखें।"
+
+msgid "The bill reader isn't working right now. Type the numbers in yourself."
+msgstr "बिल रीडर अभी काम नहीं कर रहा। संख्याएँ ख़ुद लिखें।"
+
+msgid "The binder can't be downloaded. %(reason)s"
+msgstr "बाइंडर डाउनलोड नहीं हो सकता। %(reason)s"
+
+msgid "The binder shows everything you bought and made, so give it only to your verifier. The summary leaves that out."
+msgstr "बाइंडर में आपकी सारी ख़रीद और उत्पादन दिखता है, इसलिए इसे केवल अपने वेरिफ़ायर को दें। सारांश में यह नहीं होता।"
+
+msgid "the carbon in the metal, if this process melts any"
+msgstr "धातु का कार्बन, अगर यह प्रक्रिया कुछ पिघलाती है"
+
+msgid "The carbon in them burns off in the furnace. Open each one and enter the percentage from the supplier's test certificate."
+msgstr "इनका कार्बन फ़र्नेस में जल जाता है। हर एक को खोलकर सप्लायर के टेस्ट प्रमाणपत्र से प्रतिशत दर्ज करें।"
+
+msgid "The codes we email you to open the link."
+msgstr "लिंक खोलने के लिए हम आपको जो कोड ईमेल करते हैं।"
+
+msgid "the company registration number"
+msgstr "कंपनी पंजीकरण संख्या"
+
+msgid "The company that makes it, not the trader who sells it."
+msgstr "जो कंपनी इसे बनाती है, वह व्यापारी नहीं जो इसे बेचता है।"
+
+msgid "The company that sent the link can see this. We use it to check that only you open the link, and to show the company what was opened."
+msgstr "जिस कंपनी ने लिंक भेजा वह यह देख सकती है। हम इसका इस्तेमाल यह जाँचने के लिए करते हैं कि लिंक केवल आप खोलें, और कंपनी को यह दिखाने के लिए कि क्या खोला गया।"
+
+msgid "The company's CIN, or its Udyam number if it has no CIN."
+msgstr "कंपनी का CIN, या अगर CIN नहीं है तो उसका उद्यम (Udyam) नंबर।"
+
+msgid "The company's number in the CBAM Registry"
+msgstr "CBAM रजिस्ट्री में कंपनी का नंबर"
+
+msgid "The company's registered office, in English. It may be the same as the plant's."
+msgstr "कंपनी का पंजीकृत कार्यालय, अंग्रेज़ी में। यह प्लांट का ही पता हो सकता है।"
+
+msgid "the coordinates of the main chimney or furnace"
+msgstr "मुख्य चिमनी या फ़र्नेस के निर्देशांक"
+
+msgid "The country of the company's registered office"
+msgstr "कंपनी के पंजीकृत कार्यालय का देश"
+
+msgid "The current version is kept, so a verifier can see both."
+msgstr "मौजूदा वर्शन रखा जाता है, ताकि वेरिफ़ायर दोनों देख सके।"
+
+msgid "The document doesn't say which unit this is in. Choose it yourself."
+msgstr "दस्तावेज़ में नहीं लिखा कि यह किस इकाई में है। ख़ुद चुनें।"
+
+msgid "The document measures this in %(word)s. Convert it yourself."
+msgstr "दस्तावेज़ में यह %(word)s में मापा गया है। ख़ुद बदलकर लिखें।"
+
+msgid "The email couldn't be sent. Try again in a few minutes."
+msgstr "ईमेल नहीं भेजा जा सका। कुछ मिनट बाद फिर कोशिश करें।"
+
+msgid "The emissions of %(name)s are below zero."
+msgstr "%(name)s का उत्सर्जन शून्य से कम है।"
+
+msgid "The emissions report no longer matches what is recorded."
+msgstr "उत्सर्जन रिपोर्ट अब दर्ज आँकड़ों से मेल नहीं खाती।"
+
+msgid "The EU accepts this laboratory only with a reason."
+msgstr "EU इस प्रयोगशाला को केवल कारण के साथ मानता है।"
+
+msgid "The EU allows a new method only for a reason, such as a new furnace, fuel, supplier or meter, or a more accurate way to measure. This is printed in the plan."
+msgstr "EU नया तरीका केवल किसी कारण से मानता है, जैसे नई फ़र्नेस, ईंधन, सप्लायर या मीटर, या मापने का ज़्यादा सटीक तरीका। यह योजना में छपता है।"
+
+msgid "The EU allows this only for one of these."
+msgstr "EU इसकी इजाज़त केवल इनमें से किसी एक कारण से देता है।"
+
+msgid "The EU figure is for the whole year, so calculate again once December is in."
+msgstr "EU का आँकड़ा पूरे साल का होता है, इसलिए दिसंबर दर्ज होने के बाद फिर से गणना करें।"
+
+msgid "The EU file counts steel you made yourself as resting on no default values, even when its raw materials do. Your report counts them. Tell your verifier."
+msgstr "EU फ़ाइल आपके ख़ुद बनाए स्टील को ऐसे गिनती है जैसे वह किसी डिफ़ॉल्ट मान पर न टिका हो, चाहे उसका कच्चा माल टिका हो। आपकी रिपोर्ट उन्हें गिनती है। अपने वेरिफ़ायर को बताएँ।"
+
+msgid "The EU file has room for %(most)s %(what)s, and this report has %(n)s."
+msgstr "EU फ़ाइल में %(what)s के लिए %(most)s की जगह है, और इस रिपोर्ट में %(n)s हैं।"
+
+msgid "The EU has no benchmark for %(good)s, CN %(code)s. Check its code."
+msgstr "EU के पास %(good)s, CN %(code)s का बेंचमार्क नहीं है। इसका कोड जाँचें।"
+
+msgid "The EU lists no default value for %(good)s. Check its CN code, %(code)s."
+msgstr "EU %(good)s के लिए कोई डिफ़ॉल्ट मान नहीं देता। इसका CN कोड जाँचें, %(code)s।"
+
+msgid "The EU recommends at least %(wanted)s analyses a year, spread over it. So far there are %(count)s, and your verifier may ask why."
+msgstr "EU साल भर में फैली कम से कम %(wanted)s जाँचों की सलाह देता है। अब तक %(count)s हैं, और आपका वेरिफ़ायर कारण पूछ सकता है।"
+
+msgid "The EU recommends at least %(wanted)s analyses a year, spread over it. So far there is %(count)s, and your verifier may ask why."
+msgstr "EU साल भर में फैली कम से कम %(wanted)s जाँचों की सलाह देता है। अब तक %(count)s है, और आपका वेरिफ़ायर कारण पूछ सकता है।"
+
+msgid "The figure for %(name)s isn't final, because it leaves something out."
+msgstr "%(name)s का आँकड़ा अंतिम नहीं है, क्योंकि उसमें कुछ छूटा हुआ है।"
+
+msgid "The goods made in %(name)s have different free allocation benchmarks. The EU file averages them over the process, and the report doesn't."
+msgstr "%(name)s में बनने वाले माल के मुफ़्त आवंटन बेंचमार्क अलग-अलग हैं। EU फ़ाइल पूरी प्रक्रिया पर उनका औसत लेती है, रिपोर्ट नहीं लेती।"
+
+msgid "The invoice is dated %(day)s %(month)s. Choose the month it was used."
+msgstr "इनवॉइस की तारीख़ %(day)s %(month)s है। वह महीना चुनें जब यह इस्तेमाल हुआ।"
+
+msgid "The language you chose, if you switched it. It is kept only in your browser."
+msgstr "आपकी चुनी हुई भाषा, अगर आपने उसे बदला। यह केवल आपके ब्राउज़र में रहती है।"
+
+msgid "The line doesn't say which type of coal this is. Choose it yourself, and ask the supplier if you aren't sure."
+msgstr "लाइन में नहीं लिखा कि यह किस प्रकार का कोयला है। ख़ुद चुनें, और पक्का न हो तो सप्लायर से पूछें।"
+
+msgid "The lines use different units. Work out the total yourself."
+msgstr "लाइनों में अलग-अलग इकाइयाँ हैं। कुल ख़ुद निकालें।"
+
+msgid "The link for %(name)s no longer works."
+msgstr "%(name)s का लिंक अब काम नहीं करता।"
+
+msgid "The login codes we email you. Only a scrambled form of each code is kept, and it stops working after 10 minutes."
+msgstr "लॉग इन कोड जो हम आपको ईमेल करते हैं। हर कोड का केवल बदला हुआ, न पढ़ा जा सकने वाला रूप रखा जाता है, और वह 10 मिनट बाद काम करना बंद कर देता है।"
+
+msgid "The main reducing agent behind CN %(code)s: %(why)s"
+msgstr "CN %(code)s के पीछे का मुख्य अपचायक: %(why)s"
+
+msgid "The monitoring plan for %(year)s no longer matches what is recorded."
+msgstr "%(year)s की निगरानी योजना अब दर्ज आँकड़ों से मेल नहीं खाती।"
+
+msgid "The number the EU gave this plant, if you registered it."
+msgstr "वह नंबर जो EU ने इस प्लांट को दिया, अगर आपने इसे पंजीकृत किया है।"
+
+msgid "The numbers are ready. Calculate %(year)s to see the emissions per tonne of steel."
+msgstr "संख्याएँ तैयार हैं। प्रति टन स्टील का उत्सर्जन देखने के लिए %(year)s की गणना करें।"
+
+msgid "The numbers recorded so far are complete and fit together."
+msgstr "अब तक दर्ज संख्याएँ पूरी हैं और आपस में मेल खाती हैं।"
+
+msgid "The numbers, the rules or other details have changed since this was calculated."
+msgstr "इस गणना के बाद संख्याएँ, नियम या दूसरी जानकारी बदल गई है।"
+
+msgid "The plan can't be made yet. What it needs is below."
+msgstr "योजना अभी नहीं बन सकती। उसमें क्या चाहिए, यह नीचे है।"
+
+msgid "The plan must give the reason."
+msgstr "योजना में कारण देना ज़रूरी है।"
+
+msgid "The plan says how every number behind your emissions is measured. Your verifier checks your figures against it. The EU sets what must be in it: Regulation (EU) 2025/2547, Annex II, point A.5."
+msgstr "योजना बताती है कि आपके उत्सर्जन के पीछे की हर संख्या कैसे मापी जाती है। आपका वेरिफ़ायर आपके आँकड़े इसी से मिलाता है। इसमें क्या होना चाहिए यह EU तय करता है: विनियमन (EU) 2025/2547, अनुबंध II, बिंदु A.5।"
+
+msgid "The plant isn't set up yet"
+msgstr "प्लांट अभी सेट नहीं है"
+
+msgid "The plant isn't set up yet."
+msgstr "प्लांट अभी सेट नहीं है।"
+
+msgid "The plant made more electricity than the monthly data shows as used. Enter what it made there too, in the process that used it."
+msgstr "प्लांट ने मासिक डेटा में दर्ज इस्तेमाल से ज़्यादा बिजली बनाई। यहाँ बनी बिजली भी वहाँ दर्ज करें, उस प्रक्रिया में जिसने इसे इस्तेमाल किया।"
+
+msgid "The plant page doesn't have %(text)s."
+msgstr "प्लांट वाले पेज पर यह नहीं है: %(text)s।"
+
+msgid "The plant runs processes outside CBAM. Their fuel isn't recorded, so the plant's total emissions would be too low."
+msgstr "प्लांट में CBAM से बाहर की प्रक्रियाएँ चलती हैं। उनका ईंधन दर्ज नहीं है, इसलिए प्लांट का कुल उत्सर्जन बहुत कम आएगा।"
+
+msgid "The plant's address, in parts"
+msgstr "प्लांट का पता, अलग-अलग हिस्सों में"
+
+msgid "The plant's number in the CBAM Registry"
+msgstr "CBAM रजिस्ट्री में प्लांट का नंबर"
+
+msgid "The quantity couldn't be read clearly. Read it off the document yourself."
+msgstr "मात्रा साफ़ नहीं पढ़ी जा सकी। दस्तावेज़ से ख़ुद पढ़ें।"
+
+msgid "the registered address"
+msgstr "पंजीकृत पता"
+
+msgid "The report can't be made yet. What it needs is below."
+msgstr "रिपोर्ट अभी नहीं बन सकती। उसमें क्या चाहिए, यह नीचे है।"
+
+msgid "The report covers every month of the year. If it didn't run, enter 0 for steel made by hand and say so."
+msgstr "रिपोर्ट में साल का हर महीना आता है। अगर यह नहीं चली, तो बने हुए स्टील के लिए हाथ से 0 दर्ज करें और यह लिख दें।"
+
+msgid "the report doesn't name one"
+msgstr "रिपोर्ट में कोई नहीं बताया गया"
+
+msgid "The sample represents what was made or used in those months, and every analysis made of it is being entered, not only the good ones."
+msgstr "सैंपल उन महीनों में बने या इस्तेमाल हुए माल को सही दिखाता है, और उसकी हर जाँच दर्ज की जा रही है, केवल अच्छी वाली नहीं।"
+
+msgid "the sampling plan for its laboratory analyses"
+msgstr "प्रयोगशाला जाँच के लिए सैंपल लेने की योजना"
+
+msgid "The standard printed on the report, such as ISO 15350 or IS 228."
+msgstr "रिपोर्ट पर छपा मानक, जैसे ISO 15350 या IS 228।"
+
+msgid "The steps in order, from what goes in to what comes out, with the main machines and their size."
+msgstr "चरण क्रम से, जो अंदर जाता है उससे लेकर जो बाहर आता है, मुख्य मशीनों और उनके साइज़ के साथ।"
+
+msgid "The supplier's invoices"
+msgstr "सप्लायर के इनवॉइस"
+
+msgid "the UN/LOCODE"
+msgstr "UN/LOCODE"
+
+msgid "The United Nations code of the plant's place, such as INBHU for Bhavnagar. If yours isn't in the UN's list, use the nearest place that is."
+msgstr "प्लांट की जगह का संयुक्त राष्ट्र कोड, जैसे भावनगर के लिए INBHU। अगर आपकी जगह UN की सूची में नहीं है, तो सबसे पास की जो जगह हो वह लिखें।"
+
+msgid "The verifier will ask for proof of each one. If there is a bill or log, add it, take the number from it, then remove the one entered by hand."
+msgstr "वेरिफ़ायर हर एक का सबूत माँगेगा। अगर कोई बिल या लॉग है, तो उसे जोड़ें, संख्या उससे लें, फिर हाथ से दर्ज वाली हटा दें।"
+
+msgid "The version of your monitoring plan"
+msgstr "आपकी निगरानी योजना का वर्शन"
+
+msgid "Their email"
+msgstr "उनका ईमेल"
+
+msgid "Their plant (optional)"
+msgstr "उनका प्लांट (वैकल्पिक)"
+
+msgid "Their plant's number in the CBAM Registry (optional)"
+msgstr "CBAM रजिस्ट्री में उनके प्लांट का नंबर (वैकल्पिक)"
+
+msgid "Theirs is more reliable, and we have evidence"
+msgstr "उनका मीटर ज़्यादा भरोसेमंद है, और हमारे पास सबूत है"
+
+msgid "There are already figures for %(good)s in %(year)s. Edit those instead."
+msgstr "%(year)s में %(good)s के आँकड़े पहले से हैं। उन्हीं को बदलें।"
+
+msgid "There are laboratory readings of it, so this is needed."
+msgstr "इसकी प्रयोगशाला रीडिंग हैं, इसलिए यह ज़रूरी है।"
+
+msgid "There are none in the plan yet. <a href=\"%(link1)s\">Add a meter or scale</a> first."
+msgstr "योजना में अभी कोई नहीं है। पहले <a href=\"%(link1)s\">मीटर या काँटा जोड़ें</a>।"
+
+msgid "There is already a manual entry of %(what)s. Edit that entry instead."
+msgstr "हाथ से दर्ज की गई यह एंट्री पहले से है: %(what)s। उसी को बदलें।"
+
+msgid "There is already a process called %(same)s."
+msgstr "%(same)s नाम की प्रक्रिया पहले से है।"
+
+msgid "There is already one with this name."
+msgstr "इस नाम का एक पहले से है।"
+
+msgid "There is no monitoring plan for %(year)s yet."
+msgstr "%(year)s की निगरानी योजना अभी नहीं है।"
+
+msgid "These are the plant's own figures. Before you use them in a CBAM declaration, an accredited verifier has to have checked them: Regulation (EU) 2023/956, Article 8(1)."
+msgstr "ये प्लांट के अपने आँकड़े हैं। CBAM घोषणा में इस्तेमाल करने से पहले किसी मान्यता प्राप्त वेरिफ़ायर का इन्हें जाँचना ज़रूरी है: विनियमन (EU) 2023/956, अनुच्छेद 8(1)।"
+
+msgid "These bring their maker's emissions into your steel. Open each one and say who made it."
+msgstr "ये अपने निर्माता का उत्सर्जन आपके स्टील में लाते हैं। हर एक को खोलकर बताएँ कि इसे किसने बनाया।"
+
+msgid "These months use the EU's standard value, because a reading holds only for the months its sample stands for. If there are more analyses, add them."
+msgstr "इन महीनों में EU का मानक मान लिया जाता है, क्योंकि रीडिंग केवल उन्हीं महीनों के लिए होती है जिन पर उसका सैंपल लागू है। अगर और जाँचें हैं, तो उन्हें जोड़ें।"
+
+msgid "They need a code we send here to open the link."
+msgstr "लिंक खोलने के लिए उन्हें वह कोड चाहिए जो हम यहाँ भेजते हैं।"
+
+msgid "This bill gives kVAh, which is not the energy used. Find the kWh figure, or ask your electricity company for it."
+msgstr "इस बिल में kVAh दिया है, जो इस्तेमाल हुई ऊर्जा नहीं है। kWh वाला आँकड़ा ढूँढें, या अपनी बिजली कंपनी से पूछें।"
+
+msgid "This can't be calculated again yet"
+msgstr "इसकी गणना अभी फिर से नहीं हो सकती"
+
+msgid "This can't be calculated yet"
+msgstr "इसकी गणना अभी नहीं हो सकती"
+
+msgid "This document already has %(what)s. Edit that entry instead."
+msgstr "इस दस्तावेज़ में यह एंट्री पहले से है: %(what)s। उसी को बदलें।"
+
+msgid "This document has already been read."
+msgstr "यह दस्तावेज़ पहले ही पढ़ा जा चुका है।"
+
+msgid "This document has been read. <a href=\"%(link1)s\">Show what was found</a>"
+msgstr "यह दस्तावेज़ पढ़ लिया गया है। <a href=\"%(link1)s\">देखें क्या मिला</a>"
+
+msgid "This field is required."
+msgstr "यह भरना ज़रूरी है।"
+
+msgid "This file can't be opened. Ask the person who sent the link."
+msgstr "यह फ़ाइल नहीं खुल सकती। जिसने लिंक भेजा उससे पूछें।"
+
+msgid "This file couldn't be read. Type the numbers in yourself."
+msgstr "यह फ़ाइल नहीं पढ़ी जा सकी। संख्याएँ ख़ुद लिखें।"
+
+msgid "This file was replaced. Enter the figures from this version."
+msgstr "यह फ़ाइल बदली जा चुकी है। आँकड़े इस वर्शन से दर्ज करें।"
+
+msgid "This file was replaced. Enter the number from this version."
+msgstr "यह फ़ाइल बदली जा चुकी है। संख्या इस वर्शन से दर्ज करें।"
+
+msgid "This file was replaced. Enter the readings from this version."
+msgstr "यह फ़ाइल बदली जा चुकी है। रीडिंग इस वर्शन से दर्ज करें।"
+
+msgid "This goes into every evidence binder you make from now on. No number is taken from it."
+msgstr "अब से आप जो भी सबूत बाइंडर बनाएँगे, यह उसमें जाएगा। इससे कोई संख्या नहीं ली जाती।"
+
+msgid "This is a draft. The year wasn't over when it was made, so its figures will change."
+msgstr "यह ड्राफ़्ट है। जब यह बना तब साल पूरा नहीं हुआ था, इसलिए इसके आँकड़े बदलेंगे।"
+
+msgid "This is already in the list."
+msgstr "यह पहले से सूची में है।"
+
+msgid "This is an older calculation. <a href=\"%(link1)s\">Show the latest one</a>"
+msgstr "यह पुरानी गणना है। <a href=\"%(link1)s\">सबसे नई दिखाएँ</a>"
+
+msgid "This is before the first month."
+msgstr "यह पहले महीने से भी पहले का है।"
+
+msgid "This is the European Commission's own spreadsheet for the emissions report, filled in from <a href=\"%(link1)s\">version %(report_version)s of your report</a>. Verifiers and the CBAM Registry take this file."
+msgstr "यह उत्सर्जन रिपोर्ट के लिए यूरोपीय आयोग की अपनी स्प्रेडशीट है, जो <a href=\"%(link1)s\">आपकी रिपोर्ट के वर्शन %(report_version)s</a> से भरी गई है। वेरिफ़ायर और CBAM रजिस्ट्री यही फ़ाइल लेते हैं।"
+
+msgid "This is the total of %(n)s lines."
+msgstr "यह %(n)s लाइनों का कुल है।"
+
+msgid "This link doesn't work"
+msgstr "यह लिंक काम नहीं करता"
+
+msgid "This link has ended"
+msgstr "यह लिंक समाप्त हो गया है"
+
+msgid "This maker's is %(rate)s. Makers of CN %(code)s are averaged by weight: (EU) 2025/2547, Article 14(2)"
+msgstr "इस निर्माता का %(rate)s है। CN %(code)s के सभी निर्माताओं का वज़न के हिसाब से औसत लिया जाता है: (EU) 2025/2547, अनुच्छेद 14(2)"
+
+msgid "This process makes several CN codes, and the report gives the tonnes of each. Open each number and choose the code. If one number covers several codes, split it. The emissions per tonne don't depend on it."
+msgstr "इस प्रक्रिया में कई CN कोड बनते हैं, और रिपोर्ट में हर एक के टन होते हैं। हर संख्या खोलकर कोड चुनें। अगर एक संख्या कई कोड की है, तो उसे बाँटें। प्रति टन उत्सर्जन इस पर निर्भर नहीं करता।"
+
+msgid "This process used it. Choose the one that made it."
+msgstr "इसे इसी प्रक्रिया ने इस्तेमाल किया। वह चुनें जिसने इसे बनाया।"
+
+msgid "This report already has that sample. Edit that reading instead."
+msgstr "इस रिपोर्ट का यह सैंपल पहले से है। उसी रीडिंग को बदलें।"
+
+msgid "This report doesn't fit the EU file"
+msgstr "यह रिपोर्ट EU फ़ाइल में नहीं बैठती"
+
+msgid "This report is a draft up to %(through)s. The file says so beside the plant's name. Don't upload it."
+msgstr "यह रिपोर्ट %(through)s तक का ड्राफ़्ट है। फ़ाइल में यह प्लांट के नाम के पास लिखा है। इसे अपलोड न करें।"
+
+msgid "This report is from a verifier accredited for CBAM, and it covers this good for the whole year."
+msgstr "यह रिपोर्ट CBAM के लिए मान्यता प्राप्त वेरिफ़ायर की है, और इसमें इस माल का पूरा साल शामिल है।"
+
+msgid "This version has been replaced. <a href=\"%(link1)s\">Open version %(latest_version)s</a>"
+msgstr "इस वर्शन की जगह नई फ़ाइल आ चुकी है। <a href=\"%(link1)s\">वर्शन %(latest_version)s खोलें</a>"
+
+msgid "To correct, complete or update it."
+msgstr "इसे ठीक, पूरा या अपडेट करना।"
+
+msgid "To erase it. We then remove your name and email address from your account and from the links sent to you, and you can no longer log in. Reports and evidence that must be kept for six years keep your email address until then; we tell you which."
+msgstr "इसे मिटाना। तब हम आपके खाते से और आपको भेजे गए लिंक से आपका नाम और ईमेल पता हटा देते हैं, और आप लॉग इन नहीं कर सकते। जिन रिपोर्टों और सबूतों को छह साल तक रखना ज़रूरी है, उनमें आपका ईमेल पता तब तक रहता है; हम बताते हैं कि वे कौन-से हैं।"
+
+msgid "To name someone who can do this for you if you die or can't do it yourself."
+msgstr "किसी को नामित करना जो आपकी मृत्यु होने पर या आपके ख़ुद न कर पाने पर आपके लिए यह कर सके।"
+
+msgid "Together these come to more than 100%."
+msgstr "ये सब मिलाकर 100% से ज़्यादा हो जाते हैं।"
+
+msgid "tonnes (t)"
+msgstr "टन (t)"
+
+msgid "Tonnes of CN %(code)s that left the plant. %(rest)s t wasn't used here, and what you don't enter counts as stock"
+msgstr "CN %(code)s के वे टन जो प्लांट से बाहर गए। %(rest)s t यहाँ इस्तेमाल नहीं हुआ, और जो आप नहीं भरेंगे वह स्टॉक गिना जाएगा"
+
+msgid "Too many codes were sent. Try again in an hour."
+msgstr "बहुत सारे कोड भेजे जा चुके हैं। एक घंटे बाद फिर कोशिश करें।"
+
+msgid "Total"
+msgstr "कुल"
+
+msgid "Try reading it again"
+msgstr "इसे फिर से पढ़ने की कोशिश करें"
+
+msgid "Two processes each use what the other made, so neither can be worked out first."
+msgstr "दो प्रक्रियाएँ एक-दूसरे का बनाया माल इस्तेमाल करती हैं, इसलिए कोई भी पहले नहीं निकाली जा सकती।"
+
+msgid "UN/LOCODE"
+msgstr "UN/LOCODE"
+
+msgid "Unit"
+msgstr "इकाई"
+
+msgid "Up to %(through)s, by %(calculated_by_email)s"
+msgstr "%(through)s तक, %(calculated_by_email)s द्वारा"
+
+msgid "Use a different email"
+msgstr "दूसरा ईमेल इस्तेमाल करें"
+
+msgid "Use this only when there is no bill, invoice or log to add. If there is one, <a href=\"%(link1)s\">add the document</a> and take the number from it."
+msgstr "इसका इस्तेमाल तभी करें जब जोड़ने के लिए कोई बिल, इनवॉइस या लॉग न हो। अगर है, तो <a href=\"%(link1)s\">दस्तावेज़ जोड़ें</a> और संख्या उसी से लें।"
+
+msgid "Used or made in"
+msgstr "कहाँ इस्तेमाल हुआ या बना"
+
+msgid "Verified by %(verifier)s"
+msgstr "सत्यापन किया: %(verifier)s"
+
+msgid "verifier"
+msgstr "वेरिफ़ायर"
+
+msgid "Version %(b_version)s"
+msgstr "वर्शन %(b_version)s"
+
+msgid "Version %(b_version)s, draft"
+msgstr "वर्शन %(b_version)s, ड्राफ़्ट"
+
+msgid "version %(d_version)s"
+msgstr "वर्शन %(d_version)s"
+
+msgid "Version %(p_version)s"
+msgstr "वर्शन %(p_version)s"
+
+msgid "Version %(plans_version)s no longer matches what is recorded."
+msgstr "वर्शन %(plans_version)s अब दर्ज आँकड़ों से मेल नहीं खाता।"
+
+msgid "Version %(r_version)s"
+msgstr "वर्शन %(r_version)s"
+
+msgid "Version %(r_version)s, draft"
+msgstr "वर्शन %(r_version)s, ड्राफ़्ट"
+
+msgid "Version %(reports_version)s no longer matches what is recorded."
+msgstr "वर्शन %(reports_version)s अब दर्ज आँकड़ों से मेल नहीं खाता।"
+
+msgid "Version %(v_version)s"
+msgstr "वर्शन %(v_version)s"
+
+msgid "Version %(version)s added. Version %(before)s is kept."
+msgstr "वर्शन %(version)s जोड़ा गया। वर्शन %(before)s रखा गया है।"
+
+msgid "Versions"
+msgstr "वर्शन"
+
+msgid "viewer"
+msgstr "दर्शक"
+
+msgid "Waiting"
+msgstr "इंतज़ार में"
+
+msgid "We answer within 90 days. If you aren't satisfied with our answer, you can complain to the Data Protection Board of India."
+msgstr "हम 90 दिन के भीतर जवाब देते हैं। अगर आप हमारे जवाब से संतुष्ट नहीं हैं, तो आप भारत के डेटा संरक्षण बोर्ड (Data Protection Board of India) में शिकायत कर सकते हैं।"
+
+msgid "We emailed a code to %(email)s. It works for 10 minutes."
+msgstr "हमने %(email)s पर एक कोड ईमेल किया है। यह 10 मिनट तक काम करता है।"
+
+msgid "We have no meter or scale for it"
+msgstr "हमारे पास इसके लिए मीटर या काँटा नहीं है"
+
+msgid "We keep your email address to log you in. <a href=\"%(link1)s\">What we keep and why</a>"
+msgstr "आपको लॉग इन कराने के लिए हम आपका ईमेल पता रखते हैं। <a href=\"%(link1)s\">हम क्या रखते हैं और क्यों</a>"
+
+msgid "We use this to let you in, to keep your company's data apart from every other company's, and to show a verifier who confirmed each number."
+msgstr "हम इसका इस्तेमाल आपको अंदर आने देने, आपकी कंपनी का डेटा हर दूसरी कंपनी से अलग रखने, और वेरिफ़ायर को यह दिखाने के लिए करते हैं कि हर संख्या की पुष्टि किसने की।"
+
+msgid "Weigh only what you can sell or use in another process. Scrap, off-spec steel and waste don't count as made."
+msgstr "केवल वही तौलें जिसे आप बेच सकें या दूसरी प्रक्रिया में इस्तेमाल कर सकें। स्क्रैप, ख़राब स्टील और कचरा उत्पादन में नहीं गिने जाते।"
+
+msgid "What"
+msgstr "क्या"
+
+msgid "What are you adding?"
+msgstr "आप क्या जोड़ रहे हैं?"
+
+msgid "What changed, when, and why?"
+msgstr "क्या बदला, कब, और क्यों?"
+
+msgid "What could go wrong with the numbers"
+msgstr "संख्याओं में क्या ग़लत हो सकता है"
+
+msgid "What else can you compare it with? (optional)"
+msgstr "आप इसे और किससे मिला सकते हैं? (वैकल्पिक)"
+
+msgid "What happens in %(name)s, in a few lines"
+msgstr "%(name)s में क्या होता है, कुछ लाइनों में"
+
+msgid "what happens in it"
+msgstr "इसमें क्या होता है"
+
+msgid "What happens when something is wrong"
+msgstr "कुछ ग़लत होने पर क्या किया जाता है"
+
+msgid "What is it?"
+msgstr "यह क्या है?"
+
+msgid "What is on the site but not counted"
+msgstr "साइट पर क्या है पर गिना नहीं जाता"
+
+msgid "What kind of laboratory is it?"
+msgstr "यह किस तरह की प्रयोगशाला है?"
+
+msgid "What the plan still needs"
+msgstr "योजना में अभी क्या चाहिए"
+
+msgid "What the plant makes, and how"
+msgstr "प्लांट क्या बनाता है, और कैसे"
+
+msgid "What the report still needs"
+msgstr "रिपोर्ट में अभी क्या चाहिए"
+
+msgid "What to share"
+msgstr "क्या शेयर करना है"
+
+msgid "What took the oxygen out of the iron ore."
+msgstr "लौह अयस्क से ऑक्सीजन किसने निकाली।"
+
+msgid "What was analysed?"
+msgstr "किसकी जाँच हुई?"
+
+msgid "What you buy"
+msgstr "आप क्या ख़रीदते हैं"
+
+msgid "What you call it"
+msgstr "आप इसे क्या कहते हैं"
+
+msgid "What you can ask for"
+msgstr "आप क्या माँग सकते हैं"
+
+msgid "What you do in Smeltmark: each document you add, each number you confirm, change or remove, and each report you make. This activity log can't be changed afterwards."
+msgstr "आप Smeltmark में क्या करते हैं: हर दस्तावेज़ जो आप जोड़ते हैं, हर संख्या जिसकी आप पुष्टि करते, बदलते या हटाते हैं, और हर रिपोर्ट जो आप बनाते हैं। यह गतिविधि लॉग बाद में बदला नहीं जा सकता।"
+
+msgid "What you do when a meter fails, a bill is missing or a number is wrong. An estimate must be on the high side."
+msgstr "मीटर ख़राब होने, बिल न मिलने या संख्या ग़लत होने पर आप क्या करते हैं। अनुमान ज़्यादा की तरफ़ होना चाहिए।"
+
+msgid "What you write here is printed in the plan, so write it in English."
+msgstr "आप यहाँ जो लिखते हैं वह योजना में छपता है, इसलिए इसे अंग्रेज़ी में लिखें।"
+
+msgid "What your plant calls it, such as Melting or Rolling."
+msgstr "आपके प्लांट में इसे क्या कहते हैं, जैसे Melting या Rolling।"
+
+msgid "Whatever is in your monthly data is listed above already."
+msgstr "आपके मासिक डेटा में जो कुछ है वह ऊपर पहले से दिख रहा है।"
+
+msgid "When"
+msgstr "कब"
+
+msgid "When it was used or made, not when it was billed."
+msgstr "जब यह इस्तेमाल हुआ या बना, न कि जब इसका बिल बना।"
+
+msgid "When something breaks"
+msgstr "जब कुछ गड़बड़ हो जाए"
+
+msgid "When you joined and when you last logged in."
+msgstr "आप कब जुड़े और आपने पिछली बार कब लॉग इन किया।"
+
+msgid "When you opened the link and which files you downloaded."
+msgstr "आपने लिंक कब खोला और कौन-सी फ़ाइलें डाउनलोड कीं।"
+
+msgid "Where a mistake could slip in between the meter and the final figure, how likely and how serious it is, and what you do about it."
+msgstr "मीटर से अंतिम आँकड़े तक ग़लती कहाँ हो सकती है, वह कितनी संभव और कितनी गंभीर है, और आप उसका क्या करते हैं।"
+
+msgid "where CO2 comes out"
+msgstr "CO2 कहाँ से निकलती है"
+
+msgid "Where does the quantity come from?"
+msgstr "मात्रा कहाँ से आती है?"
+
+msgid "Where does this number come from?"
+msgstr "यह संख्या कहाँ से आई?"
+
+msgid "Where the original bills and logs are, who keeps them, and for how long. The EU wants at least 6 years after the year they are for."
+msgstr "मूल बिल और लॉग कहाँ हैं, कौन रखता है, और कब तक। EU चाहता है कि जिस साल के हैं उसके बाद कम से कम 6 साल तक रखे जाएँ।"
+
+msgid "Where the papers are kept"
+msgstr "काग़ज़ात कहाँ रखे हैं"
+
+msgid "whether it uses up iron or steel it makes itself"
+msgstr "क्या यह अपना बनाया आयरन या स्टील ख़ुद इस्तेमाल कर लेती है"
+
+msgid "Which CN code is this steel?"
+msgstr "यह स्टील किस CN कोड का है?"
+
+msgid "Which companies you work for, and your role in each."
+msgstr "आप किन कंपनियों के लिए काम करते हैं, और हर एक में आपकी भूमिका।"
+
+msgid "Which good is it for?"
+msgstr "यह किस माल के लिए है?"
+
+msgid "Which meter or scale?"
+msgstr "कौन-सा मीटर या काँटा?"
+
+msgid "Which numbers were missing or estimated, and how you filled them in. Estimates must be on the high side. If there were none, write None."
+msgstr "कौन-सी संख्याएँ छूटी थीं या अनुमान से थीं, और आपने उन्हें कैसे भरा। अनुमान ज़्यादा की तरफ़ होने चाहिए। अगर कोई नहीं थी, तो None लिखें।"
+
+msgid "Who"
+msgstr "कौन"
+
+msgid "Who compares the numbers with the papers, and how often. Include a look, at least once a year, at whether a better way to measure is available."
+msgstr "संख्याओं को काग़ज़ात से कौन मिलाता है, और कितनी बार। साल में कम से कम एक बार यह देखना भी शामिल करें कि मापने का कोई बेहतर तरीका उपलब्ध है या नहीं।"
+
+msgid "Who does what"
+msgstr "कौन क्या करता है"
+
+msgid "Who it is for"
+msgstr "किसके लिए है"
+
+msgid "Who made it?"
+msgstr "इसे किसने बनाया?"
+
+msgid "Who makes it"
+msgstr "कौन बनाता है"
+
+msgid "Who takes the samples, where, how often and how much, how they are prepared, stored and sent, and by which standard."
+msgstr "सैंपल कौन लेता है, कहाँ, कितनी बार और कितना, उन्हें कैसे तैयार किया, रखा और भेजा जाता है, और किस मानक से।"
+
+msgid "Who to ask"
+msgstr "किससे पूछें"
+
+msgid "Who verified it?"
+msgstr "इसका सत्यापन किसने किया?"
+
+msgid "Who writes down the numbers, who enters them, and who checks them. The checker should be someone else. Add how they are trained."
+msgstr "संख्याएँ कौन लिखता है, कौन दर्ज करता है, और कौन जाँचता है। जाँचने वाला कोई और होना चाहिए। यह भी लिखें कि उन्हें प्रशिक्षण कैसे मिलता है।"
+
+msgid "Why don't you use your own meter or scale?"
+msgstr "आप अपना मीटर या काँटा क्यों नहीं इस्तेमाल करते?"
+
+msgid "Why withdraw it?"
+msgstr "इसे वापस क्यों ले रहे हैं?"
+
+msgid "Withdraw"
+msgstr "वापस लें"
+
+msgid "Withdraw the link for %(s_name)s"
+msgstr "%(s_name)s का लिंक वापस लें"
+
+msgid "Withdraw this upload"
+msgstr "यह अपलोड वापस लें"
+
+msgid "Withdrawn %(withdrawn_at)s"
+msgstr "%(withdrawn_at)s को वापस लिया गया"
+
+msgid "Withdrawn uploads (%(withdrawn)s)"
+msgstr "वापस लिए गए अपलोड (%(withdrawn)s)"
+
+msgid "Work done by others"
+msgstr "दूसरों का किया काम"
+
+msgid "Worked out for %(process)s on this page"
+msgstr "%(process)s के लिए इसी पेज पर निकाला गया"
+
+msgid "Works until %(expires_at)s"
+msgstr "%(expires_at)s तक काम करेगा"
+
+msgid "Worth checking"
+msgstr "देख लेना अच्छा रहेगा"
+
+msgid "Write or edit these"
+msgstr "इन्हें लिखें या बदलें"
+
+msgid "Write the number like 41200.5 or 41,200.5."
+msgstr "संख्या ऐसे लिखें: 41200.5 या 41,200.5।"
+
+msgid "Write this in English letters. The EU wants it in English."
+msgstr "इसे अंग्रेज़ी अक्षरों में लिखें। EU इसे अंग्रेज़ी में चाहता है।"
+
+msgid "Write two numbers with at least 6 decimals each: 21.764468, 72.151930."
+msgstr "दो संख्याएँ लिखें, हर एक में कम से कम 6 दशमलव अंक: 21.764468, 72.151930।"
+
+msgid "Year"
+msgstr "साल"
+
+msgid "year"
+msgstr "साल"
+
+msgid "Year the report covers"
+msgstr "रिपोर्ट किस साल की है"
+
+msgid "Yes"
+msgstr "हाँ"
+
+msgid "Yes, from waste heat or a steam power plant, or some is sold"
+msgstr "हाँ, बेकार गर्मी या स्टीम पावर प्लांट से, या कुछ बेची जाती है"
+
+msgid "Yes, generators and solar or wind, all used here"
+msgstr "हाँ, जनरेटर और सौर या पवन, सब यहीं इस्तेमाल"
+
+msgid "Yes, solar or wind, all used here"
+msgstr "हाँ, सौर या पवन, सब यहीं इस्तेमाल"
+
+msgid "Yes, with generators, all used here"
+msgstr "हाँ, जनरेटर से, सब यहीं इस्तेमाल"
+
+msgid "You can give both addresses once, on the <a href=\"%(link1)s#eu-file\">plant page</a>. Then make a new report, and they will be filled in from then on."
+msgstr "आप दोनों पते एक बार <a href=\"%(link1)s#eu-file\">प्लांट वाले पेज</a> पर दे सकते हैं। फिर नई रिपोर्ट बनाएँ, और तब से वे अपने आप भरे जाएँगे।"
+
+msgid "You have made a newer version since. This link still shows the old one."
+msgstr "इसके बाद आपने नया वर्शन बना लिया है। यह लिंक अब भी पुराना दिखाता है।"
+
+msgid "Your account isn't linked to a company yet. Ask your Smeltmark contact to add you."
+msgstr "आपका खाता अभी किसी कंपनी से नहीं जुड़ा है। अपने Smeltmark संपर्क से कहें कि आपको जोड़ दे।"
+
+msgid "Your account, for as long as you use Smeltmark."
+msgstr "आपका खाता, जब तक आप Smeltmark इस्तेमाल करते हैं।"
+
+msgid "Your code to open a shared file"
+msgstr "शेयर की गई फ़ाइल खोलने के लिए आपका कोड"
+
+msgid "Your email address, which is how you log in."
+msgstr "आपका ईमेल पता, जिससे आप लॉग इन करते हैं।"
+
+msgid "Your login code is {}."
+msgstr "आपका लॉग इन कोड {} है।"
+
+msgid "Your name and email address, as the company entered them."
+msgstr "आपका नाम और ईमेल पता, जैसा कंपनी ने दर्ज किया।"
+
+msgid "Your name is recorded with the figures."
+msgstr "इन आँकड़ों के साथ आपका नाम दर्ज होता है।"
+
+msgid "Your name is recorded with the number."
+msgstr "इस संख्या के साथ आपका नाम दर्ज होता है।"
+
+msgid "Your name is recorded with the reading."
+msgstr "इस रीडिंग के साथ आपका नाम दर्ज होता है।"
+
+msgid "Your name, if your company added it."
+msgstr "आपका नाम, अगर आपकी कंपनी ने जोड़ा है।"
+
+msgid "Your own spectrometer doesn't count, unless your laboratory is accredited to ISO/IEC 17025. Independent means you don't own or control it."
+msgstr "आपका अपना स्पेक्ट्रोमीटर नहीं गिना जाता, जब तक आपकी प्रयोगशाला को ISO/IEC 17025 की मान्यता न हो। स्वतंत्र का मतलब है कि वह आपकी नहीं है और आपके नियंत्रण में नहीं है।"
+
+msgid "Your Smeltmark login code"
+msgstr "आपका Smeltmark लॉग इन कोड"
+
+msgid "Your verifier"
+msgstr "आपका वेरिफ़ायर"
+
+msgid "Your verifier checks the full report. The summary is the part your EU buyers may see: it leaves out how much you made, burned and bought. The EU sets what must be in both: Regulation (EU) 2025/2547, Annex IV."
+msgstr "आपका वेरिफ़ायर पूरी रिपोर्ट जाँचता है। सारांश वह हिस्सा है जो आपके EU के ख़रीदार देख सकते हैं: उसमें यह नहीं होता कि आपने कितना बनाया, जलाया और ख़रीदा। दोनों में क्या होना चाहिए यह EU तय करता है: विनियमन (EU) 2025/2547, अनुबंध IV।"
+
+msgid "ZIP: everything below, and every document behind the numbers"
+msgstr "ZIP: नीचे दी गई सभी चीज़ें, और संख्याओं के पीछे का हर दस्तावेज़"

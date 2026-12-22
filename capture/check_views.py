@@ -6,6 +6,7 @@ from django.utils.timezone import localdate
 from django.views.decorators.http import require_GET
 
 from core.access import org_required
+from core.words import say
 
 from . import checks as rules
 from .forms import FIRST_MONTH
@@ -28,8 +29,8 @@ def checks(request, year=None):
             "year": year,
             "years": range(FIRST_MONTH.year, this_year + 1),
             "groups": [
-                ("Fix these first", [f for f in found if f.must_fix]),
-                ("Worth checking", [f for f in found if not f.must_fix]),
+                (say("Fix these first"), [f for f in found if f.must_fix]),
+                (say("Worth checking"), [f for f in found if not f.must_fix]),
             ],
             "found": found,
             "last": finished[-1] if finished else None,

@@ -14,11 +14,13 @@ from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
 from django.db import IntegrityError, transaction
 from django.template.loader import render_to_string
+from django.utils import translation
 from django.utils.timezone import localtime
 
 from cbam_engine import RULESETS, allocation
 from cbam_engine.goods import category
 from core import audit
+from core.words import join, say
 
 from . import emissions
 from .forms import good_fields
@@ -37,27 +39,39 @@ TO_CO2 = Decimal("3.664")
 # A yes to any of these changes the calculation in a way the app can't do yet, so a report would
 # be wrong. Better none than a wrong one.
 CANNOT = {
-    "outside_cbam": "The plant runs processes outside CBAM. Their fuel isn't recorded, so the "
-    "plant's total emissions would be too low.",
-    "measured": "CO2 is measured continuously in a chimney. Smeltmark only calculates from fuel "
-    "and material.",
-    "zero_rated": "Biomass or another zero-rated fuel is burned. Smeltmark can't record it yet.",
-    "heat": "Heat is bought, sold or shared between processes. Its emissions have to be divided "
-    "up, and Smeltmark can't do that yet.",
-    "waste_gas": "Gas that can still burn is used, bought or sold. Its emissions have to be "
-    "divided up, and Smeltmark can't do that yet.",
-    "co2_transfer": "CO2 is captured or sent to another plant. Smeltmark can't count that yet.",
+    "outside_cbam": say(
+        "The plant runs processes outside CBAM. Their fuel isn't recorded, so the "
+        "plant's total emissions would be too low."
+    ),
+    "measured": say(
+        "CO2 is measured continuously in a chimney. Smeltmark only calculates from fuel "
+        "and material."
+    ),
+    "zero_rated": say(
+        "Biomass or another zero-rated fuel is burned. Smeltmark can't record it yet."
+    ),
+    "heat": say(
+        "Heat is bought, sold or shared between processes. Its emissions have to be divided "
+        "up, and Smeltmark can't do that yet."
+    ),
+    "waste_gas": say(
+        "Gas that can still burn is used, bought or sold. Its emissions have to be "
+        "divided up, and Smeltmark can't do that yet."
+    ),
+    "co2_transfer": say(
+        "CO2 is captured or sent to another plant. Smeltmark can't count that yet."
+    ),
 }
-CANNOT_POWER = (
+CANNOT_POWER = say(
     "Electricity comes from waste heat or a steam power plant, or some is sold. Its emissions "
     "have to be divided up, and Smeltmark can't do that yet."
 )
 
 PLANT_FIELDS = {
-    "coordinates": "the coordinates of the main chimney or furnace",
-    "unlocode": "the UN/LOCODE",
-    "operator_registration": "the company registration number",
-    "operator_address": "the registered address",
+    "coordinates": say("the coordinates of the main chimney or furnace"),
+    "unlocode": say("the UN/LOCODE"),
+    "operator_registration": say("the company registration number"),
+    "operator_address": say("the registered address"),
 }
 
 
@@ -88,8 +102,10 @@ def missing(year: int) -> dict[str, list[str]]:
     asked, cannot = _answers(details)
     if not found["emissions"] and (details.own_power_mwh or 0) > _electricity(run):
         asked.append(
-            "The plant made more electricity than the monthly data shows as used. Enter what it "
-            "made there too, in the process that used it."
+            say(
+                "The plant made more electricity than the monthly data shows as used. Enter what it "
+                "made there too, in the process that used it."
+            )
         )
     found["year"] = asked + found["year"]
     found["cannot"] += cannot
@@ -101,13 +117,18 @@ def _calculation(year) -> list[str]:
     try:
         now = emissions.prepare(year)
     except emissions.Refused:
-        return [f"{year} can't be calculated yet."]
+        return [say("%(year)s can't be calculated yet.", year=year)]
     if run is None:
-        return [f"{year} hasn't been calculated yet."]
+        return [say("%(year)s hasn't been calculated yet.", year=year)]
     if not emissions.same(run, *now):
-        return [f"Something has changed since {year} was calculated. Calculate it again."]
+        return [
+            say(
+                "Something has changed since %(year)s was calculated. Calculate it again.",
+                year=year,
+            )
+        ]
     return [
-        f"The figure for {p['name']} isn't final, because it leaves something out."
+        say("The figure for %(name)s isn't final, because it leaves something out.", name=p["name"])
         for p in run.results["processes"]
         if p["left_out"] or p["too_low_from"]
     ]
@@ -116,9 +137,9 @@ def _calculation(year) -> list[str]:
 def _plant() -> list[str]:
     plant = Installation.objects.first()
     if plant is None:
-        return ["The plant isn't set up yet."]
+        return [say("The plant isn't set up yet.")]
     wanted = [text for name, text in PLANT_FIELDS.items() if not getattr(plant, name)]
-    return [f"The plant page doesn't have {text}." for text in wanted]
+    return [say("The plant page doesn't have %(text)s.", text=text) for text in wanted]
 
 
 def _codes(run) -> tuple[list[str], list[str]]:
@@ -127,14 +148,19 @@ def _codes(run) -> tuple[list[str], list[str]]:
         g["cn_code"] for _, g in goods_of(run) if g["cn_code"] and not category(g["cn_code"])
     ]
     return (
-        [f"Some steel made in {name} has no CN code." for name in unsplit],
+        [say("Some steel made in %(name)s has no CN code.", name=name) for name in unsplit],
         [
-            f"CBAM doesn't cover CN {emissions.format_cn(code)}, so it can't be in the report."
+            say(
+                "CBAM doesn't cover CN %(code)s, so it can't be in the report.",
+                code=emissions.format_cn(code),
+            )
             for code in sorted(set(outside))
         ]
         + [
-            f"CN {emissions.format_cn(code)} isn't in the EU's list of steel codes, so it has no "
-            "free allocation benchmark. Check all 8 digits."
+            say(
+                "CN %(code)s isn't in the EU's list of steel codes, so it has no free allocation benchmark. Check all 8 digits.",
+                code=emissions.format_cn(code),
+            )
             for code in sorted(_unlisted(run) - set(outside))
         ],
     )
@@ -158,11 +184,18 @@ def unanswered(details) -> tuple[list[str], list[str]]:
     monitoring plan needs the same ones."""
     questions = {name: YearDetails._meta.get_field(name).verbose_name for name in CANNOT}
     asked = [
-        f"Not answered: {q}" for name, q in questions.items() if getattr(details, name) is None
+        say("Not answered: %(question)s", question=say(q))
+        for name, q in questions.items()
+        if getattr(details, name) is None
     ]
     cannot = [why for name, why in CANNOT.items() if getattr(details, name)]
     if not details.own_power:
-        asked.append(f"Not answered: {YearDetails._meta.get_field('own_power').verbose_name}")
+        asked.append(
+            say(
+                "Not answered: %(question)s",
+                question=say(YearDetails._meta.get_field("own_power").verbose_name),
+            )
+        )
     elif details.own_power == YearDetails.OwnPower.OTHER:
         cannot.append(CANNOT_POWER)
     return asked, cannot
@@ -172,9 +205,9 @@ def _answers(details) -> tuple[list[str], list[str]]:
     asked, cannot = unanswered(details)
     no_amount = ("", YearDetails.OwnPower.NONE, YearDetails.OwnPower.OTHER)
     if details.own_power not in no_amount and details.own_power_mwh is None:
-        asked.append("How much electricity the plant made in the year.")
+        asked.append(say("How much electricity the plant made in the year."))
     if not details.gaps.strip():
-        asked.append("Data gaps and estimates. Write None if there were none.")
+        asked.append(say("Data gaps and estimates. Write None if there were none."))
     return asked, cannot
 
 
@@ -196,7 +229,14 @@ def _goods(run) -> list[str]:
             empty.append("reducing_agent")
         if empty:
             names = [GoodDetails._meta.get_field(n).verbose_name.split(", in %")[0] for n in empty]
-            found.append(f"CN {emissions.format_cn(code)} from {p['name']}: {', '.join(names)}.")
+            found.append(
+                say(
+                    "CN %(code)s from %(process)s: %(names)s.",
+                    code=emissions.format_cn(code),
+                    process=p["name"],
+                    names=join([say(n) for n in names]),
+                )
+            )
     return found
 
 
@@ -555,8 +595,15 @@ def store(row, files: dict[str, bytes], event: str, **details) -> bool:
     return True
 
 
+def in_english(template: str, context: dict) -> str:
+    """A page of a PDF. It is in English whatever language its maker reads: (EU) 2025/2547, Articles
+    5(6) and 10(4)."""
+    with translation.override("en"):
+        return render_to_string(template, context)
+
+
 def _html(report, template) -> str:
-    return render_to_string(
+    return in_english(
         template,
         {
             **contents(report.run, report.details),

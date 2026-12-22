@@ -8,6 +8,8 @@ from contextlib import contextmanager
 
 import pypdfium2 as pdfium
 
+from core.words import say
+
 _lock = threading.Lock()  # PDFium must never be called from two threads at once
 
 MAX_WIDTH, MAX_HEIGHT = 1400, 4200  # pixels; enough to read small print on a bill
@@ -25,10 +27,12 @@ def _open(data: bytes):
         except pdfium.PdfiumError as e:
             if e.err_code == pdfium.raw.FPDF_ERR_PASSWORD:
                 raise CannotOpen(
-                    "it is locked with a password. Save a copy without the password and add that."
+                    say(
+                        "it is locked with a password. Save a copy without the password and add that."
+                    )
                 ) from e
             raise CannotOpen(
-                "it can't be opened. Save it as a PDF again, or add a photo of it."
+                say("it can't be opened. Save it as a PDF again, or add a photo of it.")
             ) from e
         try:
             yield pdf

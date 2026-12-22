@@ -8,8 +8,11 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.html import format_html
 from django.utils.timezone import localdate
+from django.utils.translation import gettext
+from django.utils.translation import gettext_lazy as _
 
 from cbam_engine.goods import category
+from core.words import join, say, t
 
 from .countries import COUNTRIES
 from .models import (
@@ -58,7 +61,7 @@ class QuantityField(forms.DecimalField):
     def to_python(self, value):
         if isinstance(value, str) and value.strip():
             if not self.number.fullmatch(value.strip()):
-                raise forms.ValidationError("Write the number like 41200.5 or 41,200.5.")
+                raise forms.ValidationError(say("Write the number like 41200.5 or 41,200.5."))
             value = value.replace(",", "")
         return super().to_python(value)
 
@@ -72,31 +75,34 @@ class EntryForm(forms.ModelForm):
     it is a manual entry, which must be explained and signed."""
 
     month = forms.TypedChoiceField(
-        coerce=date.fromisoformat, help_text="When it was used or made, not when it was billed."
+        coerce=date.fromisoformat,
+        help_text=say("When it was used or made, not when it was billed."),
     )
     quantity = QuantityField(max_digits=18, decimal_places=6, min_value=0)
     # A supplied good or one of our own processes; only asked for what brings emissions with it.
-    maker = forms.ChoiceField(label="Who made it?", required=False)
+    maker = forms.ChoiceField(label=say("Who made it?"), required=False)
     carbon = QuantityField(
-        label="Carbon content, in %",
+        label=say("Carbon content, in %"),
         max_digits=5,
         decimal_places=3,
         min_value=0,
         max_value=10,
         required=False,
-        help_text="It is on the supplier's test certificate. An alloy that is melted needs it.",
-        error_messages={"max_value": "No steelmaking alloy has more than 10%% carbon."},
+        help_text=say(
+            "It is on the supplier's test certificate. An alloy that is melted needs it."
+        ),
+        error_messages={"max_value": _("No steelmaking alloy has more than 10%% carbon.")},
     )
     # Which good it is, if the process makes several; with one, there is nothing to ask.
-    cn_code = forms.ChoiceField(label="Which CN code is this steel?", required=False)
+    cn_code = forms.ChoiceField(label=say("Which CN code is this steel?"), required=False)
     signed = forms.BooleanField(
-        label="I confirm this number is right and can show where it came from."
+        label=say("I confirm this number is right and can show where it came from.")
     )
 
     class Meta:
         model = ActivityRecord
         fields = ["item", "quantity", "unit", "carbon", "month", "process", "cn_code", "note"]
-        labels = {"item": "What is it?", "process": "Used or made in"}
+        labels = {"item": say("What is it?"), "process": say("Used or made in")}
 
     def __init__(self, *args, versions=(), **kwargs):
         super().__init__(*args, **kwargs)
@@ -104,34 +110,36 @@ class EntryForm(forms.ModelForm):
         self.alloys = list(ALLOYS)  # for the page's script
         self.item_units = {key: i.units for key, i in ITEMS.items()}
         self.fields["month"].choices = [
-            ("", "Choose a month"),
+            ("", say("Choose a month")),
             *((m.isoformat(), f"{m:%B %Y}") for m in months()),
         ]
         self.fields["item"].choices = [
-            ("", "Choose an item"),
+            ("", say("Choose an item")),
             *((group, [c for c in items if c[0] != "coal"]) for group, items in ITEM_CHOICES),
         ]
-        self.fields["unit"].choices = [("", "Choose"), *UNIT_CHOICES]
-        self.fields["process"].empty_label = "Choose a process"
+        self.fields["unit"].choices = [("", say("Choose")), *UNIT_CHOICES]
+        self.fields["process"].empty_label = t(say("Choose a process"))
         processes = self.fields["process"].queryset = Process.objects.all()  # limited by RLS
         if len(processes) == 1:
             self.fields["process"].initial = processes[0]
         self._add_makers(processes)
         self.goods_made = {str(p.pk): p.cn_codes for p in processes}  # for the page's script
         self.fields["cn_code"].choices = [
-            ("", "Choose a CN code"),
+            ("", say("Choose a CN code")),
             *((c, format_cn(c)) for c in sorted({c for p in processes for c in p.cn_codes})),
         ]
         note = self.fields["note"]
         if self.versions:
             del self.fields["signed"]
-            note.label = "Note (optional)"
-            note.help_text = (
+            note.label = say("Note (optional)")
+            note.help_text = say(
                 "If you used less than the document shows, enter what was used and explain here."
             )
         else:
-            note.label = "Where does this number come from?"
-            note.help_text = "For example: main meter reading on 31 October, kept in the log book."
+            note.label = say("Where does this number come from?")
+            note.help_text = say(
+                "For example: main meter reading on 31 October, kept in the log book."
+            )
             note.required = True
 
     def _add_makers(self, processes):
@@ -140,12 +148,13 @@ class EntryForm(forms.ModelForm):
         bought = [(k, f"{g.made_by} ({g.cn_code_display})") for k, g in self.goods.items()]
         own = [(k, str(p)) for k, p in self.own.items()]
         self.fields["maker"].choices = [
-            ("", "Choose who made it"),
-            *([("Bought from", bought)] if bought else []),
-            *([("Made in this plant", own)] if own else []),
+            ("", say("Choose who made it")),
+            *([(say("Bought from"), bought)] if bought else []),
+            *([(say("Made in this plant"), own)] if own else []),
         ]
         self.fields["maker"].help_text = format_html(
-            'Not in the list? <a href="{}">Add it under Suppliers</a>', reverse("suppliers")
+            gettext('Not in the list? <a href="{}">Add it under Suppliers</a>'),
+            reverse("suppliers"),
         )
         # For the page's script: which items ask for a maker, and which maker makes what.
         self.makers = {
@@ -162,9 +171,16 @@ class EntryForm(forms.ModelForm):
         maker = data.get("maker") if item and ITEMS[item].cn else None
         good, made_in = self.goods.get(maker), self.own.get(maker)
         if good and good.item != item:
-            self.add_error("maker", f"{good.made_by} is listed under {good.get_item_display()}.")
+            self.add_error(
+                "maker",
+                say(
+                    "%(made_by)s is listed under %(item)s.",
+                    made_by=good.made_by,
+                    item=good.get_item_display(),
+                ),
+            )
         if made_in and made_in == data.get("process"):
-            self.add_error("maker", "This process used it. Choose the one that made it.")
+            self.add_error("maker", say("This process used it. Choose the one that made it."))
         self.instance.good, self.instance.made_in = good, made_in
 
     def _clean_code(self, data, item):
@@ -172,9 +188,15 @@ class EntryForm(forms.ModelForm):
         if item != "output" or not process or len(process.cn_codes) == 1:
             data["cn_code"] = ""
         elif code and code not in process.cn_codes:
-            self.add_error("cn_code", f"{process} doesn't make {format_cn(code)}.")
+            self.add_error(
+                "cn_code",
+                say("%(process)s doesn't make %(code)s.", process=process, code=format_cn(code)),
+            )
         elif not code and data.get("quantity"):
-            self.add_error("cn_code", f"{process} makes several. Choose which one this is.")
+            self.add_error(
+                "cn_code",
+                say("%(process)s makes several. Choose which one this is.", process=process),
+            )
 
     def clean(self):
         data = super().clean()
@@ -185,7 +207,12 @@ class EntryForm(forms.ModelForm):
             data["carbon"] = None
         if item and unit and unit not in ITEMS[item].units:
             self.add_error(
-                "unit", f"{ITEMS[item].label} is measured in {' or '.join(ITEMS[item].units)}."
+                "unit",
+                say(
+                    "%(item)s is measured in %(units)s.",
+                    item=ITEMS[item].label,
+                    units=join(ITEMS[item].units, "%(a)s or %(b)s"),
+                ),
             )
         if item and data.get("process") and data.get("month"):
             good, made_in = self.instance.good, self.instance.made_in
@@ -208,48 +235,59 @@ class EntryForm(forms.ModelForm):
         return data
 
     def duplicate_message(self, data) -> str:
-        what = f"{ITEMS[data['item']].label.lower()} for {data['process']} in {data['month']:%B %Y}"
+        what = say(
+            "%(item)s for %(process)s in %(month)s",
+            item=say(ITEMS[data["item"]].label).lower(),
+            process=data["process"],
+            month=f"{data['month']:%B %Y}",
+        )
         if self.instance.good:
-            what += f" from {self.instance.good.made_by}"
+            what = say("%(what)s from %(maker)s", what=what, maker=self.instance.good.made_by)
         if self.versions:
-            return f"This document already has {what}. Edit that entry instead."
-        return f"There is already a manual entry of {what}. Edit that entry instead."
+            return say("This document already has %(what)s. Edit that entry instead.", what=what)
+        return say(
+            "There is already a manual entry of %(what)s. Edit that entry instead.", what=what
+        )
 
 
 def in_english(text: str) -> str:
     """The report and the monitoring plan must be in English: (EU) 2025/2547, Articles 10(4) and
     5(6)."""
     if any(c.isalpha() and c > "\u024f" for c in text):
-        raise forms.ValidationError("Write this in English letters. The EU wants it in English.")
+        raise forms.ValidationError(
+            say("Write this in English letters. The EU wants it in English.")
+        )
     return text
 
 
 class CarbonForm(forms.ModelForm):
     """One sample on a laboratory's report. Pass the `versions` of the report, newest first."""
 
-    DUPLICATE = "This report already has that sample. Edit that reading instead."
+    DUPLICATE = say("This report already has that sample. Edit that reading instead.")
 
-    material = forms.ChoiceField(label="What was analysed?")
+    material = forms.ChoiceField(label=say("What was analysed?"))
     carbon = QuantityField(
-        label="Carbon, in %",
+        label=say("Carbon, in %"),
         max_digits=6,
         decimal_places=4,
         min_value=0,
         max_value=7,
-        help_text="By weight, as the report prints it: 0.22 for 0.22%.",
-        error_messages={"max_value": "No iron or steel has more than 7%% carbon."},
+        help_text=say("By weight, as the report prints it: 0.22 for 0.22%."),
+        error_messages={"max_value": _("No iron or steel has more than 7%% carbon.")},
     )
     first = forms.TypedChoiceField(
-        label="First month the sample stands for", coerce=date.fromisoformat
+        label=say("First month the sample stands for"), coerce=date.fromisoformat
     )
     last = forms.TypedChoiceField(
-        label="Last month it stands for",
+        label=say("Last month it stands for"),
         coerce=date.fromisoformat,
-        help_text="Only the months whose steel or material the sample was taken from.",
+        help_text=say("Only the months whose steel or material the sample was taken from."),
     )
     complete = forms.BooleanField(
-        label="The sample represents what was made or used in those months, and every analysis "
-        "made of it is being entered, not only the good ones.",
+        label=say(
+            "The sample represents what was made or used in those months, and every analysis "
+            "made of it is being entered, not only the good ones."
+        ),
     )
 
     class Meta:
@@ -266,20 +304,24 @@ class CarbonForm(forms.ModelForm):
             "method",
         ]
         labels = {
-            "lab": "Laboratory",
-            "lab_type": "What kind of laboratory is it?",
-            "accreditation": "Its accreditation number, if it is accredited",
-            "reason": "If it isn't, why couldn't you use one that is?",
-            "method": "Test method",
+            "lab": say("Laboratory"),
+            "lab_type": say("What kind of laboratory is it?"),
+            "accreditation": say("Its accreditation number, if it is accredited"),
+            "reason": say("If it isn't, why couldn't you use one that is?"),
+            "method": say("Test method"),
         }
         help_texts = {
-            "lab_type": "Your own spectrometer doesn't count, unless your laboratory is "
-            "accredited to ISO/IEC 17025. Independent means you don't own or control it.",
-            "accreditation": "For example: TC-1234.",
-            "reason": "For example: the nearest one is 400 km away and its price is out of "
-            "proportion. Your verifier will ask for proof of this, and that the "
-            "laboratory is competent.",
-            "method": "The standard printed on the report, such as ISO 15350 or IS 228.",
+            "lab_type": say(
+                "Your own spectrometer doesn't count, unless your laboratory is "
+                "accredited to ISO/IEC 17025. Independent means you don't own or control it."
+            ),
+            "accreditation": say("For example: TC-1234."),
+            "reason": say(
+                "For example: the nearest one is 400 km away and its price is out of "
+                "proportion. Your verifier will ask for proof of this, and that the "
+                "laboratory is competent."
+            ),
+            "method": say("The standard printed on the report, such as ISO 15350 or IS 228."),
         }
 
     field_order = ["material"]
@@ -293,14 +335,17 @@ class CarbonForm(forms.ModelForm):
         for p in Process.objects.all():  # limited by RLS
             mine = {f"{p.pk}:{item}": (p, item) for item in p.carbon_items}
             self.materials |= mine
-            names = [(k, f"{labels[item]} ({p})") for k, (_, item) in mine.items()]
+            names = [
+                (k, say("%(item)s (%(process)s)", item=labels[item], process=p))
+                for k, (_, item) in mine.items()
+            ]
             groups += [(str(p), names)] if names else []
-        self.fields["material"].choices = [("", "Choose"), *groups]
+        self.fields["material"].choices = [("", say("Choose")), *groups]
         if not self.instance._state.adding:
             self.initial["material"] = self.instance.material
-        choices = [("", "Choose a month"), *((m.isoformat(), f"{m:%B %Y}") for m in months())]
+        choices = [("", say("Choose a month")), *((m.isoformat(), f"{m:%B %Y}") for m in months())]
         self.fields["first"].choices = self.fields["last"].choices = choices
-        self.fields["lab_type"].choices = [("", "Choose"), *CarbonReading.Lab.choices]
+        self.fields["lab_type"].choices = [("", say("Choose")), *CarbonReading.Lab.choices]
 
     def clean_lab(self):
         return in_english(self.cleaned_data["lab"])
@@ -316,15 +361,15 @@ class CarbonForm(forms.ModelForm):
         if data.get("material"):
             self.instance.process, self.instance.item = self.materials[data["material"]]
         if data.get("first") and data.get("last") and data["first"] > data["last"]:
-            self.add_error("last", "This is before the first month.")
+            self.add_error("last", say("This is before the first month."))
         if data.get("lab_type") == CarbonReading.Lab.ACCREDITED:
             data["reason"] = ""
             if not data.get("accreditation"):
-                self.add_error("accreditation", "It is on the laboratory's report. Enter it.")
+                self.add_error("accreditation", say("It is on the laboratory's report. Enter it."))
         elif data.get("lab_type"):
             data["accreditation"] = ""
             if not data.get("reason") and "reason" not in self.errors:
-                self.add_error("reason", "The EU accepts this laboratory only with a reason.")
+                self.add_error("reason", say("The EU accepts this laboratory only with a reason."))
         if data.get("material") and data.get("sample"):
             same = CarbonReading.objects.filter(
                 document__in=self.versions,
@@ -340,10 +385,12 @@ class CarbonForm(forms.ModelForm):
 class InstallationForm(forms.ModelForm):
     # Six decimals: (EU) 2023/956, Article 10(2)(b), and the template of the verification report.
     coordinates = forms.CharField(
-        label="Coordinates of the main chimney or furnace",
+        label=say("Coordinates of the main chimney or furnace"),
         required=False,
-        help_text="Latitude, then longitude, with 6 decimals: 21.764468, 72.151930. In Google "
-        "Maps, press and hold the spot and copy the numbers.",
+        help_text=say(
+            "Latitude, then longitude, with 6 decimals: 21.764468, 72.151930. In Google "
+            "Maps, press and hold the spot and copy the numbers."
+        ),
     )
 
     class Meta:
@@ -364,15 +411,21 @@ class InstallationForm(forms.ModelForm):
             "unlocode": forms.TextInput(attrs={"maxlength": 6}),
         }
         help_texts = {
-            "address": "In English, as it should stand in the emissions report.",
-            "unlocode": "The United Nations code of the plant's place, such as INBHU for "
-            "Bhavnagar. If yours isn't in the UN's list, use the nearest place that is.",
-            "registry_id": "The number the EU gave this plant, if you registered it.",
-            "operator_registration": "The company's CIN, or its Udyam number if it has no CIN.",
-            "operator_address": "The company's registered office, in English. It may be the same "
-            "as the plant's.",
-            "operator_registry_id": "Only if the company is registered. It starts with the "
-            "country's code.",
+            "address": say("In English, as it should stand in the emissions report."),
+            "unlocode": say(
+                "The United Nations code of the plant's place, such as INBHU for "
+                "Bhavnagar. If yours isn't in the UN's list, use the nearest place that is."
+            ),
+            "registry_id": say("The number the EU gave this plant, if you registered it."),
+            "operator_registration": say(
+                "The company's CIN, or its Udyam number if it has no CIN."
+            ),
+            "operator_address": say(
+                "The company's registered office, in English. It may be the same as the plant's."
+            ),
+            "operator_registry_id": say(
+                "Only if the company is registered. It starts with the country's code."
+            ),
         }
 
     def __init__(self, *args, **kwargs):
@@ -399,7 +452,9 @@ class InstallationForm(forms.ModelForm):
                 self.add_error(name, problem)
         country, number = data.get("operator_country"), data.get("operator_registry_id")
         if country and number and not number.upper().startswith(country):
-            self.add_error("operator_registry_id", f"It has to start with {country}.")
+            self.add_error(
+                "operator_registry_id", say("It has to start with %(country)s.", country=country)
+            )
         return data
 
     def clean_address(self):
@@ -411,7 +466,9 @@ class InstallationForm(forms.ModelForm):
     def clean_unlocode(self):
         code = re.sub(r"\s", "", self.cleaned_data["unlocode"]).upper()
         if code and not re.fullmatch(r"IN[A-Z2-9]{3}", code):
-            raise forms.ValidationError("A code in India is IN and three more characters: INBHU.")
+            raise forms.ValidationError(
+                say("A code in India is IN and three more characters: INBHU.")
+            )
         return code
 
     def clean_coordinates(self):
@@ -422,11 +479,11 @@ class InstallationForm(forms.ModelForm):
         match = re.fullmatch(r"(\d{1,2}\.\d{6,20})[,\s]+(\d{1,3}\.\d{6,20})", text)
         if not match:
             raise forms.ValidationError(
-                "Write two numbers with at least 6 decimals each: 21.764468, 72.151930."
+                say("Write two numbers with at least 6 decimals each: 21.764468, 72.151930.")
             )
         latitude, longitude = (Decimal(n).quantize(Decimal("1E-6")) for n in match.groups())
         if not (6 <= latitude <= 38 and 68 <= longitude <= 98):
-            raise forms.ValidationError("That isn't in India. Put the latitude first.")
+            raise forms.ValidationError(say("That isn't in India. Put the latitude first."))
         self.instance.latitude, self.instance.longitude = latitude, longitude
         return text
 
@@ -435,7 +492,7 @@ def read_cn(text: str) -> str:
     code = re.sub(r"\s", "", text)
     if not re.fullmatch(r"[0-9]{8}", code):
         raise forms.ValidationError(
-            f"{text.strip()} isn't a CN code. Use all 8 digits: 7207 11 14."
+            say("%(text)s isn't a CN code. Use all 8 digits: 7207 11 14.", text=text.strip())
         )
     return code
 
@@ -449,8 +506,10 @@ class CnCodesField(forms.CharField):
         for c in codes:
             if not c.startswith(("72", "73", "2601")):
                 raise forms.ValidationError(
-                    f"{c} isn't iron or steel. Smeltmark covers codes that start with 72, 73 or "
-                    "2601 for now."
+                    say(
+                        "%(code)s isn't iron or steel. Smeltmark covers codes that start with 72, 73 or 2601 for now.",
+                        code=c,
+                    )
                 )
         return codes
 
@@ -460,42 +519,50 @@ class CnCodesField(forms.CharField):
 
 class ProcessForm(forms.ModelForm):
     cn_codes = CnCodesField(
-        label="CN codes of what it makes",
-        help_text="8 digits, one per line. Your EU buyer or customs agent has them.",
+        label=say("CN codes of what it makes"),
+        help_text=say("8 digits, one per line. Your EU buyer or customs agent has them."),
     )
 
     class Meta:
         model = Process
         fields = ["name", "route", "cn_codes"]
-        help_texts = {"name": "What your plant calls it, such as Melting or Rolling."}
+        help_texts = {"name": say("What your plant calls it, such as Melting or Rolling.")}
 
     def clean_name(self):
         name = self.cleaned_data["name"]
         same = Process.objects.filter(name__iexact=name).exclude(pk=self.instance.pk).first()
         if same:
-            raise forms.ValidationError(f"There is already a process called {same}.")
+            raise forms.ValidationError(
+                say("There is already a process called %(same)s.", same=same)
+            )
         return name
 
 
 class SuppliedGoodForm(forms.ModelForm):
     cn_code = forms.CharField(
-        label="CN code",
-        help_text="8 digits. The first 6 are the same as the HSN code on the invoice. "
-        "The maker or your customs agent can give you all 8.",
+        label=say("CN code"),
+        help_text=say(
+            "8 digits. The first 6 are the same as the HSN code on the invoice. "
+            "The maker or your customs agent can give you all 8."
+        ),
     )
 
     class Meta:
         model = SuppliedGood
         fields = ["item", "cn_code", "maker", "plant", "country"]
         help_texts = {
-            "maker": "The company that makes it, not the trader who sells it.",
+            "maker": say("The company that makes it, not the trader who sells it."),
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         items = self.fields["item"].choices
-        self.fields["item"].choices = [("", "Choose an item"), *(c for c in items if c[0])]
-        self.fields["country"].choices = [("", "Choose a country"), ("IN", "India"), *COUNTRIES]
+        self.fields["item"].choices = [("", say("Choose an item")), *(c for c in items if c[0])]
+        self.fields["country"].choices = [
+            ("", say("Choose a country")),
+            ("IN", say("India")),
+            *COUNTRIES,
+        ]
 
     def clean_cn_code(self):
         return read_cn(self.cleaned_data["cn_code"])
@@ -505,8 +572,10 @@ class SuppliedGoodForm(forms.ModelForm):
         used = self.instance.entries.exists() or self.instance.figures.exists()
         if used and item != self.instance.item:
             raise forms.ValidationError(
-                "Numbers are recorded against this, so it can't become something else. "
-                "Add a new one instead."
+                say(
+                    "Numbers are recorded against this, so it can't become something else. "
+                    "Add a new one instead."
+                )
             )
         return item
 
@@ -514,51 +583,59 @@ class SuppliedGoodForm(forms.ModelForm):
         data = super().clean()
         item, code = data.get("item"), data.get("cn_code")
         if item and code and not code.startswith(ITEMS[item].cn):
-            starts = " or ".join(ITEMS[item].cn)
-            message = f"CN codes for {ITEMS[item].label.lower()} start with {starts}."
-            if item == "ferro_alloys":
-                message += " Other alloys carry no CBAM emissions, so they don't belong here."
+            starts = join(ITEMS[item].cn, "%(a)s or %(b)s")
+            what = say(ITEMS[item].label).lower()
+            message = say("CN codes for %(item)s start with %(starts)s.", item=what, starts=starts)
             self.add_error("cn_code", message)
+            if item == "ferro_alloys":
+                more = say("Other alloys carry no CBAM emissions, so they don't belong here.")
+                self.add_error("cn_code", more)
         same = SuppliedGood.objects.filter(
             cn_code=code,
             maker__iexact=data.get("maker", ""),
             plant__iexact=data.get("plant", ""),
         ).exclude(pk=self.instance.pk)
         if same.exists():
-            self.add_error(None, f"{same[0]} is already in the list.")
+            self.add_error(None, say("%(same)s is already in the list.", same=same[0]))
         return data
 
 
 class FiguresForm(forms.ModelForm):
     """One supplier's emissions for one year, as its verification report states them."""
 
-    year = forms.TypedChoiceField(label="Year the report covers", coerce=int)
+    year = forms.TypedChoiceField(label=say("Year the report covers"), coerce=int)
     direct = QuantityField(
-        label="Direct emissions, in tonnes of CO2e per tonne",
+        label=say("Direct emissions, in tonnes of CO2e per tonne"),
         max_digits=12,
         decimal_places=6,
         min_value=0,
     )
     indirect = QuantityField(
-        label="Indirect emissions, in tonnes of CO2e per tonne (optional)",
+        label=say("Indirect emissions, in tonnes of CO2e per tonne (optional)"),
         max_digits=12,
         decimal_places=6,
         min_value=0,
         required=False,
-        help_text="From the electricity they used. Leave it empty if the report doesn't give it.",
+        help_text=say(
+            "From the electricity they used. Leave it empty if the report doesn't give it."
+        ),
     )
     free_allocation = QuantityField(
-        label="Specific embedded free allocation, in tonnes of CO2e per tonne (optional)",
+        label=say("Specific embedded free allocation, in tonnes of CO2e per tonne (optional)"),
         max_digits=12,
         decimal_places=6,
         min_value=0,
         required=False,
-        help_text="Newer reports give it beside the emissions. It lowers what your EU buyer pays. "
-        "Without it, the EU's standard value is used.",
+        help_text=say(
+            "Newer reports give it beside the emissions. It lowers what your EU buyer pays. "
+            "Without it, the EU's standard value is used."
+        ),
     )
     accredited = forms.BooleanField(
-        label="This report is from a verifier accredited for CBAM, and it covers this good for "
-        "the whole year.",
+        label=say(
+            "This report is from a verifier accredited for CBAM, and it covers this good for "
+            "the whole year."
+        ),
     )
 
     class Meta:
@@ -573,25 +650,29 @@ class FiguresForm(forms.ModelForm):
             "registry_id",
         ]
         labels = {
-            "good": "Which good is it for?",
-            "verifier": "Who verified it?",
-            "registry_id": "Their plant's number in the CBAM Registry (optional)",
+            "good": say("Which good is it for?"),
+            "verifier": say("Who verified it?"),
+            "registry_id": say("Their plant's number in the CBAM Registry (optional)"),
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         good = self.fields["good"]
         good.queryset = SuppliedGood.objects.all()  # limited by RLS
-        good.empty_label = "Choose a good"
-        good.label_from_instance = lambda g: f"{g} ({g.cn_code_display})"
+        good.empty_label = t(say("Choose a good"))
+        good.label_from_instance = lambda g: t(
+            say("%(good)s (%(code)s)", good=g, code=g.cn_code_display)
+        )
         years = range(localdate().year, FIRST_MONTH.year - 1, -1)
-        self.fields["year"].choices = [("", "Choose a year"), *((y, y) for y in years)]
+        self.fields["year"].choices = [("", say("Choose a year")), *((y, y) for y in years)]
 
     def _tonnes(self, name):
         value = self.cleaned_data[name]
         if value is not None and value > 100:
             raise forms.ValidationError(
-                "That is too high for tonnes of CO2e per tonne. Check whether the report uses kg."
+                say(
+                    "That is too high for tonnes of CO2e per tonne. Check whether the report uses kg."
+                )
             )
         return value
 
@@ -613,8 +694,10 @@ class FiguresForm(forms.ModelForm):
         return data
 
     def duplicate_message(self, data) -> str:
-        return (
-            f"There are already figures for {data['good']} in {data['year']}. Edit those instead."
+        return say(
+            "There are already figures for %(good)s in %(year)s. Edit those instead.",
+            good=data["good"],
+            year=data["year"],
         )
 
 
@@ -626,7 +709,7 @@ def ask_yes_or_no(form):
                 label=field.label,
                 help_text=field.help_text,
                 required=False,
-                choices=[("", "Choose"), ("False", "No"), ("True", "Yes")],
+                choices=[("", say("Choose")), ("False", say("No")), ("True", say("Yes"))],
                 coerce=lambda value: value == "True",
                 empty_value=None,
             )
@@ -638,13 +721,15 @@ class YearDetailsForm(forms.ModelForm):
     """Can be saved half done. The report page says what is still missing."""
 
     own_power_mwh = QuantityField(
-        label="Electricity made here in the year, in MWh",
+        label=say("Electricity made here in the year, in MWh"),
         max_digits=14,
         decimal_places=3,
         min_value=0,
         required=False,
-        help_text="Only if the plant makes its own. Add up the meter readings. Enter it in "
-        "the monthly data too, as electricity of the process that used it.",
+        help_text=say(
+            "Only if the plant makes its own. Add up the meter readings. Enter it in "
+            "the monthly data too, as electricity of the process that used it."
+        ),
     )
 
     class Meta:
@@ -663,16 +748,18 @@ class YearDetailsForm(forms.ModelForm):
         ]
         widgets = {"gaps": forms.Textarea(attrs={"rows": 4})}
         help_texts = {
-            "measured": "Pollution meters for dust or SO2 don't count.",
-            "gaps": "Which numbers were missing or estimated, and how you filled them in. Estimates "
-            "must be on the high side. If there were none, write None.",
+            "measured": say("Pollution meters for dust or SO2 don't count."),
+            "gaps": say(
+                "Which numbers were missing or estimated, and how you filled them in. Estimates "
+                "must be on the high side. If there were none, write None."
+            ),
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         ask_yes_or_no(self)
         power = self.fields["own_power"]
-        power.choices = [("", "Choose"), *YearDetails.OwnPower.choices]
+        power.choices = [("", say("Choose")), *YearDetails.OwnPower.choices]
         self.fields["new_plant_months"].min_value = 1
 
     def clean_gaps(self):
@@ -681,7 +768,7 @@ class YearDetailsForm(forms.ModelForm):
     def clean_new_plant_months(self):
         months = self.cleaned_data["new_plant_months"]
         if months is not None and not 1 <= months <= 12:
-            raise forms.ValidationError("Enter 1 to 12 months.")
+            raise forms.ValidationError(say("Enter 1 to 12 months."))
         return months
 
     def clean(self):
@@ -718,8 +805,10 @@ class GoodDetailsForm(forms.ModelForm):
             "reducing_agent",
         ]
         help_texts = {
-            "other_alloys": "Such as molybdenum, vanadium and copper. Not carbon.",
-            "pre_consumer": "Scrap from factories that cut or shape steel, not from used goods.",
+            "other_alloys": say("Such as molybdenum, vanadium and copper. Not carbon."),
+            "pre_consumer": say(
+                "Scrap from factories that cut or shape steel, not from used goods."
+            ),
         }
 
     def __init__(self, *args, **kwargs):
@@ -741,12 +830,14 @@ class GoodDetailsForm(forms.ModelForm):
                 )
         if agent := self.fields.get("reducing_agent"):
             optional = category(self.instance.cn_code).reducing_agent == "known"
-            agent.label = "Main reducing agent"
-            if optional:
-                agent.label += " of the iron it was made from (optional)"
-            agent.help_text = "What took the oxygen out of the iron ore."
+            agent.label = (
+                say("Main reducing agent of the iron it was made from (optional)")
+                if optional
+                else say("Main reducing agent")
+            )
+            agent.help_text = say("What took the oxygen out of the iron ore.")
             agent.choices = [
-                ("", "Not known" if optional else "Choose"),
+                ("", say("Not known") if optional else say("Choose")),
                 *GoodDetails.Agent.choices,
             ]
 
@@ -754,7 +845,7 @@ class GoodDetailsForm(forms.ModelForm):
         data = super().clean()
         alloys = ("manganese", "chromium", "nickel", "other_alloys", "carbon")
         if sum(data.get(name) or 0 for name in alloys) > 100:
-            self.add_error(None, "Together these come to more than 100%.")
+            self.add_error(None, say("Together these come to more than 100%."))
         return data
 
 
@@ -777,13 +868,18 @@ class MeterForm(PlanForm):
         fields = ["name", "serial", "location", "error", "calibration"]
         widgets = {"calibration": forms.Textarea(attrs={"rows": 4})}
         help_texts = {
-            "name": "Such as Weighbridge, Crane scale or Gas meter.",
-            "location": "So that a visitor could walk to it: At the main gate, left of the "
-            "security cabin.",
-            "error": "From its certificate, such as 0.5% or 20 kg. Your verifier will ask for it.",
-            "calibration": "How often, by whom, and against what. For example: Checked before first "
-            "use and stamped every year by the Legal Metrology department, with weights traceable "
-            "to national standards. If it is a supplier's meter, say who looks after it.",
+            "name": say("Such as Weighbridge, Crane scale or Gas meter."),
+            "location": say(
+                "So that a visitor could walk to it: At the main gate, left of the security cabin."
+            ),
+            "error": say(
+                "From its certificate, such as 0.5% or 20 kg. Your verifier will ask for it."
+            ),
+            "calibration": say(
+                "How often, by whom, and against what. For example: Checked before first "
+                "use and stamped every year by the Legal Metrology department, with weights traceable "
+                "to national standards. If it is a supplier's meter, say who looks after it."
+            ),
         }
 
 
@@ -791,30 +887,36 @@ class ProcessPlanForm(PlanForm):
     """What the plan says about one process."""
 
     joint_codes = CnCodesField(
-        label="If yes, its CN codes",
+        label=say("If yes, its CN codes"),
         required=False,
-        help_text="8 digits, one per line.",
+        help_text=say("8 digits, one per line."),
     )
 
     class Meta:
         model = Process
         fields = ["description", "emission_sources", "joint", "joint_codes"]
         labels = {
-            "joint": "Does it also make iron or steel that it uses up itself?",
+            "joint": say("Does it also make iron or steel that it uses up itself?"),
         }
         widgets = {
             "description": forms.Textarea(attrs={"rows": 6}),
             "emission_sources": forms.Textarea(attrs={"rows": 4}),
         }
         help_texts = {
-            "description": "The steps in order, from what goes in to what comes out, with the main "
-            "machines and their size.",
-            "emission_sources": "One per line, such as: Induction furnace 1, 10 t, chimney 1. "
-            "Include reheating furnaces, ladle heaters, dryers and generators. If nothing in it "
-            "gives off CO2, write None.",
-            "joint": "For example billets that go straight into your own rolling mill, when melting "
-            "and rolling are set up here as one process. The EU allows that only if none of it is "
-            "sold or used in another process.",
+            "description": say(
+                "The steps in order, from what goes in to what comes out, with the main "
+                "machines and their size."
+            ),
+            "emission_sources": say(
+                "One per line, such as: Induction furnace 1, 10 t, chimney 1. "
+                "Include reheating furnaces, ladle heaters, dryers and generators. If nothing in it "
+                "gives off CO2, write None."
+            ),
+            "joint": say(
+                "For example billets that go straight into your own rolling mill, when melting "
+                "and rolling are set up here as one process. The EU allows that only if none of it is "
+                "sold or used in another process."
+            ),
         }
 
     def __init__(self, *args, **kwargs):
@@ -826,11 +928,15 @@ class ProcessPlanForm(PlanForm):
         for code in codes:
             if code in self.instance.cn_codes:
                 raise forms.ValidationError(
-                    f"{format_cn(code)} is what this process sells or passes on, so it doesn't "
-                    "belong here."
+                    say(
+                        "%(code)s is what this process sells or passes on, so it doesn't belong here.",
+                        code=format_cn(code),
+                    )
                 )
             if not category(code):
-                raise forms.ValidationError(f"CBAM doesn't cover CN {format_cn(code)}.")
+                raise forms.ValidationError(
+                    say("CBAM doesn't cover CN %(code)s.", code=format_cn(code))
+                )
         return codes
 
     def clean(self):
@@ -838,7 +944,7 @@ class ProcessPlanForm(PlanForm):
         if not data.get("joint"):
             data["joint_codes"] = []
         elif not data.get("joint_codes") and "joint_codes" not in self.errors:
-            self.add_error("joint_codes", "Enter the CN code of what it makes and uses up.")
+            self.add_error("joint_codes", say("Enter the CN code of what it makes and uses up."))
         return data
 
 
@@ -859,14 +965,14 @@ class MethodForm(PlanForm):
             "sampling",
         ]
         labels = {
-            "source": "Where does the quantity come from?",
-            "meter": "Which meter or scale?",
-            "stock": "How do you correct for stock?",
-            "why": "Why don't you use your own meter or scale?",
-            "justification": "Explain why, and what shows it",
-            "split": "If another process shares this meter or bill: how do you divide it?",
-            "cross_check": "What else can you compare it with? (optional)",
-            "sampling": "Sampling plan, if a laboratory analyses its carbon",
+            "source": say("Where does the quantity come from?"),
+            "meter": say("Which meter or scale?"),
+            "stock": say("How do you correct for stock?"),
+            "why": say("Why don't you use your own meter or scale?"),
+            "justification": say("Explain why, and what shows it"),
+            "split": say("If another process shares this meter or bill: how do you divide it?"),
+            "cross_check": say("What else can you compare it with? (optional)"),
+            "sampling": say("Sampling plan, if a laboratory analyses its carbon"),
         }
         widgets = {
             "source": forms.RadioSelect,
@@ -877,16 +983,22 @@ class MethodForm(PlanForm):
             "sampling": forms.Textarea(attrs={"rows": 5}),
         }
         help_texts = {
-            "stock": "How you find what was lying in the yard on 1 January and 31 December, so that "
-            "only what was used or made in the year counts.",
-            "why": "Invoices count only if the seller is independent of your company.",
-            "justification": "For example, quotes for a meter, or a calibration certificate of "
-            "theirs.",
-            "split": "Such as by hours run, or by tonnes made. Leave it empty if nothing else "
-            "shares it.",
-            "cross_check": "A second source, such as the furnace log against the invoices.",
-            "sampling": "Who takes the samples, where, how often and how much, how they are "
-            "prepared, stored and sent, and by which standard.",
+            "stock": say(
+                "How you find what was lying in the yard on 1 January and 31 December, so that "
+                "only what was used or made in the year counts."
+            ),
+            "why": say("Invoices count only if the seller is independent of your company."),
+            "justification": say(
+                "For example, quotes for a meter, or a calibration certificate of theirs."
+            ),
+            "split": say(
+                "Such as by hours run, or by tonnes made. Leave it empty if nothing else shares it."
+            ),
+            "cross_check": say("A second source, such as the furnace log against the invoices."),
+            "sampling": say(
+                "Who takes the samples, where, how often and how much, how they are "
+                "prepared, stored and sent, and by which standard."
+            ),
         }
 
     def __init__(self, *args, stream, **kwargs):
@@ -896,10 +1008,10 @@ class MethodForm(PlanForm):
         if stream.item == "output":  # nobody else weighs what this plant makes
             sources = [c for c in sources if c[0] not in StreamMethod.NOT_OURS]
         self.fields["source"].choices = sources
-        self.fields["why"].choices = [("", "Choose"), *StreamMethod.Why.choices]
+        self.fields["why"].choices = [("", say("Choose")), *StreamMethod.Why.choices]
         meter = self.fields["meter"]
         meter.queryset = Meter.objects.all()  # limited by RLS
-        meter.empty_label = "Choose"
+        meter.empty_label = t(say("Choose"))
         if stream.item not in stream.process.carbon_items:
             del self.fields["sampling"]
 
@@ -916,23 +1028,33 @@ class MethodForm(PlanForm):
                 self.add_error(name, message)
 
         bought = source == StreamMethod.Source.INVOICE
-        needs("meter", not bought, "Choose one. If it isn't in the list, add it to the plan first.")
+        needs(
+            "meter",
+            not bought,
+            say("Choose one. If it isn't in the list, add it to the plan first."),
+        )
         needs(
             "stock",
             source in StreamMethod.BATCHWISE,
-            "Deliveries aren't what was used in the year. Say how you correct for stock.",
+            say("Deliveries aren't what was used in the year. Say how you correct for stock."),
         )
-        needs("why", source in StreamMethod.NOT_OURS, "The EU allows this only for one of these.")
+        needs(
+            "why", source in StreamMethod.NOT_OURS, say("The EU allows this only for one of these.")
+        )
         needs(
             "justification",
             source in StreamMethod.NOT_OURS
             and why in (StreamMethod.Why.COST, StreamMethod.Why.BETTER),
-            "The plan must give the reason.",
+            say("The plan must give the reason."),
         )
         if self.stream.shared and not data.get("split") and "split" not in self.errors:
-            self.add_error("split", "One document is used here and in another process. Say how.")
+            self.add_error(
+                "split", say("One document is used here and in another process. Say how.")
+            )
         if self.stream.labs and not data.get("sampling") and "sampling" not in self.errors:
-            self.add_error("sampling", "There are laboratory readings of it, so this is needed.")
+            self.add_error(
+                "sampling", say("There are laboratory readings of it, so this is needed.")
+            )
         return data
 
 
@@ -944,25 +1066,43 @@ class PlanDetailsForm(PlanForm):
         fields = PlanDetails.TEXTS
         widgets = {name: forms.Textarea(attrs={"rows": 5}) for name in PlanDetails.TEXTS}
         help_texts = {
-            "description": "From the raw material to the gate: what comes in, the main steps, and "
-            "what is sold.",
-            "boundary": "Such as trucks and loaders, offices, or another firm on the same land. "
-            "Write None if there is nothing. Vehicles that only move things aren't counted.",
-            "duties": "Who writes down the numbers, who enters them, and who checks them. The "
-            "checker should be someone else. Add how they are trained.",
-            "risks": "Where a mistake could slip in between the meter and the final figure, how "
-            "likely and how serious it is, and what you do about it.",
-            "reviews": "Who compares the numbers with the papers, and how often. Include a look, at "
-            "least once a year, at whether a better way to measure is available.",
-            "corrections": "What you do when a meter fails, a bill is missing or a number is wrong. "
-            "An estimate must be on the high side.",
-            "outsourced": "Such as laboratories, calibration firms or a consultant, and how you "
-            "check their work. Write None if there are none.",
-            "systems": "Such as Tally, spreadsheets or weighbridge software that numbers pass "
-            "through, and how you keep them correct and backed up. Smeltmark is described for "
-            "you. Write None if there are none.",
-            "records": "Where the original bills and logs are, who keeps them, and for how long. The "
-            "EU wants at least 6 years after the year they are for.",
+            "description": say(
+                "From the raw material to the gate: what comes in, the main steps, and "
+                "what is sold."
+            ),
+            "boundary": say(
+                "Such as trucks and loaders, offices, or another firm on the same land. "
+                "Write None if there is nothing. Vehicles that only move things aren't counted."
+            ),
+            "duties": say(
+                "Who writes down the numbers, who enters them, and who checks them. The "
+                "checker should be someone else. Add how they are trained."
+            ),
+            "risks": say(
+                "Where a mistake could slip in between the meter and the final figure, how "
+                "likely and how serious it is, and what you do about it."
+            ),
+            "reviews": say(
+                "Who compares the numbers with the papers, and how often. Include a look, at "
+                "least once a year, at whether a better way to measure is available."
+            ),
+            "corrections": say(
+                "What you do when a meter fails, a bill is missing or a number is wrong. "
+                "An estimate must be on the high side."
+            ),
+            "outsourced": say(
+                "Such as laboratories, calibration firms or a consultant, and how you "
+                "check their work. Write None if there are none."
+            ),
+            "systems": say(
+                "Such as Tally, spreadsheets or weighbridge software that numbers pass "
+                "through, and how you keep them correct and backed up. Smeltmark is described for "
+                "you. Write None if there are none."
+            ),
+            "records": say(
+                "Where the original bills and logs are, who keeps them, and for how long. The "
+                "EU wants at least 6 years after the year they are for."
+            ),
         }
 
 
@@ -970,17 +1110,21 @@ class ShareForm(forms.Form):
     """Who gets a link, and to what. Call `save` with the company and who is sharing."""
 
     what = forms.ChoiceField(
-        label="What to share",
-        help_text="The binder shows everything you bought and made, so give it only to your "
-        "verifier. The summary leaves that out.",
+        label=say("What to share"),
+        help_text=say(
+            "The binder shows everything you bought and made, so give it only to your "
+            "verifier. The summary leaves that out."
+        ),
     )
-    name = forms.CharField(label="Who it is for", max_length=100, help_text="One person's name.")
+    name = forms.CharField(
+        label=say("Who it is for"), max_length=100, help_text=say("One person's name.")
+    )
     email = forms.EmailField(
-        label="Their email",
-        help_text="They need a code we send here to open the link.",
+        label=say("Their email"),
+        help_text=say("They need a code we send here to open the link."),
     )
     days = forms.TypedChoiceField(
-        label="How long it works",
+        label=say("How long it works"),
         coerce=int,
         choices=[(7, "7 days"), (30, "30 days"), (90, "90 days")],
         initial=30,
@@ -995,16 +1139,16 @@ class ShareForm(forms.Form):
 
         def choices(kind):
             return [
-                (key, f"{link}, draft" if link.draft else str(link))
+                (key, say("%(link)s, draft", link=link) if link.draft else str(link))
                 for key, link in self.things.items()
                 if key.startswith(kind)
             ]
 
         groups = [
-            ("For your verifier", choices("binder")),
-            ("For an EU buyer", choices("report")),
+            (say("For your verifier"), choices("binder")),
+            (say("For an EU buyer"), choices("report")),
         ]
-        self.fields["what"].choices = [("", "Choose one"), *(g for g in groups if g[1])]
+        self.fields["what"].choices = [("", say("Choose one")), *(g for g in groups if g[1])]
 
     def save(self, org, user) -> ShareLink:
         data = self.cleaned_data
@@ -1020,10 +1164,12 @@ class ChangesForm(forms.Form):
     """Why there is a new version of the plan."""
 
     changes = forms.CharField(
-        label="What changed, when, and why?",
+        label=say("What changed, when, and why?"),
         max_length=2000,
         validators=[in_english],
         widget=forms.Textarea(attrs={"rows": 4}),
-        help_text="The EU allows a new method only for a reason, such as a new furnace, fuel, "
-        "supplier or meter, or a more accurate way to measure. This is printed in the plan.",
+        help_text=say(
+            "The EU allows a new method only for a reason, such as a new furnace, fuel, "
+            "supplier or meter, or a more accurate way to measure. This is printed in the plan."
+        ),
     )

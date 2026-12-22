@@ -1,51 +1,51 @@
 {% extends "core/base.html" %}
-{% block title %}Monitoring plan {{ year }}{% endblock %}
+{% block title %}{% blocktranslate %}Monitoring plan {{ year }}{% endblocktranslate %}{% endblock %}
 {% block nav_plan %}aria-current="page"{% endblock %}
 {% block content %}
 <div class="title-row">
-  <h1>Monitoring plan, {{ year }}</h1>
+  <h1>{% blocktranslate %}Monitoring plan, {{ year }}{% endblocktranslate %}</h1>
   {% if years|length > 1 %}
-  <nav class="years" aria-label="Year">
+  <nav class="years" aria-label="{% translate "Year" %}">
     {% for y in years %}<a href="{% url 'plan_year' y %}" {% if y == year %}aria-current="page"{% endif %}>{{ y }}</a>{% endfor %}
   </nav>
   {% endif %}
   {% if request.can_edit and not missing and not changes %}
   <form method="post" action="{% url 'plan_make' year %}">{% csrf_token %}
-    <button {% if current %}class="quiet"{% endif %}>Make the plan</button>
+    <button {% if current %}class="quiet"{% endif %}>{% translate "Make the plan" %}</button>
   </form>
   {% endif %}
 </div>
-<p>The plan says how every number behind your emissions is measured. Your verifier checks your figures against it. The EU sets what must be in it: Regulation (EU) 2025/2547, Annex II, point A.5.</p>
+<p>{% translate "The plan says how every number behind your emissions is measured. Your verifier checks your figures against it. The EU sets what must be in it: Regulation (EU) 2025/2547, Annex II, point A.5." %}</p>
 {% if missing %}
 <section class="stacked needs">
-  <h2>What the plan still needs</h2>
-  {% if missing.cannot %}<div><h3>Smeltmark can't make this plan yet</h3><ul class="reasons">{% for m in missing.cannot %}<li>{{ m }}</li>{% endfor %}</ul></div>{% endif %}
-  {% if missing.plant %}<div><h3><a href="{% url 'plant' %}">Plant</a></h3><ul class="reasons">{% for m in missing.plant %}<li>{{ m }}</li>{% endfor %}</ul></div>{% endif %}
-  {% if missing.checks %}<div><h3><a href="{% url 'checks_year' year %}">Checks</a></h3><ul class="reasons">{% for m in missing.checks %}<li>{{ m }}</li>{% endfor %}</ul></div>{% endif %}
-  {% if missing.year %}<div><h3><a href="{% url 'reports_year' year %}#details">Details for {{ year }}, on the report page</a></h3><ul class="reasons">{% for m in missing.year %}<li>{{ m }}</li>{% endfor %}</ul></div>{% endif %}
-  {% if missing.processes %}<div><h3><a href="#processes">Processes</a></h3><ul class="reasons">{% for m in missing.processes %}<li>{{ m }}</li>{% endfor %}</ul></div>{% endif %}
-  {% if missing.measuring %}<div><h3><a href="#processes">How things are measured</a></h3><p>{{ missing.measuring|length }} still to describe. They are the dashed ones below.</p></div>{% endif %}
-  {% if missing.details %}<div><h3>{% if request.can_edit %}<a href="{% url 'plan_details' year %}">Plant and controls</a>{% else %}Plant and controls{% endif %}</h3><p>{{ missing.details|length }} of {{ details|length }} still to write.</p></div>{% endif %}
+  <h2>{% translate "What the plan still needs" %}</h2>
+  {% if missing.cannot %}<div><h3>{% translate "Smeltmark can't make this plan yet" %}</h3><ul class="reasons">{% for m in missing.cannot %}<li>{{ m|t }}</li>{% endfor %}</ul></div>{% endif %}
+  {% if missing.plant %}<div><h3><a href="{% url 'plant' %}">{% translate "Plant" %}</a></h3><ul class="reasons">{% for m in missing.plant %}<li>{{ m|t }}</li>{% endfor %}</ul></div>{% endif %}
+  {% if missing.checks %}<div><h3><a href="{% url 'checks_year' year %}">{% translate "Checks" %}</a></h3><ul class="reasons">{% for m in missing.checks %}<li>{{ m|t }}</li>{% endfor %}</ul></div>{% endif %}
+  {% if missing.year %}<div><h3><a href="{% url 'reports_year' year %}#details">{% blocktranslate %}Details for {{ year }}, on the report page{% endblocktranslate %}</a></h3><ul class="reasons">{% for m in missing.year %}<li>{{ m|t }}</li>{% endfor %}</ul></div>{% endif %}
+  {% if missing.processes %}<div><h3><a href="#processes">{% translate "Processes" %}</a></h3><ul class="reasons">{% for m in missing.processes %}<li>{{ m|t }}</li>{% endfor %}</ul></div>{% endif %}
+  {% if missing.measuring %}<div><h3><a href="#processes">{% translate "How things are measured" %}</a></h3><p>{% blocktranslate with measuring=missing.measuring|length %}{{ measuring }} still to describe. They are the dashed ones below.{% endblocktranslate %}</p></div>{% endif %}
+  {% if missing.details %}<div><h3>{% if request.can_edit %}<a href="{% url 'plan_details' year %}">{% translate "Plant and controls" %}</a>{% else %}{% translate "Plant and controls" %}{% endif %}</h3><p>{% blocktranslate with details=missing.details|length details2=details|length %}{{ details }} of {{ details2 }} still to write.{% endblocktranslate %}</p></div>{% endif %}
 </section>
 {% elif changes and request.can_edit %}
 <form method="post" action="{% url 'plan_make' year %}" class="stacked needs">{% csrf_token %}
-  <h2>Make a new version</h2>
+  <h2>{% translate "Make a new version" %}</h2>
   {% include "core/fields.html" with form=changes %}
-  <div><button>Make the plan</button></div>
+  <div><button>{% translate "Make the plan" %}</button></div>
 </form>
 {% endif %}
 {% if plans %}
 <section class="stacked">
-  <h2>Plans made</h2>
-  {% if not current %}<p class="note plain">Version {{ plans.0.version }} no longer matches what is recorded.</p>{% endif %}
+  <h2>{% translate "Plans made" %}</h2>
+  {% if not current %}<p class="note plain">{% blocktranslate with plans_version=plans.0.version %}Version {{ plans_version }} no longer matches what is recorded.{% endblocktranslate %}</p>{% endif %}
   <ul class="entries">
     {% for p in plans %}
     <li class="unpainted">
       <div>
-        <strong>Version {{ p.version }}</strong>
-        <p><a href="{% url 'plan_file' p.id %}" aria-label="Open the plan, version {{ p.version }}">Open the plan</a></p>
+        <strong>{% blocktranslate with p_version=p.version %}Version {{ p_version }}{% endblocktranslate %}</strong>
+        <p><a href="{% url 'plan_file' p.id %}" aria-label="{% blocktranslate with p_version=p.version %}Open the plan, version {{ p_version }}{% endblocktranslate %}">{% translate "Open the plan" %}</a></p>
         {% if p.changes %}<p>{{ p.changes|linebreaksbr }}</p>{% endif %}
-        <small>Made {{ p.made_at|date:"j M Y, H:i" }} by {{ p.made_by.email }}</small>
+        <small>{% blocktranslate with made_at=p.made_at|date:"j M Y, H:i" made_by_email=p.made_by.email %}Made {{ made_at }} by {{ made_by_email }}{% endblocktranslate %}</small>
         <small class="hash">SHA-256 {{ p.sha256 }}</small>
       </div>
     </li>
@@ -60,21 +60,21 @@
     <section class="stacked">
       <div class="title-row">
         <h2>{{ process }}</h2>
-        {% if request.can_edit %}<a href="{% url 'plan_process' year process.id %}" aria-label="{% if process.description %}Edit the description of{% else %}Describe{% endif %} {{ process }}">{% if process.description %}Edit description{% else %}Describe it{% endif %}</a>{% endif %}
+        {% if request.can_edit %}<a href="{% url 'plan_process' year process.id %}" aria-label="{% if process.description %}{% blocktranslate %}Edit the description of {{ process }}{% endblocktranslate %}{% else %}{% blocktranslate %}Describe {{ process }}{% endblocktranslate %}{% endif %}">{% if process.description %}{% translate "Edit description" %}{% else %}{% translate "Describe it" %}{% endif %}</a>{% endif %}
       </div>
       {% if process.description %}<p>{{ process.description|linebreaksbr }}</p>{% endif %}
-      {% if process.emission_sources %}<p><strong>CO2 comes out at:</strong><br>{{ process.emission_sources|linebreaksbr }}</p>{% endif %}
+      {% if process.emission_sources %}<p>{% blocktranslate with emission_sources=process.emission_sources|linebreaksbr %}<strong>CO2 comes out at:</strong><br>{{ emission_sources }}{% endblocktranslate %}</p>{% endif %}
       <ul class="entries plan-streams">
         {% for s in streams %}
         <li class="{{ s.kind }}{% if s.lacks %} unconfirmed{% endif %}">
           <span class="paint"></span>
           <div>
-            <strong>{{ s.label }}</strong>
-            {% if s.method %}<p>{{ s.method.get_source_display }}{% if s.method.meter %}: {{ s.method.meter }}{% endif %}</p>{% endif %}
-            {% if s.lacks %}<p class="hint">Not described yet: {{ s.lacks|join:" and " }}</p>{% endif %}
-            {% if not s.recorded %}<small>Nothing recorded in {{ year }} yet</small>{% endif %}
+            <strong>{{ s.label|t }}</strong>
+            {% if s.method %}<p>{{ s.method.get_source_display|t }}{% if s.method.meter %}: {{ s.method.meter }}{% endif %}</p>{% endif %}
+            {% if s.lacks %}<p class="hint">{% blocktranslate with lacks=s.lacks|t_each|join:", " %}Not described yet: {{ lacks }}{% endblocktranslate %}</p>{% endif %}
+            {% if not s.recorded %}<small>{% blocktranslate %}Nothing recorded in {{ year }} yet{% endblocktranslate %}</small>{% endif %}
           </div>
-          {% if request.can_edit %}<a href="{% url 'plan_method' year process.id s.item %}" aria-label="{% if s.method %}Edit{% else %}Describe{% endif %} how {{ s.label|lower }} is measured in {{ process }}">{% if s.method %}Edit{% else %}Describe{% endif %}</a>{% endif %}
+          {% if request.can_edit %}<a href="{% url 'plan_method' year process.id s.item %}" aria-label="{% if s.method %}{% blocktranslate with what=s.label|t|lower %}Edit how {{ what }} is measured in {{ process }}{% endblocktranslate %}{% else %}{% blocktranslate with what=s.label|t|lower %}Describe how {{ what }} is measured in {{ process }}{% endblocktranslate %}{% endif %}">{% if s.method %}{% translate "Edit" %}{% else %}{% translate "Describe" %}{% endif %}</a>{% endif %}
         </li>
         {% endfor %}
       </ul>
@@ -82,39 +82,39 @@
     {% endfor %}
     {% if request.can_edit %}
     <section class="stacked">
-      <h2>Add something you will use later</h2>
+      <h2>{% translate "Add something you will use later" %}</h2>
       <form method="get" action="{% url 'method_new' year %}" class="later">
-        <div class="field"><label for="later-item">Fuel or material</label><select id="later-item" name="item">{% for key, label in items %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></div>
-        <div class="field"><label for="later-process">Process</label><select id="later-process" name="process">{% for process, streams in flows %}<option value="{{ process.id }}">{{ process }}</option>{% endfor %}</select></div>
-        <div><button class="quiet">Describe it</button></div>
+        <div class="field"><label for="later-item">{% translate "Fuel or material" %}</label><select id="later-item" name="item">{% for key, label in items %}<option value="{{ key }}">{{ label|t }}</option>{% endfor %}</select></div>
+        <div class="field"><label for="later-process">{% translate "Process" %}</label><select id="later-process" name="process">{% for process, streams in flows %}<option value="{{ process.id }}">{{ process }}</option>{% endfor %}</select></div>
+        <div><button class="quiet">{% translate "Describe it" %}</button></div>
       </form>
-      <p class="hint">Whatever is in your monthly data is listed above already.</p>
+      <p class="hint">{% translate "Whatever is in your monthly data is listed above already." %}</p>
     </section>
     {% endif %}
   </div>
   <div class="side">
     <section class="stacked">
-      <h2>Meters and scales</h2>
+      <h2>{% translate "Meters and scales" %}</h2>
       {% if meters %}
       <ul class="entries">
         {% for m in meters %}
         <li class="unpainted">
           <div><strong>{{ m }}</strong><p>{{ m.location }}</p><small>{{ m.calibration|linebreaksbr }}</small></div>
-          {% if request.can_edit %}<a href="{% url 'meter' year m.id %}" aria-label="Edit {{ m }}">Edit</a>{% endif %}
+          {% if request.can_edit %}<a href="{% url 'meter' year m.id %}" aria-label="{% blocktranslate %}Edit {{ m }}{% endblocktranslate %}">{% translate "Edit" %}</a>{% endif %}
         </li>
         {% endfor %}
       </ul>
       {% else %}
-      <div class="empty"><p>None yet. Add each one that a number in your monthly data comes from.</p></div>
+      <div class="empty"><p>{% translate "None yet. Add each one that a number in your monthly data comes from." %}</p></div>
       {% endif %}
-      {% if request.can_edit %}<div><a class="button quiet" href="{% url 'meter_add' year %}">Add a meter or scale</a></div>{% endif %}
+      {% if request.can_edit %}<div><a class="button quiet" href="{% url 'meter_add' year %}">{% translate "Add a meter or scale" %}</a></div>{% endif %}
     </section>
     <section class="stacked">
-      <h2>Plant and controls</h2>
+      <h2>{% translate "Plant and controls" %}</h2>
       <div class="told">
-        {% for name, text in details %}{% if text %}<details><summary>{{ name }}</summary><p>{{ text|linebreaksbr }}</p></details>{% else %}<p>{{ name }}: not written yet</p>{% endif %}{% endfor %}
+        {% for name, text in details %}{% if text %}<details><summary>{{ name|t }}</summary><p>{{ text|linebreaksbr }}</p></details>{% else %}<p>{% blocktranslate with name=name|t %}{{ name }}: not written yet{% endblocktranslate %}</p>{% endif %}{% endfor %}
       </div>
-      {% if request.can_edit %}<div><a class="button quiet" href="{% url 'plan_details' year %}">Write or edit these</a></div>{% endif %}
+      {% if request.can_edit %}<div><a class="button quiet" href="{% url 'plan_details' year %}">{% translate "Write or edit these" %}</a></div>{% endif %}
     </section>
   </div>
 </div>

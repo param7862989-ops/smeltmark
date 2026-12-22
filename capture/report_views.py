@@ -12,6 +12,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from core import audit
 from core.access import edit_required, org_required
+from core.words import say, t
 
 from . import binder, eu_template
 from . import reports as work
@@ -34,7 +35,7 @@ def _forms(org, year, data=None):
                 organisation=org, year=year, process=process, cn_code=code
             )
             form = GoodDetailsForm(data, instance=known, prefix=f"{process.pk}-{code}")
-            form.title = f"CN {format_cn(code)} from {process}"
+            form.title = say("CN %(code)s from %(process)s", code=format_cn(code), process=process)
             goods.append(form)
     return YearDetailsForm(data, instance=details), goods
 
@@ -83,7 +84,7 @@ def details_save(request, year):
     details, goods = _forms(request.org, year, request.POST)
     valid = [f.is_valid() for f in (details, *goods)]  # every one, so all problems show at once
     if not all(valid):
-        messages.error(request, "Nothing was saved. Fix the answers marked below.")
+        messages.error(request, t(say("Nothing was saved. Fix the answers marked below.")))
         return _page(request, year, (details, goods))
     with transaction.atomic():
         changed = {}
@@ -95,7 +96,7 @@ def details_save(request, year):
             audit.record(
                 request.org, request.user, "report.details", target=str(year), after=changed
             )
-    messages.success(request, f"Details for {year} saved.")
+    messages.success(request, t(say("Details for %(year)s saved.", year=year)))
     return redirect("reports_year", year)
 
 
@@ -106,12 +107,15 @@ def report_make(request, year):
     try:
         report, new = work.make(request.org, request.user, year)
     except work.NotReady:
-        messages.error(request, "The report can't be made yet. What it needs is below.")
+        messages.error(request, t(say("The report can't be made yet. What it needs is below.")))
         return redirect("reports_year", year)
     if new:
-        messages.success(request, f"{report} made.")
+        messages.success(request, t(say("%(report)s made.", report=report)))
     else:
-        messages.success(request, f"Nothing has changed since version {report.version}.")
+        messages.success(
+            request,
+            t(say("Nothing has changed since version %(version)s.", version=report.version)),
+        )
     return redirect("reports_year", year)
 
 

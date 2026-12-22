@@ -1,15 +1,15 @@
 {% extends "core/base.html" %}
-{% block title %}{{ title }}{% endblock %}
+{% block title %}{{ title|t }}{% endblock %}
 {% block nav_suppliers %}aria-current="true"{% endblock %}
 {% block content %}
-<h1>{{ title }}</h1>
+<h1>{{ title|t }}</h1>
 <div class="narrow">
   <form method="post" class="stacked">{% csrf_token %}
     {% include "core/fields.html" %}
-    <div><button>Save changes</button></div>
+    <div><button>{% translate "Save changes" %}</button></div>
   </form>
   <form method="post" action="{% url 'good_remove' good_id %}">{% csrf_token %}
-    <button class="danger">Remove from the list</button>
+    <button class="danger">{% translate "Remove from the list" %}</button>
   </form>
 </div>
 {% endblock %}

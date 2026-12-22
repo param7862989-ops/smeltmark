@@ -12,6 +12,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 
 from core import audit
 from core.access import edit_required, org_required
+from core.words import say, t
 
 from . import reading
 from .forms import FIRST_MONTH, EntryForm, months
@@ -42,7 +43,17 @@ def _save(request, form, document, before=None, read=None) -> ActivityRecord | N
     except IntegrityError:
         form.add_error(None, form.duplicate_message(form.cleaned_data))
         return None
-    messages.success(request, f"Confirmed: {amount(entry.quantity)} {entry.unit}. {entry}.")
+    messages.success(
+        request,
+        t(
+            say(
+                "Confirmed: %(quantity)s %(unit)s. %(entry)s.",
+                quantity=amount(entry.quantity),
+                unit=entry.unit,
+                entry=entry,
+            )
+        ),
+    )
     return entry
 
 
@@ -59,7 +70,9 @@ def entry_from_document(request, doc_id):
     doc = get_object_or_404(SourceDocument.objects.exclude(kind=REPORT), pk=doc_id, withdrawal=None)
     versions = doc.versions()
     if doc != versions[0]:
-        messages.error(request, "This file was replaced. Enter the number from this version.")
+        messages.error(
+            request, t(say("This file was replaced. Enter the number from this version."))
+        )
         return redirect("document", versions[0].id)
     form = EntryForm(request.POST, versions=versions)
     if form.is_valid():
@@ -74,7 +87,7 @@ def entry_from_document(request, doc_id):
 @require_http_methods(["GET", "POST"])
 def entry_manual(request):
     if not Process.objects.exists():
-        messages.error(request, "Add a process before you enter numbers.")
+        messages.error(request, t(say("Add a process before you enter numbers.")))
         return redirect("plant")
     form = EntryForm(request.POST or None, initial={"month": request.GET.get("month")})
     if request.method == "POST" and form.is_valid():
@@ -114,7 +127,9 @@ def entry_remove(request, entry_id):
         audit.record(
             request.org, request.user, "entry.remove", name, entry=str(entry_id), before=before
         )
-    messages.success(request, f"Removed: {name}. The old value stays in the activity log.")
+    messages.success(
+        request, t(say("Removed: %(name)s. The old value stays in the activity log.", name=name))
+    )
     return page
 
 

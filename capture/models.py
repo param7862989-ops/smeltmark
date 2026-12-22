@@ -9,8 +9,11 @@ from django.utils import timezone
 from django.utils.functional import cached_property
 
 from core.models import TenantModel
+from core.words import known, say, stored
 
 from .countries import COUNTRIES
+
+MONTHS = stored("%(month)s to %(until)s")
 
 
 class SourceDocument(TenantModel):
@@ -103,7 +106,7 @@ class Withdrawal(TenantModel):
     withdrawn_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
-        return f"{self.document} withdrawn"
+        return say("%(document)s withdrawn", document=self.document)
 
 
 class Installation(TenantModel):
@@ -289,6 +292,8 @@ ITEM_GROUPS = {
     "material_invoice": "Material used",
     "production_log": "Production",
 }
+for _item in ITEMS.values():
+    known(_item.label)
 ITEM_CHOICES = [
     (group, [(key, i.label) for key, i in ITEMS.items() if i.kind == kind])
     for kind, group in ITEM_GROUPS.items()
@@ -329,7 +334,7 @@ class SuppliedGood(TenantModel):
         ]
 
     def __str__(self):
-        return f"{self.get_item_display()} from {self.made_by}"
+        return say("%(item)s from %(made_by)s", item=self.get_item_display(), made_by=self.made_by)
 
     @property
     def made_by(self) -> str:
@@ -382,7 +387,7 @@ class SupplierFigures(TenantModel):
         ]
 
     def __str__(self):
-        return f"{self.good}, {self.year}"
+        return say("%(good)s, %(year)s", good=self.good, year=self.year)
 
     def facts(self) -> dict:
         return {
@@ -488,7 +493,12 @@ class ActivityRecord(TenantModel):
         ]
 
     def __str__(self):
-        return f"{self.get_item_display()}, {self.month:%B %Y}, {self.process}"
+        return say(
+            "%(item)s, %(month)s, %(process)s",
+            item=self.get_item_display(),
+            month=f"{self.month:%B %Y}",
+            process=self.process,
+        )
 
     @property
     def kind(self) -> str:
@@ -585,7 +595,12 @@ class CarbonReading(TenantModel):
         ]
 
     def __str__(self):
-        return f"Carbon in {self.get_item_display().lower()}, {self.process}, sample {self.sample}"
+        return say(
+            "Carbon in %(item)s, %(process)s, sample %(sample)s",
+            item=say(self.get_item_display()).lower(),
+            process=self.process,
+            sample=self.sample,
+        )
 
     @classmethod
     def in_year(cls, year):
@@ -605,7 +620,11 @@ class CarbonReading(TenantModel):
     def period(self) -> str:
         if self.first == self.last:
             return f"{self.first:%B %Y}"
-        return f"{self.first:%B %Y} to {self.last:%B %Y}"
+        return say(
+            MONTHS,
+            month=f"{self.first:%B %Y}",
+            until=f"{self.last:%B %Y}",
+        )
 
     def facts(self) -> dict:
         names = ("item", "sample", "lab", "lab_type", "accreditation", "reason", "method")
@@ -640,7 +659,7 @@ class CalculationRun(TenantModel):
         ordering = ["-calculated_at"]
 
     def __str__(self):
-        return f"Emissions for {self.year}"
+        return say("Emissions for %(year)s", year=self.year)
 
     @property
     def whole_year(self) -> bool:
@@ -788,7 +807,9 @@ class EmissionsReport(TenantModel):
         ]
 
     def __str__(self):
-        return f"Emissions report {self.year}, version {self.version}"
+        return say(
+            "Emissions report %(year)s, version %(version)s", year=self.year, version=self.version
+        )
 
 
 # --- the monitoring plan ----------------------------------------------------
@@ -860,7 +881,7 @@ class StreamMethod(TenantModel):
         ]
 
     def __str__(self):
-        return f"{self.get_item_display()}, {self.process}"
+        return say("%(item)s, %(process)s", item=self.get_item_display(), process=self.process)
 
     def facts(self) -> dict:
         texts = ("stock", "why", "justification", "split", "cross_check", "sampling")
@@ -908,7 +929,7 @@ class PlanDetails(TenantModel):
     )
 
     def __str__(self):
-        return "Plant and controls"
+        return say("Plant and controls")
 
     def facts(self) -> dict:
         return {name: getattr(self, name) for name in self.TEXTS}
@@ -939,7 +960,9 @@ class MonitoringPlan(TenantModel):
         ]
 
     def __str__(self):
-        return f"Monitoring plan {self.year}, version {self.version}"
+        return say(
+            "Monitoring plan %(year)s, version %(version)s", year=self.year, version=self.version
+        )
 
 
 class EvidenceBinder(TenantModel):
@@ -971,7 +994,9 @@ class EvidenceBinder(TenantModel):
         ]
 
     def __str__(self):
-        return f"Evidence binder {self.year}, version {self.version}"
+        return say(
+            "Evidence binder %(year)s, version %(version)s", year=self.year, version=self.version
+        )
 
     @property
     def draft(self) -> bool:
@@ -1011,7 +1036,11 @@ class ShareLink(TenantModel):
     def __str__(self):
         if self.binder:
             return str(self.binder)
-        return f"Summary of emissions report {self.report.year}, version {self.report.version}"
+        return say(
+            "Summary of emissions report %(year)s, version %(version)s",
+            year=self.report.year,
+            version=self.report.version,
+        )
 
     @property
     def draft(self) -> bool:

@@ -35,6 +35,8 @@ CBAM emissions pack. Full plan: `PLAN.md`.
   is in `report_views.py`.
 - `capture/shares.py` — share links for people without an account: the signed address and the emailed code. `share_views.py` has the
   company's page of links and the two pages the other person sees.
+- `core/words.py` — Hindi: `say` makes an English sentence that remembers its pattern, `t` puts it in the reader's language on a page.
+  The Hindi is in `locale/hi/LC_MESSAGES/django.po` (and the compiled `.mo`). `tests/texts.py` finds every text that needs it.
 - `core/static/core/app.css` — the one stylesheet. Paint colours mark document kinds, always with a text label.
 - `docker/init.sql`, `compose.yml` — local Postgres with a non-superuser app role, and Redis for the worker.
 - `tests/` — pytest (`config/settings_test.py` supplies test env defaults).
@@ -46,6 +48,7 @@ CBAM emissions pack. Full plan: `PLAN.md`.
 - `cp .env.example .env`, then `set -a; source .env; set +a; uv run python manage.py migrate`
 - `uv run python manage.py createsuperuser` — admin at /admin/ adds organisations and members
 - `uv run pytest -q` — tests
+- `uv run python manage.py compilemessages -l hi -i .venv` — after changing the Hindi (needs `brew install gettext`); commit the `.mo` too
 - `uv run ruff check . && uv run ruff format --check .` — lint
 - `set -a; source .env; set +a; uv run python manage.py runserver` — run (needs Postgres)
 - `set -a; source .env; set +a; uv run celery -A config worker -l info` — the bill reader, in a second terminal (needs Redis and
@@ -156,6 +159,14 @@ CBAM emissions pack. Full plan: `PLAN.md`.
   template does its own calculation, so `cannot` must refuse every report for which that would give other emissions than ours.
 - The EU file shows everything: tonnes, fuel, purchases. A plant that isn't in the CBAM Registry has to give its buyer the whole file
   (user manual, page 4). The page says so. Our own summary PDF still never shows them.
+- Python writes English only, in every language of the page, because its text ends up in calculations, reports, plans, binders, the EU file
+  and the audit log. A sentence people see is `say("... %(name)s ...", name=...)`, never an f-string. Only a template (`|t`) or a message
+  (`t(...)`) translates it. A sentence with values that is stored needs `stored(...)`, so that a page can recognise the English.
+- Values named `item`, `country`, `month` and `until` in `say` are our own words and get translated. Never use those names for something
+  a person typed.
+- PDFs are rendered through `reports.in_english`. What goes to a verifier or the EU is always in English.
+- Every new text on a page needs Hindi: write it in `django.po` by hand. Never run `makemessages`, which can't see the names of fields and
+  choices. The tests list what is missing or left over, and open the pages to look for English.
 - PDFium is not thread-safe: only call it through `capture/pdf.py`, which holds a lock.
 
 ## Known gaps
@@ -171,7 +182,8 @@ CBAM emissions pack. Full plan: `PLAN.md`.
   5g share links (done). Phase 5 is complete.
 - Phase 6, before the pilots: 6a server settings (done), 6b email by SES (done), 6c S3 (done), 6f withdrawing an upload (done), 6g DPDP (done).
   6e error alerts (done).
-  Next: 6d hosting, then Excel and real bills checked by hand, and 6h Hindi.
+  6h Hindi (done).
+  Next: 6d hosting, then Excel and real bills checked by hand.
 - The filled EU file was recalculated with LibreOffice only, for two made-up plants: emissions, emissions per tonne and free allocation
   matched ours. LibreOffice lacks spill references (`A1#`), so those were emulated. It was never opened in Excel. Do that before the first
   customer sends one. Tests check the cells we fill in, not the template's results.
@@ -235,9 +247,11 @@ CBAM emissions pack. Full plan: `PLAN.md`.
 - The checks expect every month from January. A process that started later needs a 0 entered by hand for each month before it.
 - One plant per company (a constraint on `Installation`). CN codes are only checked for 8 digits and 72, 73 or 2601, not
   against the CBAM Annex I list.
-- The interface is English only; Hindi is in the MVP scope.
+- The Hindi hasn't been read by anyone at a plant, or by a lawyer (the privacy page). Do that before the first pilot. Still in English on
+  a Hindi page: country names except India, names of official sources, event names in the activity log, and the admin in part. The language
+  is kept in a cookie, not in the account, so it is chosen again in each browser.
 - DPDP duties (rules 3 and 5 to 16) start about 13 May 2027. Whether an EU rule counts as "any law" for keeping data under section
-  12(3) of the Act is a question for a lawyer. The privacy page is English only. There is no breach-notice procedure (rule 7),
+  12(3) of the Act is a question for a lawyer. There is no breach-notice procedure (rule 7),
   no form for requests (they come by email), and no nominee (section 14) is stored. Users are still deleted only by anonymising.
   The page says Gemini is asked not to store bills: that holds only while requests set `"store": false`.
 - Without laboratory readings, carbon in scrap, iron and the steel made is the regulation's standard value (steel: 1.09%). Most steel

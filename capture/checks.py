@@ -10,6 +10,7 @@ from datetime import date
 from decimal import Decimal
 
 from cbam_engine import q
+from core.words import say
 
 from .forms import months
 from .models import (
@@ -110,22 +111,26 @@ def _process(process, finished, entries) -> list[Finding]:
     found = [
         Finding(
             "production_log",
-            f"Nothing recorded for {process}",
-            "The report covers every month of the year. If it didn't run, enter 0 for steel "
-            "made by hand and say so.",
+            say("Nothing recorded for %(process)s", process=process),
+            say(
+                "The report covers every month of the year. If it didn't run, enter 0 for steel "
+                "made by hand and say so."
+            ),
             months=[m for m in finished if m not in recorded],
         ),
         Finding(
             "production_log",
-            f"No steel made recorded for {process}",
-            "Emissions are worked out per tonne made. Add the production log.",
+            say("No steel made recorded for %(process)s", process=process),
+            say("Emissions are worked out per tonne made. Add the production log."),
             months=[m for m in recorded if m not in logged],
         ),
         Finding(
             "electricity_bill",
-            f"No electricity recorded for {process}",
-            "Add the bill. If one bill covers several processes, enter each one's share. "
-            "Electricity doesn't change the emissions counted for steel.",
+            say("No electricity recorded for %(process)s", process=process),
+            say(
+                "Add the bill. If one bill covers several processes, enter each one's share. "
+                "Electricity doesn't change the emissions counted for steel."
+            ),
             must_fix=False,
             months=[m for m in running if not by_month[m]["electricity_bill"]],
         ),
@@ -145,18 +150,26 @@ def _fuel(process, running, by_month) -> list[Finding]:
     if not burned and process.route in (Route.SPONGE_IRON, Route.ROLLING_MILL):
         kiln = process.route == Route.SPONGE_IRON
         why = (
-            "A sponge iron kiln can't run without coal or gas. Add the fuel invoices."
+            say("A sponge iron kiln can't run without coal or gas. Add the fuel invoices.")
             if kiln
-            else "Most mills burn fuel to reheat the steel. If yours does, add the fuel invoices."
+            else say(
+                "Most mills burn fuel to reheat the steel. If yours does, add the fuel invoices."
+            )
         )
-        title = f"No fuel recorded for {process}"
+        title = say("No fuel recorded for %(process)s", process=process)
         return [Finding("fuel_invoice", title, why, must_fix=kiln, months=running)]
     return [
         Finding(
             "fuel_invoice",
-            f"No {'coal' if fuel == 'coal' else _name(fuel)} recorded for {process}",
-            "It is recorded in other months, so an invoice may be missing. If none was used, "
-            "enter 0 by hand and say so.",
+            say(
+                "No %(item)s recorded for %(process)s",
+                item=say("coal") if fuel == "coal" else _name(fuel),
+                process=process,
+            ),
+            say(
+                "It is recorded in other months, so an invoice may be missing. If none was used, "
+                "enter 0 by hand and say so."
+            ),
             must_fix=False,
             months=[m for m in running if m not in burned[fuel]],
         )
@@ -182,10 +195,15 @@ def _carbon(process, finished, entries, readings) -> list[Finding]:
     found = [
         Finding(
             "lab_report",
-            f"Carbon measured in what goes into {process}, but not in what it makes",
-            "Counting a measured value on one side and the EU's standard value on the other can "
-            "make the figure too low. Add a laboratory report on what was made in these months "
-            "too, or remove the readings of the material.",
+            say(
+                "Carbon measured in what goes into %(process)s, but not in what it makes",
+                process=process,
+            ),
+            say(
+                "Counting a measured value on one side and the EU's standard value on the other can "
+                "make the figure too low. Add a laboratory report on what was made in these months "
+                "too, or remove the readings of the material."
+            ),
             months=sorted(one_sided),
         )
     ]
@@ -194,9 +212,15 @@ def _carbon(process, finished, entries, readings) -> list[Finding]:
         found.append(
             Finding(
                 "lab_report",
-                f"Some months with no laboratory reading of {name} in {process}",
-                "These months use the EU's standard value, because a reading holds only for the "
-                "months its sample stands for. If there are more analyses, add them.",
+                say(
+                    "Some months with no laboratory reading of %(item)s in %(process)s",
+                    item=name,
+                    process=process,
+                ),
+                say(
+                    "These months use the EU's standard value, because a reading holds only for the "
+                    "months its sample stands for. If there are more analyses, add them."
+                ),
                 must_fix=False,
                 months=sorted(open_months[item] - one_sided),
             )
@@ -206,10 +230,20 @@ def _carbon(process, finished, entries, readings) -> list[Finding]:
             found.append(
                 Finding(
                     "lab_report",
-                    f"Few laboratory readings of {name} in {process}",
-                    f"The EU recommends at least {ANALYSES_A_YEAR} analyses a year, spread over it. "
-                    f"So far there {'is' if count == 1 else 'are'} {count}, and your verifier may "
-                    "ask why.",
+                    say(
+                        "Few laboratory readings of %(item)s in %(process)s",
+                        item=name,
+                        process=process,
+                    ),
+                    say(
+                        "The EU recommends at least %(wanted)s analyses a year, spread over it. So far "
+                        "there is %(count)s, and your verifier may ask why."
+                        if count == 1
+                        else "The EU recommends at least %(wanted)s analyses a year, spread over it. "
+                        "So far there are %(count)s, and your verifier may ask why.",
+                        wanted=ANALYSES_A_YEAR,
+                        count=count,
+                    ),
                     must_fix=False,
                     documents=list(places.values()),
                 )
@@ -223,9 +257,11 @@ def _added(process, running, recorded) -> list[Finding]:
         return [
             Finding(
                 "material_invoice",
-                f"No electrodes recorded for {process}",
-                "An arc furnace burns its electrodes away, and that counts. Enter the weight "
-                "used, which is what you bought less what is still in stock.",
+                say("No electrodes recorded for %(process)s", process=process),
+                say(
+                    "An arc furnace burns its electrodes away, and that counts. Enter the weight "
+                    "used, which is what you bought less what is still in stock."
+                ),
                 months=running,
             )
         ]
@@ -233,9 +269,11 @@ def _added(process, running, recorded) -> list[Finding]:
         return [
             Finding(
                 "material_invoice",
-                f"No limestone or dolomite recorded for {process}",
-                "Most kilns add one of them to take out sulphur, and it gives off CO2. If yours "
-                "does, add the invoices.",
+                say("No limestone or dolomite recorded for %(process)s", process=process),
+                say(
+                    "Most kilns add one of them to take out sulphur, and it gives off CO2. If yours "
+                    "does, add the invoices."
+                ),
                 must_fix=False,
                 months=running,
             )
@@ -244,7 +282,7 @@ def _added(process, running, recorded) -> list[Finding]:
 
 
 def _name(item: str) -> str:
-    label = ITEMS[item].label
+    label = say(ITEMS[item].label)
     return label if label.isupper() else label.lower()
 
 
@@ -258,27 +296,32 @@ def _material(process, logged, made, used) -> list[Finding]:
     return [
         Finding(
             "material_invoice",
-            f"No material recorded for {process}",
-            "Steel was made, so something was melted or rolled. Add the scrap, sponge iron, "
-            "billets or other material it was made from.",
+            say("No material recorded for %(process)s", process=process),
+            say(
+                "Steel was made, so something was melted or rolled. Add the scrap, sponge iron, "
+                "billets or other material it was made from."
+            ),
             must_fix=certain,
             months=[m for m in logged if made[m] and not used[m]],
         ),
         Finding(
             "material_invoice",
-            f"More steel than material in {process}",
-            "Steel can't weigh more than what it was made from. Look for a missing material "
-            "invoice, a wrong unit, or material entered in the month it was bought instead of "
-            "the month it was used.",
+            say("More steel than material in %(process)s", process=process),
+            say(
+                "Steel can't weigh more than what it was made from. Look for a missing material "
+                "invoice, a wrong unit, or material entered in the month it was bought instead of "
+                "the month it was used."
+            ),
             must_fix=certain,
             fits=[f for f in fits if f.made > f.used],
         ),
         Finding(
             "production_log",
-            f"Little steel for the material used in {process}",
-            f"Less than {LOW_SHARE:.0%} of the material became steel, which is unusually low. Look "
-            "for steel that wasn't recorded, or material entered when it was bought instead of "
-            "when it was used.",
+            say("Little steel for the material used in %(process)s", process=process),
+            say(
+                "Less than %(share)s of the material became steel, which is unusually low. Look for steel that wasn't recorded, or material entered when it was bought instead of when it was used.",
+                share=f"{LOW_SHARE:.0%}",
+            ),
             must_fix=False,
             fits=[f for f in fits if f.made < f.used * LOW_SHARE],
         ),
@@ -293,52 +336,64 @@ def _entries(entries) -> list[Finding]:
     found = [
         Finding(
             "material_invoice",
-            "Material with no maker",
-            "These bring their maker's emissions into your steel. Open each one and say who "
-            "made it.",
+            say("Material with no maker"),
+            say(
+                "These bring their maker's emissions into your steel. Open each one and say who "
+                "made it."
+            ),
             entries=[e for e in entries if e.needs_maker],
         ),
         Finding(
             "material_invoice",
-            "Alloys with no carbon content",
-            "The carbon in them burns off in the furnace. Open each one and enter the percentage "
-            "from the supplier's test certificate.",
+            say("Alloys with no carbon content"),
+            say(
+                "The carbon in them burns off in the furnace. Open each one and enter the percentage "
+                "from the supplier's test certificate."
+            ),
             entries=[e for e in entries if e.needs_carbon],
         ),
         Finding(
             "fuel_invoice",
-            "Coal with no type",
-            "Coking coal, non-coking coal and lignite each have their own emission factor. Open "
-            "each one and choose the type. Ask the supplier if the invoice doesn't say.",
+            say("Coal with no type"),
+            say(
+                "Coking coal, non-coking coal and lignite each have their own emission factor. Open "
+                "each one and choose the type. Ask the supplier if the invoice doesn't say."
+            ),
             entries=[e for e in entries if e.item == "coal"],
         ),
         Finding(
             "production_log",
-            "Steel made with no CN code",
-            "This process makes several CN codes, and the report gives the tonnes of each. Open "
-            "each number and choose the code. If one number covers several codes, split it. The "
-            "emissions per tonne don't depend on it.",
+            say("Steel made with no CN code"),
+            say(
+                "This process makes several CN codes, and the report gives the tonnes of each. Open "
+                "each number and choose the code. If one number covers several codes, split it. The "
+                "emissions per tonne don't depend on it."
+            ),
             must_fix=False,
             entries=[e for e in entries if e.item == "output" and not e.made_code],
         ),
         Finding(
             "mixed",
-            "Numbers from a file that was replaced",
-            "Check each one against the new version and confirm it again.",
+            say("Numbers from a file that was replaced"),
+            say("Check each one against the new version and confirm it again."),
             entries=[e for e in entries if e.document_id in replaced],
         ),
         Finding(
             "mixed",
-            "Numbers from a file that was withdrawn",
-            "Someone added them while the file was being withdrawn. Remove each one, or add the "
-            "right file and take the number from it.",
+            say("Numbers from a file that was withdrawn"),
+            say(
+                "Someone added them while the file was being withdrawn. Remove each one, or add the "
+                "right file and take the number from it."
+            ),
             entries=[e for e in entries if e.document_id in withdrawn],
         ),
         Finding(
             "mixed",
-            "Numbers with no document",
-            "The verifier will ask for proof of each one. If there is a bill or log, add it, take "
-            "the number from it, then remove the one entered by hand.",
+            say("Numbers with no document"),
+            say(
+                "The verifier will ask for proof of each one. If there is a bill or log, add it, take "
+                "the number from it, then remove the one entered by hand."
+            ),
             must_fix=False,
             entries=[e for e in entries if not e.document_id],
         ),
@@ -353,8 +408,8 @@ def _readings(readings) -> list[Finding]:
     return [
         Finding(
             "lab_report",
-            "Laboratory readings from a file that was replaced",
-            "Check each one against the new version and confirm it again.",
+            say("Laboratory readings from a file that was replaced"),
+            say("Check each one against the new version and confirm it again."),
             documents=sorted(old, key=str),
         )
     ]
@@ -377,8 +432,8 @@ def _documents() -> list[Finding]:
     return [
         Finding(
             "mixed",
-            "Documents with nothing taken from them",
-            "Open each one and confirm the numbers on it, so nothing on them is left out.",
+            say("Documents with nothing taken from them"),
+            say("Open each one and confirm the numbers on it, so nothing on them is left out."),
             must_fix=False,
             documents=unused,
         )

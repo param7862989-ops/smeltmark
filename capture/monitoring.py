@@ -8,13 +8,13 @@ import uuid
 from collections import defaultdict
 from dataclasses import dataclass
 
-from django.template.loader import render_to_string
 from django.utils.timezone import localtime
 
 from cbam_engine import FACTOR_SETS, allocation
 from cbam_engine.defaults import EXEMPT
 from cbam_engine.factors import TABLE_3, TABLE_5
 from cbam_engine.goods import category
+from core.words import both, join, say
 
 from . import reports
 from .emissions import FACTORS, RULESET, product_of
@@ -77,12 +77,12 @@ class Stream:
     @property
     def lacks(self) -> list[str]:
         if self.method is None:
-            return ["how it is measured"]
+            return [say("how it is measured")]
         found = []
         if self.shared and not self.method.split:
-            found.append("how a bill shared with another process is divided")
+            found.append(say("how a bill shared with another process is divided"))
         if self.labs and not self.method.sampling:
-            found.append("the sampling plan for its laboratory analyses")
+            found.append(say("the sampling plan for its laboratory analyses"))
         return found
 
 
@@ -127,7 +127,7 @@ def streams(year: int) -> list[tuple[Process, list[Stream]]]:
 def missing(year: int) -> dict[str, list[str]]:
     """What stands in the way of a plan, by where it is settled."""
     if not Installation.objects.exists() or not Process.objects.exists():
-        return {"plant": ["Set up the plant and its processes first."]}
+        return {"plant": [say("Set up the plant and its processes first.")]}
     flows = streams(year)
     questions, cannot = reports.unanswered(
         YearDetails.objects.filter(year=year).first() or YearDetails(year=year)
@@ -138,13 +138,13 @@ def missing(year: int) -> dict[str, list[str]]:
         "checks": _unclear(year),
         "processes": [why for p, _ in flows for why in _process_lacks(p)],
         "measuring": [
-            f"{s.label}, {p}: {' and '.join(s.lacks)}."
+            say("%(item)s, %(process)s: %(lacks)s.", item=s.label, process=p, lacks=both(s.lacks))
             for p, rows in flows
             for s in rows
             if s.lacks
         ],
         "details": [
-            f"{PlanDetails._meta.get_field(name).verbose_name}."
+            say(PlanDetails._meta.get_field(name).verbose_name)
             for name in PlanDetails.TEXTS
             if not getattr(details, name)
         ],
@@ -155,12 +155,12 @@ def missing(year: int) -> dict[str, list[str]]:
 
 def _process_lacks(p) -> list[str]:
     wanted = {
-        "what happens in it": p.description,
-        "where CO2 comes out": p.emission_sources,
-        "whether it uses up iron or steel it makes itself": p.joint is not None,
+        say("what happens in it"): p.description,
+        say("where CO2 comes out"): p.emission_sources,
+        say("whether it uses up iron or steel it makes itself"): p.joint is not None,
     }
     lacking = [what for what, there in wanted.items() if not there]
-    return [f"{p}: {', '.join(lacking)}."] if lacking else []
+    return [say("%(process)s: %(lacks)s.", process=p, lacks=join(lacking))] if lacking else []
 
 
 def _structure(flows) -> list[str]:
@@ -169,25 +169,43 @@ def _structure(flows) -> list[str]:
     for p, _ in flows:
         if p.route == Process.Route.OTHER:
             found.append(
-                f"{p} has the route Other, so Smeltmark doesn't know whether it melts metal and "
-                "can't say how its carbon is counted."
+                say(
+                    "%(process)s has the route Other, so Smeltmark doesn't know whether it melts metal and can't say how its carbon is counted.",
+                    process=p,
+                )
             )
         for code in p.cn_codes:
             makers[code].append(str(p))
             if RULESET.counts_indirect(code):
-                found.append(f"CN {format_cn(code)} also counts electricity. Smeltmark can't yet.")
+                found.append(
+                    say(
+                        "CN %(code)s also counts electricity. Smeltmark can't yet.",
+                        code=format_cn(code),
+                    )
+                )
             elif not category(code):
-                found.append(f"CBAM doesn't cover CN {format_cn(code)}, which {p} makes.")
+                found.append(
+                    say(
+                        "CBAM doesn't cover CN %(code)s, which %(process)s makes.",
+                        code=format_cn(code),
+                        process=p,
+                    )
+                )
             elif not allocation.has_benchmark(code):
                 found.append(
-                    f"CN {format_cn(code)} isn't in the EU's list of steel codes. Check all 8 digits."
+                    say(
+                        "CN %(code)s isn't in the EU's list of steel codes. Check all 8 digits.",
+                        code=format_cn(code),
+                    )
                 )
     for code, names in makers.items():
         if len(names) > 1:
             found.append(
-                f"CN {format_cn(code)} is made in {' and '.join(names)}. The EU wants one process "
-                "for each CN code: Regulation (EU) 2025/2547, Article 4(1) and (6). Set them up as "
-                "one, or correct the codes."
+                say(
+                    "CN %(code)s is made in %(names)s. The EU wants one process for each CN code: Regulation (EU) 2025/2547, Article 4(1) and (6). Set them up as one, or correct the codes.",
+                    code=format_cn(code),
+                    names=both(names),
+                )
             )
     return found
 
@@ -197,14 +215,18 @@ def _unclear(year) -> list[str]:
     entries = ActivityRecord.objects.filter(month__year=year, quantity__gt=0)
     found = []
     if entries.filter(item="coal").exists():
-        found.append("Some coal doesn't say which type it is.")
+        found.append(say("Some coal doesn't say which type it is."))
     unmade = [e for e in entries.select_related("process") if e.needs_maker]
     for label in sorted({e.get_item_display() for e in unmade}):
-        found.append(f"Some {label.lower()} doesn't say who made it.")
+        found.append(say("Some %(item)s doesn't say who made it.", item=say(label).lower()))
     for good in _goods(entries):
         if good.country not in EXEMPT and not _default_benchmark(good, year):
             found.append(
-                f"The EU has no benchmark for {good}, CN {good.cn_code_display}. Check its code."
+                say(
+                    "The EU has no benchmark for %(good)s, CN %(code)s. Check its code.",
+                    good=good,
+                    code=good.cn_code_display,
+                )
             )
     return found
 
@@ -438,7 +460,7 @@ def make(org, user, year: int, changes: str = "") -> tuple[MonitoringPlan, bool]
 
 
 def html(plan, earlier=()) -> str:
-    return render_to_string(
+    return reports.in_english(
         "capture/monitoring_plan.html",
         {
             **plan.details,

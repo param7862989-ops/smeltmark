@@ -19,6 +19,7 @@ from kombu.exceptions import OperationalError
 from PIL import Image, ImageOps
 
 from core import audit
+from core.words import say
 
 from . import gemini, pdf
 from .forms import QuantityField, months
@@ -30,9 +31,9 @@ MAX_PAGES = 10
 MAX_PIXELS = 2400  # longest side of a photo
 STALLED = timedelta(minutes=15)  # longer than every retry put together
 
-NOT_WORKING = "The bill reader isn't working right now. Type the numbers in yourself."
-BUSY = "The bill reader is busy. Try again in a few minutes, or type the numbers in yourself."
-UNREADABLE = "This file couldn't be read. Type the numbers in yourself."
+NOT_WORKING = say("The bill reader isn't working right now. Type the numbers in yourself.")
+BUSY = say("The bill reader is busy. Try again in a few minutes, or type the numbers in yourself.")
+UNREADABLE = say("This file couldn't be read. Type the numbers in yourself.")
 
 # What to look for in each kind of document. Production logs are typed in: they are the plant's
 # own handwriting and tables, not bills.
@@ -314,8 +315,10 @@ def _suggestion(item, numbers, answer, kind) -> Suggestion:
 
     if item == "coal":
         s.notes.append(
-            "The line doesn't say which type of coal this is. Choose it yourself, and ask the "
-            "supplier if you aren't sure."
+            say(
+                "The line doesn't say which type of coal this is. Choose it yourself, and ask the "
+                "supplier if you aren't sure."
+            )
         )
 
     printed = {_unit(n) for n in numbers}
@@ -323,36 +326,44 @@ def _suggestion(item, numbers, answer, kind) -> Suggestion:
     unit = units.pop() if len(units) == 1 else None
     if any(_is_kvah(n) for n in numbers):
         s.notes.append(
-            "This bill gives kVAh, which is not the energy used. Find the kWh figure, or ask your "
-            "electricity company for it."
+            say(
+                "This bill gives kVAh, which is not the energy used. Find the kWh figure, or ask your "
+                "electricity company for it."
+            )
         )
         return s
     if unit in ITEMS[item].units:
         s.unit = unit
     elif len(printed) > 1:
-        s.notes.append("The lines use different units. Work out the total yourself.")
+        s.notes.append(say("The lines use different units. Work out the total yourself."))
         return s
     elif (word := printed.pop()).upper() in ("UNIT", "UNITS"):
         s.notes.append(
-            f"The bill only says {word}. One unit is one kWh, unless the bill is charged in kVAh. "
-            "Choose it yourself."
+            say(
+                "The bill only says %(word)s. One unit is one kWh, unless the bill is charged in kVAh. Choose it yourself.",
+                word=word,
+            )
         )
     elif word:
-        s.notes.append(f"The document measures this in {word}. Convert it yourself.")
+        s.notes.append(
+            say("The document measures this in %(word)s. Convert it yourself.", word=word)
+        )
         return s
     else:
-        s.notes.append("The document doesn't say which unit this is in. Choose it yourself.")
+        s.notes.append(say("The document doesn't say which unit this is in. Choose it yourself."))
 
     values = [_value(n) for n in numbers]
     if None in values:
-        s.notes.append("The quantity couldn't be read clearly. Read it off the document yourself.")
+        s.notes.append(
+            say("The quantity couldn't be read clearly. Read it off the document yourself.")
+        )
     elif len(values) == 1:
         s.quantity, s.printed = values[0], numbers[0]["quantity"].strip()
     elif any(v * 2 == sum(values) for v in values):
-        s.notes.append("One of these lines may be the total of the others. Enter the total.")
+        s.notes.append(say("One of these lines may be the total of the others. Enter the total."))
     else:
         s.quantity = sum(values)
-        s.notes.append(f"This is the total of {len(values)} lines.")
+        s.notes.append(say("This is the total of %(n)s lines.", n=len(values)))
     return s
 
 
@@ -400,15 +411,28 @@ def _month(answer, kind) -> tuple[date | None, str]:
     """The month it was used in, only when the document itself settles it, or why it doesn't."""
     if kind != SourceDocument.Kind.ELECTRICITY_BILL:
         dated = _day(answer.get("dated", ""))
-        when = f"The invoice is dated {dated.day} {dated:%B %Y}. " if dated else ""
-        return None, f"{when}Choose the month it was used."
+        if not dated:
+            return None, say("Choose the month it was used.")
+        return None, say(
+            "The invoice is dated %(day)s %(month)s. Choose the month it was used.",
+            day=dated.day,
+            month=f"{dated:%B %Y}",
+        )
     start, end = _day(answer.get("period_start", "")), _day(answer.get("period_end", ""))
     if not (start and end) or start > end:
-        return None, "The bill doesn't clearly say which days it covers. Choose the month yourself."
+        return None, say(
+            "The bill doesn't clearly say which days it covers. Choose the month yourself."
+        )
     month = start.replace(day=1)
     # Some bills run from the 1st to the 1st.
     last = end - timedelta(days=1) if start.day == end.day == 1 and end > start else end
     if month != last.replace(day=1):
-        days = f"{start.day} {start:%B} to {end.day} {end:%B %Y}"
-        return None, f"The bill covers {days}. Choose the month yourself."
-    return (month, "") if month in months() else (None, "Choose the month yourself.")
+        days = say(
+            "%(first)s %(month)s to %(last)s %(until)s",
+            first=start.day,
+            month=say(f"{start:%B}"),
+            last=end.day,
+            until=f"{end:%B %Y}",
+        )
+        return None, say("The bill covers %(days)s. Choose the month yourself.", days=days)
+    return (month, "") if month in months() else (None, say("Choose the month yourself."))

@@ -3,11 +3,11 @@
   <div class="sheet" tabindex="0" role="region" aria-label="{{ doc.original_name }}">
     {% if doc.content_type == "application/pdf" %}
       {% for n in doc.page_numbers %}
-        <img class="page" id="page-{{ n }}" src="{% url 'document_page' doc.id n %}" alt="Page {{ n }} of {{ doc.pages }}" {% if n > 1 %}loading="lazy"{% endif %}>
+        <img class="page" id="page-{{ n }}" src="{% url 'document_page' doc.id n %}" alt="{% blocktranslate with pages=doc.pages %}Page {{ n }} of {{ pages }}{% endblocktranslate %}" {% if n > 1 %}loading="lazy"{% endif %}>
       {% endfor %}
     {% else %}
       <img src="{% url 'document_file' doc.id %}" alt="{{ doc.original_name }}">
     {% endif %}
   </div>
-  <p><a href="{% url 'document_file' doc.id %}" target="_blank">Open the original file</a></p>
+  <p><a href="{% url 'document_file' doc.id %}" target="_blank">{% translate "Open the original file" %}</a></p>
 </div>

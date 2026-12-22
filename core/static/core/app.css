@@ -7,6 +7,13 @@
   font-weight: 400 700;
   font-display: swap;
 }
+@font-face {
+  font-family: "Anek Devanagari";
+  src: url("fonts/anek-devanagari.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+0900-096F, U+200C-200D, U+20B9, U+25CC;
+}
 
 :root {
   color-scheme: light;
@@ -34,12 +41,16 @@ body {
   margin: 0;
   background: var(--zinc);
   color: var(--scale);
-  font: 1.0625rem/1.5 "Anek Latin", system-ui, sans-serif;
+  font: 1.0625rem/1.5 "Anek Latin", "Anek Devanagari", system-ui, sans-serif;
 }
+
+/* Vowel signs above and below the line need the room. */
+body:lang(hi) { line-height: 1.65; }
 
 h1, h2 { line-height: 1.15; margin: 0; text-wrap: balance; }
 h1 { font-size: 2rem; font-weight: 600; overflow-wrap: anywhere; }
 h2 { font-size: 1.25rem; font-weight: 600; }
+:is(h1, h2):lang(hi) { line-height: 1.35; }
 p { margin: 0; max-width: 60ch; }
 a { color: var(--enamel); text-underline-offset: .15em; }
 :focus-visible { outline: 3px solid var(--enamel); outline-offset: 2px; }
@@ -47,7 +58,7 @@ a { color: var(--enamel); text-underline-offset: .15em; }
 /* Header */
 
 .top {
-  display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1.5rem;
+  display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem;
   padding: .5rem clamp(1rem, 4vw, 2.5rem);
   background: var(--scale); color: #fff;
 }
@@ -55,8 +66,13 @@ a { color: var(--enamel); text-underline-offset: .15em; }
 .top a:hover { border-color: #8fa0ae; }
 .top a[aria-current] { border-color: #fff; }
 .top .brand { font-size: 1.25rem; font-weight: 700; }
-.top nav { display: flex; flex-wrap: wrap; gap: 0 1.25rem; white-space: nowrap; }
+.top nav { display: flex; flex-wrap: wrap; gap: 0 1rem; white-space: nowrap; }
 .top .who { flex: 1 1 8rem; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #cfd8df; }
+.top .language button { border-color: transparent; padding-inline: .25rem; text-decoration: underline; text-underline-offset: .25em; }
+@media (max-width: 60rem) {
+  .top .brand { order: -2; }
+  .top .language { order: -1; margin-left: auto; }
+}
 .top :focus-visible { outline-color: #fff; }
 .top button { background: none; border: 1px solid #8fa0ae; color: #fff; padding: .3rem .75rem; }
 .top button:hover { background: #33444f; }

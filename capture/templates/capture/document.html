@@ -7,13 +7,13 @@
   <span class="paint"></span>
   <div>
     <h1>{{ doc.original_name }}</h1>
-    <p>{{ doc.get_kind_display }}</p>
+    <p>{{ doc.get_kind_display|t }}</p>
   </div>
 </div>
 {% if latest.withdrawn %}
-  <p class="note plain"><strong>Withdrawn</strong> on {{ latest.withdrawn.withdrawn_at|date:"j M Y" }} by {{ latest.withdrawn.withdrawn_by.email }}: {{ latest.withdrawn.reason }}. It is kept as it was added, but nothing is taken from it and it doesn't go into new evidence binders.</p>
+  <p class="note plain">{% blocktranslate with withdrawn_at=latest.withdrawn.withdrawn_at|date:"j M Y" withdrawn_by_email=latest.withdrawn.withdrawn_by.email reason=latest.withdrawn.reason %}<strong>Withdrawn</strong> on {{ withdrawn_at }} by {{ withdrawn_by_email }}: {{ reason }}. It is kept as it was added, but nothing is taken from it and it doesn't go into new evidence binders.{% endblocktranslate %}</p>
 {% elif doc != latest %}
-  <p class="note plain">This version has been replaced. <a href="{% url 'document' latest.id %}">Open version {{ latest.version }}</a></p>
+  <p class="note plain">{% url 'document' latest.id as link1 %}{% blocktranslate with latest_version=latest.version %}This version has been replaced. <a href="{{ link1 }}">Open version {{ latest_version }}</a>{% endblocktranslate %}</p>
 {% endif %}
 <div class="desk">
   {% include "capture/_sheet.html" %}
@@ -21,7 +21,7 @@
     {% if not latest.withdrawn %}
     {% block numbers %}
     <section class="stacked">
-      <h2>Numbers from this document</h2>
+      <h2>{% translate "Numbers from this document" %}</h2>
       {% if entries %}
       <ul class="entries">
         {% for e in entries %}
@@ -29,59 +29,59 @@
           <span class="paint"></span>
           <div>
             <strong>{{ e.quantity|amount }} {{ e.unit }}</strong>
-            <p>{{ e.get_item_display }}, {{ e.process }}, {{ e.month|date:"F Y" }}</p>
+            <p>{{ e.get_item_display|t }}, {{ e.process }}, {{ e.month|date:"F Y" }}</p>
             {% include "capture/_maker.html" %}
             {% if e.note %}<p>{{ e.note }}</p>{% endif %}
-            <small>Confirmed by {{ e.confirmed_by.email }}, {{ e.confirmed_at|date:"j M Y" }}</small>
-            {% if e.document_id != doc.id %}<p class="problem">Taken from version {{ e.document.version }}.{% if doc == latest %} Check it against this one.{% endif %}</p>{% endif %}
+            <small>{% blocktranslate with confirmed_by_email=e.confirmed_by.email confirmed_at=e.confirmed_at|date:"j M Y" %}Confirmed by {{ confirmed_by_email }}, {{ confirmed_at }}{% endblocktranslate %}</small>
+            {% if e.document_id != doc.id %}<p class="problem">{% blocktranslate with document_version=e.document.version %}Taken from version {{ document_version }}.{% endblocktranslate %}{% if doc == latest %} {% translate "Check it against this one." %}{% endif %}</p>{% endif %}
           </div>
-          {% if request.can_edit %}<a href="{% url 'entry' e.id %}" aria-label="Edit {{ e }}">Edit</a>{% endif %}
+          {% if request.can_edit %}<a href="{% url 'entry' e.id %}" aria-label="{% blocktranslate with what=e|t %}Edit {{ what }}{% endblocktranslate %}">{% translate "Edit" %}</a>{% endif %}
         </li>
         {% endfor %}
       </ul>
       {% else %}
-      <p>Nothing recorded yet.</p>
+      <p>{% translate "Nothing recorded yet." %}</p>
       {% endif %}
     </section>
     {% if form %}
     {% include "capture/_reading.html" %}
     <form method="post" action="{% url 'entry_add' doc.id %}" class="stacked" id="entry">{% csrf_token %}
       {% if current %}
-      <h2>Check this number</h2>
+      <h2>{% translate "Check this number" %}</h2>
       <div class="read">
-        <p>{% if form.is_bound %}AI read this from the document:{% else %}AI read this and filled in the dashed boxes:{% endif %}</p>
+        <p>{% if form.is_bound %}{% translate "AI read this from the document:" %}{% else %}{% translate "AI read this and filled in the dashed boxes:" %}{% endif %}</p>
         {% for line in current.lines %}
-        <blockquote>{{ line.text }}{% if doc.pages > 1 %} <a href="#page-{{ line.page }}">Page {{ line.page }}</a>{% endif %}</blockquote>
+        <blockquote>{{ line.text }}{% if doc.pages > 1 %} <a href="#page-{{ line.page }}">{% blocktranslate with page=line.page %}Page {{ page }}{% endblocktranslate %}</a>{% endif %}</blockquote>
         {% endfor %}
-        {% for note in current.notes %}<p><strong>{{ note }}</strong></p>{% endfor %}
+        {% for note in current.notes %}<p><strong>{{ note|t }}</strong></p>{% endfor %}
       </div>
       {% else %}
-      <h2>Add a number</h2>
+      <h2>{% translate "Add a number" %}</h2>
       {% endif %}
       {% include "capture/_entry_fields.html" %}
-      <p class="hint">Check it against the document first. Your name is recorded with it.</p>
-      <div><button>Confirm number</button></div>
+      <p class="hint">{% translate "Check it against the document first. Your name is recorded with it." %}</p>
+      <div><button>{% translate "Confirm number" %}</button></div>
     </form>
     {% elif request.can_edit and not has_process %}
-    <p class="note plain">Numbers belong to a process, such as melting or rolling. <a href="{% url 'plant' %}">Set up your plant</a></p>
+    <p class="note plain">{% url 'plant' as link1 %}{% blocktranslate %}Numbers belong to a process, such as melting or rolling. <a href="{{ link1 }}">Set up your plant</a>{% endblocktranslate %}</p>
     {% endif %}
     {% endblock %}
     {% endif %}
     <section class="stacked">
-      <h2>About this file</h2>
+      <h2>{% translate "About this file" %}</h2>
       <dl>
-        <div><dt>Added</dt><dd>{{ doc.uploaded_at|date:"j M Y, H:i" }} by {{ doc.uploaded_by.email }}</dd></div>
-        <div><dt>Size</dt><dd>{{ doc.size|filesizeformat }}{% if doc.pages > 1 %}, {{ doc.pages }} pages{% endif %}</dd></div>
-        <div><dt>File fingerprint (SHA-256)</dt><dd class="hash">{{ doc.sha256 }}</dd></div>
+        <div><dt>{% translate "Added" %}</dt><dd>{% blocktranslate with uploaded_at=doc.uploaded_at|date:"j M Y, H:i" uploaded_by_email=doc.uploaded_by.email %}{{ uploaded_at }} by {{ uploaded_by_email }}{% endblocktranslate %}</dd></div>
+        <div><dt>{% translate "Size" %}</dt><dd>{{ doc.size|filesizeformat }}{% if doc.pages > 1 %}, {% blocktranslate with n=doc.pages %}{{ n }} pages{% endblocktranslate %}{% endif %}</dd></div>
+        <div><dt>{% translate "File fingerprint (SHA-256)" %}</dt><dd class="hash">{{ doc.sha256 }}</dd></div>
       </dl>
     </section>
     {% if versions|length > 1 %}
     <section>
-      <h2>Versions</h2>
+      <h2>{% translate "Versions" %}</h2>
       <ol class="versions" reversed>
         {% for v in versions %}
         <li>
-          {% if v == doc %}<strong>Version {{ v.version }}</strong> (shown here){% else %}<a href="{% url 'document' v.id %}">Version {{ v.version }}</a>{% endif %}
+          {% if v == doc %}{% blocktranslate with v_version=v.version %}<strong>Version {{ v_version }}</strong> (shown here){% endblocktranslate %}{% else %}<a href="{% url 'document' v.id %}">{% blocktranslate with v_version=v.version %}Version {{ v_version }}{% endblocktranslate %}</a>{% endif %}
           <small>{{ v.original_name }}, {{ v.uploaded_at|date:"j M Y, H:i" }}</small>
         </li>
         {% endfor %}
@@ -90,26 +90,26 @@
     {% endif %}
     {% if request.can_edit and doc == latest and not doc.withdrawn %}
     <form method="post" action="{% url 'document_replace' doc.id %}" enctype="multipart/form-data" class="stacked">{% csrf_token %}
-      <h2>Replace this file</h2>
+      <h2>{% translate "Replace this file" %}</h2>
       <div class="field">
-        <label for="file">New file</label>
+        <label for="file">{% translate "New file" %}</label>
         <input id="file" name="file" type="file" required accept="application/pdf,image/jpeg,image/png" aria-describedby="file-hint">
-        <p class="hint" id="file-hint">The current version is kept, so a verifier can see both.</p>
+        <p class="hint" id="file-hint">{% translate "The current version is kept, so a verifier can see both." %}</p>
       </div>
-      <div><button class="quiet">Replace file</button></div>
+      <div><button class="quiet">{% translate "Replace file" %}</button></div>
     </form>
     <section class="stacked">
-      <h2>Added by mistake?</h2>
+      <h2>{% translate "Added by mistake?" %}</h2>
       {% if doc.uses %}
-      <p>It can be withdrawn once the {{ doc.uses }} number{{ doc.uses|pluralize }} taken from it {{ doc.uses|pluralize:"is,are" }} removed. If only the file is wrong, replace it instead.</p>
+      <p>{% blocktranslate count n=doc.uses %}It can be withdrawn once the {{ n }} number taken from it is removed. If only the file is wrong, replace it instead.{% plural %}It can be withdrawn once the {{ n }} numbers taken from it are removed. If only the file is wrong, replace it instead.{% endblocktranslate %}</p>
       {% else %}
       <form method="post" action="{% url 'document_withdraw' doc.id %}" class="stacked">{% csrf_token %}
         <div class="field">
-          <label for="reason">Why withdraw it?</label>
+          <label for="reason">{% translate "Why withdraw it?" %}</label>
           <input id="reason" name="reason" required maxlength="300" aria-describedby="reason-hint">
-          <p class="hint" id="reason-hint">For example "another plant's bill". The file is kept and moves to the end of the list, so anyone can see what happened.</p>
+          <p class="hint" id="reason-hint">{% blocktranslate %}For example "another plant's bill". The file is kept and moves to the end of the list, so anyone can see what happened.{% endblocktranslate %}</p>
         </div>
-        <div><button class="danger">Withdraw this upload</button></div>
+        <div><button class="danger">{% translate "Withdraw this upload" %}</button></div>
       </form>
       {% endif %}
     </section>

@@ -13,6 +13,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from .models import LoginCode, User
+from .words import say, t
 
 TTL = timedelta(minutes=10)
 MAX_ATTEMPTS = 5
@@ -37,7 +38,9 @@ def issue_code(email: str) -> None:
     if not User.objects.filter(email=email, is_active=True).exists():
         return
     try:
-        send_code(email, email, "Your Smeltmark login code", "Your login code is {}.")
+        send_code(
+            email, email, t(say("Your Smeltmark login code")), t(say("Your login code is {}."))
+        )
     except NotSent:
         pass  # logged; the page can't say so without telling who has an account
 
@@ -56,7 +59,9 @@ def send_code(key: str, to: str, subject: str, text: str, digits: int = 6) -> bo
         email=key, code_hash=_hash(key, code), expires_at=timezone.now() + TTL
     )
     try:
-        send_mail(subject, f"{text.replace('{}', code)} It expires in 10 minutes.", None, [to])
+        send_mail(
+            subject, f"{text.replace('{}', code)} {t(say('It expires in 10 minutes.'))}", None, [to]
+        )
     except OSError as e:  # smtplib's errors are OSErrors too
         row.delete()  # so a failure doesn't count against the hourly limit
         log.exception("A code email wasn't sent")

@@ -9,6 +9,7 @@ from django.views.decorators.http import require_GET, require_POST
 from . import audit, otp
 from .models import AuditEvent, Membership
 from .tenancy import set_tenant
+from .words import say
 
 
 def privacy(request):
@@ -48,7 +49,7 @@ def login_verify(request):
             if memberships.count() == 1:
                 return _enter_org(request, memberships.get())
             return redirect("home")
-        error = "That code is wrong or has expired."
+        error = say("That code is wrong or has expired.")
     return render(request, "core/verify.html", {"email": email, "error": error})
 
 

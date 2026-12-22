@@ -5,6 +5,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods, require_POST
 
 from core.access import edit_required
+from core.words import say, t
 
 from .forms import CarbonForm
 from .models import CarbonReading, Process, SourceDocument
@@ -48,7 +49,9 @@ def carbon_add(request, doc_id):
     doc = get_object_or_404(SourceDocument, pk=doc_id, kind=LAB_REPORT, withdrawal=None)
     versions = doc.versions()
     if doc != versions[0]:
-        messages.error(request, "This file was replaced. Enter the readings from this version.")
+        messages.error(
+            request, t(say("This file was replaced. Enter the readings from this version."))
+        )
         return redirect("document", versions[0].id)
     form = CarbonForm(request.POST, versions=versions)
     if form.is_valid() and save_form(

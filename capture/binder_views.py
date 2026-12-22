@@ -10,6 +10,7 @@ from django.views.decorators.cache import cache_control
 from django.views.decorators.http import require_GET, require_POST
 
 from core.access import edit_required, org_required
+from core.words import say, t
 
 from . import binder as work
 from .emission_views import _valid
@@ -28,12 +29,15 @@ def binder_make(request, year):
         binder, new = work.make(request.org, request.user, year)
     except work.NotReady:
         for problem in work.missing(request.org, year).values():
-            messages.error(request, problem)
+            messages.error(request, t(problem))
         return redirect("reports_year", year)
     if new:
-        messages.success(request, f"{binder} made.")
+        messages.success(request, t(say("%(binder)s made.", binder=binder)))
     else:
-        messages.success(request, f"Nothing has changed since binder version {binder.version}.")
+        messages.success(
+            request,
+            t(say("Nothing has changed since binder version %(version)s.", version=binder.version)),
+        )
     return _back(year)
 
 
@@ -65,7 +69,7 @@ def binder_file(request, binder_id):
     try:
         return binder_zip(binder)
     except work.Damaged as e:
-        messages.error(request, f"The binder can't be downloaded. {e}")
+        messages.error(request, t(say("The binder can't be downloaded. %(reason)s", reason=e)))
         return _back(binder.year)
 
 

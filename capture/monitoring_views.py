@@ -9,6 +9,7 @@ from django.views.decorators.cache import cache_control
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from core.access import edit_required, org_required
+from core.words import say, t
 
 from . import monitoring as work
 from .emission_views import _valid
@@ -23,7 +24,7 @@ from .forms import (
 from .models import ITEMS, MEASURED, Meter, MonitoringPlan, PlanDetails, Process, StreamMethod
 from .supplier_views import remove_row, save_form
 
-TWICE = "Someone else saved this a moment ago. Open it again and check it."
+TWICE = say("Someone else saved this a moment ago. Open it again and check it.")
 
 
 def _page(request, year, changes=None):
@@ -73,12 +74,16 @@ def plan_make(request, year):
     try:
         made, new = work.make(request.org, request.user, year, changes)
     except work.NotReady:
-        messages.error(request, "The plan can't be made yet. What it needs is below.")
+        messages.error(request, t(say("The plan can't be made yet. What it needs is below.")))
     except work.NeedsReason:
         return _page(request, year, form)
     else:
-        said = f"{made} made." if new else f"Nothing has changed since version {made.version}."
-        messages.success(request, said)
+        said = (
+            say("%(made)s made.", made=made)
+            if new
+            else say("Nothing has changed since version %(version)s.", version=made.version)
+        )
+        messages.success(request, t(said))
     return redirect("plan_year", year)
 
 
@@ -116,7 +121,7 @@ def details_edit(request, year):
     year, row = _valid(year), PlanDetails.objects.first()
     before = row.facts() if row else None
     form = PlanDetailsForm(request.POST or None, instance=row)
-    return _edit(request, year, form, "Plant and controls", "plan.details", before)
+    return _edit(request, year, form, say("Plant and controls"), "plan.details", before)
 
 
 @edit_required
@@ -133,9 +138,11 @@ def process_plan(request, year, process_id):
 def meter_edit(request, year, meter_id=None):
     year = _valid(year)
     row = get_object_or_404(Meter, pk=meter_id) if meter_id else None
-    before, title = (row.facts(), f"Edit {row}") if row else (None, "Add a meter or scale")
+    before, title = (
+        (row.facts(), say("Edit %(row)s", row=row)) if row else (None, say("Add a meter or scale"))
+    )
     form = MeterForm(request.POST or None, instance=row)
-    taken = "There is already one with this name."
+    taken = say("There is already one with this name.")
     return _edit(request, year, form, title, "meter", before, taken, meter=row)
 
 
@@ -146,7 +153,9 @@ def meter_remove(request, year, meter_id):
     try:
         remove_row(request, row, "meter")
     except ProtectedError:
-        messages.error(request, f"{row} is still used in the plan, so it can't be removed.")
+        messages.error(
+            request, t(say("%(row)s is still used in the plan, so it can't be removed.", row=row))
+        )
     return redirect("plan_year", _valid(year))
 
 
@@ -185,7 +194,7 @@ def method_edit(request, year, process_id, item):
         instance=row or StreamMethod(process=stream.process, item=item),
         stream=stream,
     )
-    title = f"{stream.label}, {stream.process}"
+    title = say("%(item)s, %(process)s", item=stream.label, process=stream.process)
     return _edit(
         request,
         year,

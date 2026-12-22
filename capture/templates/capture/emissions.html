@@ -1,99 +1,99 @@
 {% extends "core/base.html" %}
 {% load capture_tags %}
-{% block title %}Emissions {{ year }}{% endblock %}
+{% block title %}{% blocktranslate %}Emissions {{ year }}{% endblocktranslate %}{% endblock %}
 {% block nav_emissions %}aria-current="{% if run == latest %}page{% else %}true{% endif %}"{% endblock %}
 {% block content %}
 <div class="title-row">
-  <h1>Emissions, {{ year }}</h1>
+  <h1>{% blocktranslate %}Emissions, {{ year }}{% endblocktranslate %}</h1>
   {% if years|length > 1 %}
-  <nav class="years" aria-label="Year">
+  <nav class="years" aria-label="{% translate "Year" %}">
     {% for y in years %}<a href="{% url 'emissions_year' y %}" {% if y == year %}aria-current="page"{% endif %}>{{ y }}</a>{% endfor %}
   </nav>
   {% endif %}
   {% if request.can_edit and not problems %}
   <form method="post" action="{% url 'calculate' year %}">{% csrf_token %}
-    <button {% if latest and not changed %}class="quiet"{% endif %}>Calculate {{ year }}{% if latest %} again{% endif %}</button>
+    <button {% if latest and not changed %}class="quiet"{% endif %}>{% if latest %}{% blocktranslate %}Calculate {{ year }} again{% endblocktranslate %}{% else %}{% blocktranslate %}Calculate {{ year }}{% endblocktranslate %}{% endif %}</button>
   </form>
   {% endif %}
 </div>
 {% if run != latest %}
-<p class="note plain">This is an older calculation. <a href="{% url 'emissions_year' year %}">Show the latest one</a></p>
+<p class="note plain">{% url 'emissions_year' year as link1 %}{% blocktranslate %}This is an older calculation. <a href="{{ link1 }}">Show the latest one</a>{% endblocktranslate %}</p>
 {% elif problems %}
 <section class="stacked">
-  <h2>{% if run %}This can't be calculated again yet{% else %}This can't be calculated yet{% endif %}</h2>
-  <ul class="reasons">{% for p in problems %}<li>{{ p }}</li>{% endfor %}</ul>
-  <p><a href="{% url 'checks_year' year %}">Open the checks</a> to see where each problem is.</p>
+  <h2>{% if run %}{% translate "This can't be calculated again yet" %}{% else %}{% translate "This can't be calculated yet" %}{% endif %}</h2>
+  <ul class="reasons">{% for p in problems %}<li>{{ p|t }}</li>{% endfor %}</ul>
+  <p>{% url 'checks_year' year as link1 %}{% blocktranslate %}<a href="{{ link1 }}">Open the checks</a> to see where each problem is.{% endblocktranslate %}</p>
 </section>
 {% elif changed %}
-<p class="note error">The numbers, the rules or other details have changed since this was calculated.{% if request.can_edit %} Calculate it again before you use it.{% endif %}</p>
+<p class="note error">{% translate "The numbers, the rules or other details have changed since this was calculated." %}{% if request.can_edit %} {% translate "Calculate it again before you use it." %}{% endif %}</p>
 {% endif %}
 {% if run %}
 <div class="stacked">
-  <p>Covers January{% if run.through.month > 1 %} to {{ run.through|date:"F" }}{% endif %} {{ year }}.{% if not run.whole_year %} The EU figure is for the whole year, so calculate again once December is in.{% endif %}</p>
-  <p class="hint">Direct emissions only. Electricity doesn't count for steel.</p>
+  <p>{% if run.through.month > 1 %}{% blocktranslate with through=run.through|date:"F" %}Covers January to {{ through }} {{ year }}.{% endblocktranslate %}{% else %}{% blocktranslate %}Covers January {{ year }}.{% endblocktranslate %}{% endif %}{% if not run.whole_year %} {% translate "The EU figure is for the whole year, so calculate again once December is in." %}{% endif %}</p>
+  <p class="hint">{% translate "Direct emissions only. Electricity doesn't count for steel." %}</p>
 </div>
 {% for p in processes %}
 <section class="stacked process">
   <h2>{{ p.name }}</h2>
-  <p class="figure"><strong>{{ p.per_tonne|rounded:5 }}</strong> tonnes of CO2e per tonne made</p>
+  <p class="figure">{% blocktranslate with per_tonne=p.per_tonne|rounded:5 %}<strong>{{ per_tonne }}</strong> tonnes of CO2e per tonne made{% endblocktranslate %}</p>
   {% if p.lines %}
   <div class="billet" aria-hidden="true">
     {% for l in p.lines %}{% if not l.leaves %}<span class="{{ l.kind }}" style="flex-grow: {{ l.share }}"></span>{% endif %}{% endfor %}
   </div>
   {% endif %}
-  <p>{{ p.emissions|rounded:0 }} tonnes of CO2e over {{ p.output|rounded:3 }} tonnes made. The same figure holds for every CN code this process makes: {{ p.cn_codes|join:", " }}.</p>
-  {% if p.default_share != "0" %}<p>{{ p.default_share|percent }} of it rests on EU default values.</p>{% endif %}
-  {% if p.left_out %}<p class="note plain"><strong>Not the final figure.</strong> It leaves out {{ p.left_out }}. The EU method counts that too.</p>{% endif %}
-  {% if p.below_zero %}<p class="note plain">More carbon stayed in what this process made than its own fuel and materials gave off, so that part counts as zero. Check that everything melted is recorded.</p>{% endif %}
-  {% if p.not_recorded %}<p>Not recorded here: {{ p.not_recorded|join:", " }}. If any was used, enter it, because it counts.</p>{% endif %}
-  {% if p.too_low_from %}<p class="note plain"><strong>Not the final figure.</strong> It uses steel from {{ p.too_low_from|join:" and " }}, whose figure leaves something out.</p>{% endif %}
+  <p>{% blocktranslate with emissions=p.emissions|rounded:0 output=p.output|rounded:3 cn_codes=p.cn_codes|join:", " %}{{ emissions }} tonnes of CO2e over {{ output }} tonnes made. The same figure holds for every CN code this process makes: {{ cn_codes }}.{% endblocktranslate %}</p>
+  {% if p.default_share != "0" %}<p>{% blocktranslate with default_share=p.default_share|percent %}{{ default_share }} of it rests on EU default values.{% endblocktranslate %}</p>{% endif %}
+  {% if p.left_out %}<p class="note plain">{% blocktranslate with left_out=p.left_out|t %}<strong>Not the final figure.</strong> It leaves out {{ left_out }}. The EU method counts that too.{% endblocktranslate %}</p>{% endif %}
+  {% if p.below_zero %}<p class="note plain">{% translate "More carbon stayed in what this process made than its own fuel and materials gave off, so that part counts as zero. Check that everything melted is recorded." %}</p>{% endif %}
+  {% if p.not_recorded %}<p>{% blocktranslate with not_recorded=p.not_recorded|t_each|join:", " %}Not recorded here: {{ not_recorded }}. If any was used, enter it, because it counts.{% endblocktranslate %}</p>{% endif %}
+  {% if p.too_low_from %}<p class="note plain">{% blocktranslate with too_low_from=p.too_low_from|join:" and " %}<strong>Not the final figure.</strong> It uses steel from {{ too_low_from }}, whose figure leaves something out.{% endblocktranslate %}</p>{% endif %}
   <ul class="entries wide">
     {% for l in p.lines %}
     <li class="{{ l.kind }}">
       <span class="paint"></span>
       <div>
-        <strong>{{ l.emissions|rounded:2 }} t CO2e</strong>
-        <p>{{ l.label }}</p>
+        <strong>{% blocktranslate with emissions=l.emissions|rounded:2 %}{{ emissions }} t CO2e{% endblocktranslate %}</strong>
+        <p>{{ l.label|t }}</p>
         {% if l.maker %}<p>{{ l.maker }}</p>{% endif %}
       </div>
       <div>
-        <p>{{ l.amount|rounded:3 }} {{ l.unit }} at {{ l.rate|rounded:5 }} t CO2e per {{ l.per }}</p>
-        <p>{% if l.report %}<a href="{% url 'document' l.report %}">{{ l.basis }}</a>{% else %}{{ l.basis }}{% endif %}</p>
+        <p>{% blocktranslate with amount=l.amount|rounded:3 unit=l.unit rate=l.rate|rounded:5 per=l.per %}{{ amount }} {{ unit }} at {{ rate }} t CO2e per {{ per }}{% endblocktranslate %}</p>
+        <p>{% if l.report %}<a href="{% url 'document' l.report %}">{{ l.basis|t }}</a>{% else %}{{ l.basis|t }}{% endif %}</p>
         {% for r in l.references %}<small>{{ r }}</small>{% endfor %}
-        {% if l.readings %}{% include "capture/_analyses.html" with readings=l.readings %}{% elif l.leaves and request.can_edit %}<small>If a laboratory has measured yours, <a href="{% url 'documents' %}?kind=lab_report">add its report</a>.</small>{% endif %}
+        {% if l.readings %}{% include "capture/_analyses.html" with readings=l.readings %}{% elif l.leaves and request.can_edit %}<small>{% url 'documents' as link1 %}{% blocktranslate %}If a laboratory has measured yours, <a href="{{ link1 }}?kind=lab_report">add its report</a>.{% endblocktranslate %}</small>{% endif %}
         {% include "capture/_sources.html" with entries=l.entries %}
       </div>
       <span>{% if not l.leaves %}{{ l.share|percent }}{% endif %}</span>
     </li>
     {% empty %}
-    <li class="unpainted"><p>No fuel burned and no material that brings emissions with it.</p></li>
+    <li class="unpainted"><p>{% translate "No fuel burned and no material that brings emissions with it." %}</p></li>
     {% endfor %}
     <li class="production_log">
       <span class="paint"></span>
-      <div><strong>{{ p.output|rounded:3 }} t</strong><p>Steel made</p></div>
+      <div><strong>{{ p.output|rounded:3 }} t</strong><p>{% translate "Steel made" %}</p></div>
       <div>{% include "capture/_sources.html" with entries=p.output_entries %}</div>
     </li>
   </ul>
 </section>
 {% endfor %}
 <section class="stacked">
-  <h2>About this calculation</h2>
+  <h2>{% translate "About this calculation" %}</h2>
   <dl>
-    <div><dt>Calculated</dt><dd>{{ run.calculated_at|date:"j M Y, H:i" }} by {{ run.calculated_by.email }}</dd></div>
-    <div><dt>Rules</dt><dd>{{ run.ruleset }}</dd></div>
-    <div><dt>Factors</dt><dd>{{ run.factors }}</dd></div>
-    <div><dt>Fingerprint of the numbers used (SHA-256)</dt><dd class="hash">{{ run.input_hash }}</dd></div>
+    <div><dt>{% translate "Calculated" %}</dt><dd>{% blocktranslate with calculated_at=run.calculated_at|date:"j M Y, H:i" calculated_by_email=run.calculated_by.email %}{{ calculated_at }} by {{ calculated_by_email }}{% endblocktranslate %}</dd></div>
+    <div><dt>{% translate "Rules" %}</dt><dd>{{ run.ruleset }}</dd></div>
+    <div><dt>{% translate "Factors" %}</dt><dd>{{ run.factors }}</dd></div>
+    <div><dt>{% translate "Fingerprint of the numbers used (SHA-256)" %}</dt><dd class="hash">{{ run.input_hash }}</dd></div>
   </dl>
 </section>
 {% elif not problems %}
-<div class="empty"><h2>Not calculated yet</h2><p>{% if request.can_edit %}The numbers are ready. Calculate {{ year }} to see the emissions per tonne of steel.{% else %}An owner, editor or consultant can calculate it.{% endif %}</p></div>
+<div class="empty"><h2>{% translate "Not calculated yet" %}</h2><p>{% if request.can_edit %}{% blocktranslate %}The numbers are ready. Calculate {{ year }} to see the emissions per tonne of steel.{% endblocktranslate %}{% else %}{% translate "An owner, editor or consultant can calculate it." %}{% endif %}</p></div>
 {% endif %}
 {% if runs|length > 1 %}
 <section>
-  <h2>Every calculation of {{ year }}</h2>
+  <h2>{% blocktranslate %}Every calculation of {{ year }}{% endblocktranslate %}</h2>
   <ol class="versions">
     {% for r in runs %}
-    <li>{% if r == run %}<strong>{{ r.calculated_at|date:"j M Y, H:i" }}</strong> (shown here){% else %}<a href="{% url 'run' r.id %}">{{ r.calculated_at|date:"j M Y, H:i" }}</a>{% endif %} <small>Up to {{ r.through|date:"F" }}, by {{ r.calculated_by.email }}</small></li>
+    <li>{% if r == run %}{% blocktranslate with calculated_at=r.calculated_at|date:"j M Y, H:i" %}<strong>{{ calculated_at }}</strong> (shown here){% endblocktranslate %}{% else %}<a href="{% url 'run' r.id %}">{{ r.calculated_at|date:"j M Y, H:i" }}</a>{% endif %} <small>{% blocktranslate with through=r.through|date:"F" calculated_by_email=r.calculated_by.email %}Up to {{ through }}, by {{ calculated_by_email }}{% endblocktranslate %}</small></li>
     {% endfor %}
   </ol>
 </section>

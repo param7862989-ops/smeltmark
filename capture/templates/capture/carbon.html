@@ -1,18 +1,18 @@
 {% extends "core/base.html" %}
-{% block title %}{{ title }}{% endblock %}
+{% block title %}{{ title|t }}{% endblock %}
 {% block nav_documents %}aria-current="true"{% endblock %}
 {% block content %}
-<h1>{{ title }}</h1>
+<h1>{{ title|t }}</h1>
 <div class="desk">
   {% include "capture/_sheet.html" %}
   <div class="side">
     <form method="post" class="stacked">{% csrf_token %}
       {% include "core/fields.html" %}
-      <p class="hint">Your name is recorded with the reading.</p>
-      <div><button>Confirm reading</button></div>
+      <p class="hint">{% translate "Your name is recorded with the reading." %}</p>
+      <div><button>{% translate "Confirm reading" %}</button></div>
     </form>
     <form method="post" action="{% url 'carbon_remove' reading_id %}">{% csrf_token %}
-      <button class="danger">Remove this reading</button>
+      <button class="danger">{% translate "Remove this reading" %}</button>
     </form>
   </div>
 </div>

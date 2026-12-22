@@ -21,6 +21,7 @@ from xml.sax.saxutils import escape
 from django.utils.timezone import localtime
 
 from cbam_engine import RULESETS, allocation
+from core.words import both, say
 
 from . import reports
 from .models import MonitoringPlan, Process, format_cn
@@ -35,6 +36,13 @@ USE = "K_PrecursorAveraging"
 
 # Built-in limits: user manual, page 6, and the number of rows in sheets B and F.
 MOST = {"processes": 20, "goods": 100, "makers": 25, "streams": 75, "own": 200, "bought": 300}
+ROOM = {
+    "processes": say("processes"),
+    "goods": say("CN codes in one process"),
+    "makers": say("makers"),
+    "streams": say("fuels and materials"),
+    "bought": say("bought materials"),
+}
 PROCESS_ROWS = 172  # how far apart the 20 process blocks of sheet I are
 
 BENCHMARKS = {
@@ -76,16 +84,21 @@ def cannot(report) -> list[str]:
         kinds = {known[g["cn_code"]][1] for g in p["goods"] if g["cn_code"] in known}
         if len(kinds) > 1:
             found.append(
-                f"{p['name']} makes goods of different kinds ({', '.join(sorted(kinds))}). The EU "
-                "file takes one kind for each process. Set them up as separate processes."
+                say(
+                    "%(name)s makes goods of different kinds (%(kinds)s). The EU file takes one kind for each process. Set them up as separate processes.",
+                    name=p["name"],
+                    kinds=", ".join(sorted(kinds)),
+                )
             )
         if len({g["allocation"]["process"] for g in p["goods"]}) > 1:
             found.append(
-                f"The goods made in {p['name']} have different free allocation benchmarks. The EU "
-                "file averages them over the process, and the report doesn't."
+                say(
+                    "The goods made in %(name)s have different free allocation benchmarks. The EU file averages them over the process, and the report doesn't.",
+                    name=p["name"],
+                )
             )
         if Decimal(p["own_emissions"]) < 0:
-            found.append(f"The emissions of {p['name']} are below zero.")
+            found.append(say("The emissions of %(name)s are below zero.", name=p["name"]))
         for line in p["precursors"]:
             uses.setdefault(_code_of(line, c), {}).setdefault(p["name"], set()).add(
                 bool(line["made_in"])
@@ -93,24 +106,34 @@ def cannot(report) -> list[str]:
             if line["made_in"] and len(_process(c, line["made_in"])["goods"]) > 1:
                 maker = _process(c, line["made_in"])["name"]
                 found.append(
-                    f"{p['name']} uses steel from {maker}, which makes several CN codes. The EU "
-                    "file needs to know how much of each was used, and that isn't recorded."
+                    say(
+                        "%(name)s uses steel from %(maker)s, which makes several CN codes. The EU file needs to know how much of each was used, and that isn't recorded.",
+                        name=p["name"],
+                        maker=maker,
+                    )
                 )
     found += [
-        f"CN {format_cn(code)} is made in {' and '.join(names)}. The EU allows one process for "
-        "each CN code."
+        say(
+            "CN %(code)s is made in %(names)s. The EU allows one process for each CN code.",
+            code=format_cn(code),
+            names=both(names),
+        )
         for code, names in makes.items()
         if len(names) > 1
     ]
     found += [
-        f"CN {format_cn(code)} is both made here and bought, and {' and '.join(by)} use it. The EU "
-        "file averages the two over the plant, and the report doesn't."
+        say(
+            "CN %(code)s is both made here and bought, and %(by)s use it. The EU file averages the two over the plant, and the report doesn't.",
+            code=format_cn(code),
+            by=both(by),
+        )
         for code, by in uses.items()
         if code and len(by) > 1 and len(set().union(*by.values())) > 1
     ]
     codes = {*makes, *(m["cn_code"] for m in _bought(c))}
     found += [
-        f"CN {format_cn(code)} isn't in the EU file's list." for code in sorted(codes - set(known))
+        say("CN %(code)s isn't in the EU file's list.", code=format_cn(code))
+        for code in sorted(codes - set(known))
     ]
     sizes = {
         "processes": len(c["processes"]),
@@ -120,7 +143,12 @@ def cannot(report) -> list[str]:
         "bought": len(_bought(c)),
     }
     found += [
-        f"The EU file has room for {MOST[what]} {what}, and this report has {n}."
+        say(
+            "The EU file has room for %(most)s %(what)s, and this report has %(n)s.",
+            most=MOST[what],
+            what=say(ROOM[what]),
+            n=n,
+        )
         for what, n in sizes.items()
         if n > MOST[what]
     ]
@@ -281,12 +309,12 @@ def _plant(report, plan) -> tuple[dict, list[tuple]]:
         found["I31"] = _countries()[country]
     found = {cell: v for cell, v in found.items() if v != ""}
     wanted = {
-        "I30": "The company's number in the CBAM Registry",
-        "I31": "The country of the company's registered office",
-        "I33:I37": "The address of the registered office, in parts",
-        "I42": "The plant's number in the CBAM Registry",
-        "I47:I51": "The plant's address, in parts",
-        "I62": "The version of your monitoring plan",
+        "I30": say("The company's number in the CBAM Registry"),
+        "I31": say("The country of the company's registered office"),
+        "I33:I37": say("The address of the registered office, in parts"),
+        "I42": say("The plant's number in the CBAM Registry"),
+        "I47:I51": say("The plant's address, in parts"),
+        "I62": say("The version of your monitoring plan"),
     }
     parts = {"I33:I37": ("I33", "I34", "I36", "I37"), "I47:I51": ("I47", "I48", "I50", "I51")}
     left = [
@@ -294,7 +322,7 @@ def _plant(report, plan) -> tuple[dict, list[tuple]]:
         for spot, what in wanted.items()
         if not all(cell in found for cell in parts.get(spot, (spot,)))
     ]
-    return found, [*left, (A, "I67:I83", "Your verifier")]
+    return found, [*left, (A, "I67:I83", say("Your verifier"))]
 
 
 def _streams(c) -> tuple[dict, dict]:
@@ -419,7 +447,13 @@ def _goods(c, plan) -> tuple[dict, list[tuple]]:
         if text := clean(told.get(p["name"], ""), 4000):
             found[f"F{80 + shift}"] = text
         else:
-            left.append((GOODS, f"F{80 + shift}", f"What happens in {p['name']}, in a few lines"))
+            left.append(
+                (
+                    GOODS,
+                    f"F{80 + shift}",
+                    say("What happens in %(name)s, in a few lines", name=p["name"]),
+                )
+            )
         for row, g in enumerate(p["goods"], 90 + shift):
             found |= {f"F{row}": g["cn_code"], f"P{row}": Decimal(g["output"]), f"O{row}": False}
             if letter := _letter(g):
@@ -434,8 +468,16 @@ def _goods(c, plan) -> tuple[dict, list[tuple]]:
                 elif name == "reducing_agent" and value in AGENTS:
                     found[f"AG{row}"] = AGENTS[value]
                 elif name == "reducing_agent":
-                    why = f"{value} isn't in its list" if value else "the report doesn't name one"
-                    what = f"The main reducing agent behind CN {format_cn(g['cn_code'])}: {why}"
+                    why = (
+                        say("%(value)s isn't in its list", value=value)
+                        if value
+                        else say("the report doesn't name one")
+                    )
+                    what = say(
+                        "The main reducing agent behind CN %(code)s: %(why)s",
+                        code=format_cn(g["cn_code"]),
+                        why=why,
+                    )
                     left.append((GOODS, f"AG{row}", what))
     return found, left
 
@@ -470,9 +512,10 @@ def _materials(c, report) -> tuple[dict, dict, list[tuple]]:
         listed.append((m["cn_code"], n + 1, m["by"]))
         rest = Decimal(good["output"]) - sum(m["by"].values())
         if rest:
-            what = (
-                f"Tonnes of CN {format_cn(m['cn_code'])} that left the plant. {_plain(rest)} t "
-                "wasn't used here, and what you don't enter counts as stock"
+            what = say(
+                "Tonnes of CN %(code)s that left the plant. %(rest)s t wasn't used here, and what you don't enter counts as stock",
+                code=format_cn(m["cn_code"]),
+                rest=_plain(rest),
             )
             left.append((MATERIALS, f"W{row}", what))
     rules = allocation.EU_2025_2620_V1
@@ -504,9 +547,10 @@ def _materials(c, report) -> tuple[dict, dict, list[tuple]]:
             if letter and m["value"] == "default":
                 j[f"M{row}"] = BENCHMARKS[letter]
             elif letter:
-                what = (
-                    f"The benchmark type of CN {format_cn(m['cn_code'])} from {m['maker']}, from "
-                    "their verification report"
+                what = say(
+                    "The benchmark type of CN %(code)s from %(maker)s, from their verification report",
+                    code=format_cn(m["cn_code"]),
+                    maker=m["maker"],
                 )
                 left.append((MATERIALS, f"M{row}", what))
         listed.append((m["cn_code"], 201 + n, m["by"]))

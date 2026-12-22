@@ -12,10 +12,10 @@ import zipfile
 from decimal import Decimal
 
 from django.db.models import Q
-from django.template.loader import render_to_string
 from django.utils.timezone import localtime
 
 from cbam_engine.calc import canonical
+from core.words import say
 
 from . import checks, monitoring, reports
 from .documents import EXTENSIONS
@@ -61,9 +61,9 @@ def missing(org, year: int) -> dict[str, str]:
     """Why a binder can't be made, by where it is settled."""
     found, report = {}, report_of(year)
     if reports.missing(year) or not report or not reports.is_current(report, org):
-        found["report"] = "Make the emissions report first."
+        found["report"] = say("Make the emissions report first.")
         if report:
-            found["report"] = "The emissions report no longer matches what is recorded."
+            found["report"] = say("The emissions report no longer matches what is recorded.")
     if problem := plan_problem(org, year):
         found["plan"] = problem
     return found
@@ -72,9 +72,11 @@ def missing(org, year: int) -> dict[str, str]:
 def plan_problem(org, year: int) -> str:
     plan = plan_of(year)
     if plan is None:
-        return f"There is no monitoring plan for {year} yet."
+        return say("There is no monitoring plan for %(year)s yet.", year=year)
     if monitoring.missing(year) or not monitoring.is_current(plan, org):
-        return f"The monitoring plan for {year} no longer matches what is recorded."
+        return say(
+            "The monitoring plan for %(year)s no longer matches what is recorded.", year=year
+        )
     return ""
 
 
@@ -248,7 +250,7 @@ def html(binder) -> str:
     by_id = {d["id"]: d for d in details["documents"]}
     processes = [_trace(p, details, by_id) for p in told["processes"]]
     rows = [e for p in processes for g in p["groups"] for e in g["entries"]]
-    return render_to_string(
+    return reports.in_english(
         "capture/evidence_index.html",
         {
             "report": binder,  # the name the shared style uses
@@ -360,9 +362,11 @@ def pack(binder, out) -> None:
                         digest.update(chunk)
                         target.write(chunk)
             except FileNotFoundError as e:
-                raise Damaged(f"{name} is missing from the store.") from e
+                raise Damaged(say("%(name)s is missing from the store.", name=name)) from e
             if digest.hexdigest() != sha256:
-                raise Damaged(f"{name} isn't the file that was added. It has been damaged.")
+                raise Damaged(
+                    say("%(name)s isn't the file that was added. It has been damaged.", name=name)
+                )
         with _member(archive, INPUTS, when) as target:
             target.write(canonical(report.run.inputs))
 

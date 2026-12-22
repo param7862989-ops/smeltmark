@@ -1,5 +1,5 @@
 {# What else an entry says about a material: its maker and its carbon. Needs the entry `e`. #}
 {% load capture_tags %}
-{% if e.good %}<p>Made by {{ e.good.made_by }}</p>{% elif e.made_in %}<p>Made in {{ e.made_in }}</p>{% elif e.needs_maker %}<p class="problem">No maker given yet</p>{% endif %}
-{% if e.carbon is not None %}<p>{{ e.carbon|amount }}% carbon</p>{% elif e.needs_carbon %}<p class="problem">No carbon content given yet</p>{% endif %}
-{% if e.made_code and e.cn_code %}<p>CN code {{ e.cn_code|cn }}</p>{% elif e.item == "output" and e.quantity and not e.made_code %}<p class="problem">No CN code given yet</p>{% endif %}
+{% if e.good %}<p>{% blocktranslate with made_by=e.good.made_by %}Made by {{ made_by }}{% endblocktranslate %}</p>{% elif e.made_in %}<p>{% blocktranslate with made_in=e.made_in %}Made in {{ made_in }}{% endblocktranslate %}</p>{% elif e.needs_maker %}<p class="problem">{% translate "No maker given yet" %}</p>{% endif %}
+{% if e.carbon is not None %}<p>{% blocktranslate with carbon=e.carbon|amount %}{{ carbon }}% carbon{% endblocktranslate %}</p>{% elif e.needs_carbon %}<p class="problem">{% translate "No carbon content given yet" %}</p>{% endif %}
+{% if e.made_code and e.cn_code %}<p>{% blocktranslate with cn_code=e.cn_code|cn %}CN code {{ cn_code }}{% endblocktranslate %}</p>{% elif e.item == "output" and e.quantity and not e.made_code %}<p class="problem">{% translate "No CN code given yet" %}</p>{% endif %}

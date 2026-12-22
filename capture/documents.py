@@ -7,6 +7,7 @@ from django.core.files.storage import default_storage
 from django.db import IntegrityError, transaction
 
 from core import audit
+from core.words import say
 
 from . import pdf, reading
 from .models import Reading, SourceDocument, Withdrawal
@@ -36,12 +37,15 @@ def add(org, user, upload, kind, replaces=None) -> SourceDocument:
     name = upload.name[:255]
     if upload.size > MAX_BYTES:
         raise Rejected(
-            f"{name} wasn't added: it is larger than {MAX_BYTES // 1024**2} MB. "
-            "Scan it at a lower quality or split it."
+            say(
+                "%(name)s wasn't added: it is larger than %(max_bytes)s MB. Scan it at a lower quality or split it.",
+                name=name,
+                max_bytes=MAX_BYTES // 1024**2,
+            )
         )
     content_type = _content_type(upload.read(1024))
     if content_type is None:
-        raise Rejected(f"{name} wasn't added. Use a PDF, JPEG or PNG file.")
+        raise Rejected(say("%(name)s wasn't added. Use a PDF, JPEG or PNG file.", name=name))
 
     upload.seek(0)
     digest = hashlib.sha256()
@@ -51,15 +55,29 @@ def add(org, user, upload, kind, replaces=None) -> SourceDocument:
 
     same = SourceDocument.objects.filter(sha256=sha256, withdrawal=None).first()
     if same:
-        raise Rejected(f"{name} wasn't added: the same file is already here as {same}.")
-    if SourceDocument.objects.filter(sha256=sha256, kind=kind).exists():
-        label = SourceDocument.Kind(kind).label.lower()
         raise Rejected(
-            f"{name} wasn't added: it was withdrawn as {label}. It can only come back as "
-            "another kind of document."
+            say(
+                "%(name)s wasn't added: the same file is already here as %(same)s.",
+                name=name,
+                same=same,
+            )
+        )
+    if SourceDocument.objects.filter(sha256=sha256, kind=kind).exists():
+        label = say(SourceDocument.Kind(kind).label).lower()
+        raise Rejected(
+            say(
+                "%(name)s wasn't added: it was withdrawn as %(label)s. It can only come back as another kind of document.",
+                name=name,
+                label=label,
+            )
         )
     if replaces and SourceDocument.objects.filter(replaces=replaces).exists():
-        raise Rejected(f"{replaces} has already been replaced. Open its latest version instead.")
+        raise Rejected(
+            say(
+                "%(replaces)s has already been replaced. Open its latest version instead.",
+                replaces=replaces,
+            )
+        )
 
     pages = 1
     if content_type == "application/pdf":
@@ -67,7 +85,7 @@ def add(org, user, upload, kind, replaces=None) -> SourceDocument:
         try:
             pages = pdf.page_count(upload.read())
         except pdf.CannotOpen as e:
-            raise Rejected(f"{name} wasn't added: {e}") from e
+            raise Rejected(say("%(name)s wasn't added: %(reason)s", name=name, reason=e)) from e
 
     doc_id = uuid.uuid4()
     # The path uses only values we generate, never the user's file name.
@@ -102,7 +120,10 @@ def add(org, user, upload, kind, replaces=None) -> SourceDocument:
         default_storage.delete(path)
         if isinstance(e, IntegrityError):  # lost a race with another upload
             raise Rejected(
-                f"{name} wasn't added: someone else just added or replaced it. Reload the page."
+                say(
+                    "%(name)s wasn't added: someone else just added or replaced it. Reload the page.",
+                    name=name,
+                )
             ) from e
         raise
     reading.start(org, user, doc)
@@ -115,21 +136,31 @@ def withdraw(org, user, doc, reason) -> Withdrawal:
     The caller must already be scoped to `org`."""
     reason = " ".join(reason.split())[:300]
     if not reason:
-        raise Rejected('Say why it is being withdrawn, such as "wrong month".')
+        raise Rejected(say('Say why it is being withdrawn, such as "wrong month".'))
     with transaction.atomic():
         # Locks out a number being added from it until this is decided.
         versions = list(
             SourceDocument.objects.select_for_update().filter(pk__in=[v.pk for v in doc.versions()])
         )
         if SourceDocument.objects.filter(replaces=doc).exists():
-            raise Rejected("Only the latest version can be withdrawn. Open it instead.")
+            raise Rejected(say("Only the latest version can be withdrawn. Open it instead."))
         if Withdrawal.objects.filter(document=doc).exists():
-            raise Rejected(f"{doc} has already been withdrawn.")
+            raise Rejected(say("%(doc)s has already been withdrawn.", doc=doc))
         doc.__dict__.pop("uses", None)
         if used := doc.uses:
             raise Rejected(
-                f"{doc} wasn't withdrawn: {used} number{'' if used == 1 else 's'} taken from it "
-                f"{'is' if used == 1 else 'are'} still recorded. Remove {'it' if used == 1 else 'them'} first."
+                say(
+                    "%(doc)s wasn't withdrawn: 1 number taken from it is still recorded. Remove it "
+                    "first.",
+                    doc=doc,
+                )
+                if used == 1
+                else say(
+                    "%(doc)s wasn't withdrawn: %(used)s numbers taken from it are still recorded. "
+                    "Remove them first.",
+                    doc=doc,
+                    used=used,
+                )
             )
         row = Withdrawal.objects.create(
             organisation=org, document=doc, reason=reason, withdrawn_by=user

@@ -10,6 +10,7 @@ from cbam_engine import EU_2025_2547_V2, default_value
 from cbam_engine.defaults import EXEMPT
 from core import audit
 from core.access import edit_required, org_required
+from core.words import say, t
 
 from .forms import FIRST_MONTH, FiguresForm, SuppliedGoodForm
 from .models import SourceDocument, SuppliedGood, SupplierFigures
@@ -39,7 +40,7 @@ def save_form(request, form, what, duplicate, before=None, **fixed) -> bool:
     except IntegrityError:
         form.add_error(None, duplicate)
         return False
-    messages.success(request, f"{row} saved.")
+    messages.success(request, t(say("%(row)s saved.", row=row)))
     return True
 
 
@@ -50,7 +51,7 @@ def remove_row(request, row, what):
         audit.record(
             request.org, request.user, f"{what}.remove", name[:200], id=row_id, before=before
         )
-    messages.success(request, f"{name} removed.")
+    messages.success(request, t(say("%(name)s removed.", name=name)))
 
 
 # --- what the plant buys ----------------------------------------------------
@@ -92,7 +93,9 @@ def suppliers(request):
 @require_POST
 def good_add(request):
     form = SuppliedGoodForm(request.POST)
-    if form.is_valid() and save_form(request, form, "supplier", "This is already in the list."):
+    if form.is_valid() and save_form(
+        request, form, "supplier", say("This is already in the list.")
+    ):
         return redirect("suppliers")
     return _render_suppliers(request, form)
 
@@ -106,7 +109,7 @@ def good_edit(request, good_id):
     if (
         request.method == "POST"
         and form.is_valid()
-        and save_form(request, form, "supplier", "This is already in the list.", before)
+        and save_form(request, form, "supplier", say("This is already in the list."), before)
     ):
         return redirect("suppliers")
     return render(request, "capture/good.html", {"form": form, "title": title, "good_id": good_id})
@@ -117,7 +120,10 @@ def good_edit(request, good_id):
 def good_remove(request, good_id):
     good = get_object_or_404(SuppliedGood, pk=good_id)
     if good.entries.exists() or good.figures.exists():
-        messages.error(request, f"{good} has numbers recorded against it, so it can't be removed.")
+        messages.error(
+            request,
+            t(say("%(good)s has numbers recorded against it, so it can't be removed.", good=good)),
+        )
         return redirect("good", good.id)
     remove_row(request, good, "supplier")
     return redirect("suppliers")
@@ -159,7 +165,9 @@ def figures_add(request, doc_id):
     doc = get_object_or_404(SourceDocument, pk=doc_id, kind=REPORT, withdrawal=None)
     latest = doc.versions()[0]
     if doc != latest:
-        messages.error(request, "This file was replaced. Enter the figures from this version.")
+        messages.error(
+            request, t(say("This file was replaced. Enter the figures from this version."))
+        )
         return redirect("document", latest.id)
     form = FiguresForm(request.POST)
     if form.is_valid() and save_form(

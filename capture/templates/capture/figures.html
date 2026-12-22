@@ -1,18 +1,18 @@
 {% extends "core/base.html" %}
-{% block title %}{{ title }}{% endblock %}
+{% block title %}{{ title|t }}{% endblock %}
 {% block nav_suppliers %}aria-current="true"{% endblock %}
 {% block content %}
-<h1>{{ title }}</h1>
+<h1>{{ title|t }}</h1>
 <div class="desk">
   {% include "capture/_sheet.html" %}
   <div class="side">
     <form method="post" class="stacked">{% csrf_token %}
       {% include "core/fields.html" %}
-      <p class="hint">Your name is recorded with the figures.</p>
-      <div><button>Confirm figures</button></div>
+      <p class="hint">{% translate "Your name is recorded with the figures." %}</p>
+      <div><button>{% translate "Confirm figures" %}</button></div>
     </form>
     <form method="post" action="{% url 'figures_remove' figures_id %}">{% csrf_token %}
-      <button class="danger">Remove these figures</button>
+      <button class="danger">{% translate "Remove these figures" %}</button>
     </form>
   </div>
 </div>

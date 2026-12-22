@@ -1,5 +1,5 @@
 {% load static %}<!doctype html>
-<html lang="en">
+<html lang="{{ LANGUAGE_CODE }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -12,22 +12,27 @@
     <a class="brand" href="{% url 'home' %}">Smeltmark</a>
     {% if user.is_authenticated %}
       {% if request.org %}
-        <nav aria-label="Main">
-          <a href="{% url 'documents' %}" {% block nav_documents %}{% endblock %}>Documents</a>
-          <a href="{% url 'data' %}" {% block nav_data %}{% endblock %}>Monthly data</a>
-          <a href="{% url 'suppliers' %}" {% block nav_suppliers %}{% endblock %}>Suppliers</a>
-          <a href="{% url 'checks' %}" {% block nav_checks %}{% endblock %}>Checks</a>
-          <a href="{% url 'emissions' %}" {% block nav_emissions %}{% endblock %}>Emissions</a>
-          <a href="{% url 'reports' %}" {% block nav_reports %}{% endblock %}>Report</a>
-          <a href="{% url 'plan' %}" {% block nav_plan %}{% endblock %}>Monitoring plan</a>
-          <a href="{% url 'plant' %}" {% block nav_plant %}{% endblock %}>Plant</a>
-          <a href="{% url 'home' %}" {% block nav_activity %}{% endblock %}>Activity</a>
+        <nav aria-label="{% translate "Main" %}">
+          <a href="{% url 'documents' %}" {% block nav_documents %}{% endblock %}>{% translate "Documents" %}</a>
+          <a href="{% url 'data' %}" {% block nav_data %}{% endblock %}>{% translate "Monthly data" %}</a>
+          <a href="{% url 'suppliers' %}" {% block nav_suppliers %}{% endblock %}>{% translate "Suppliers" %}</a>
+          <a href="{% url 'checks' %}" {% block nav_checks %}{% endblock %}>{% translate "Checks" %}</a>
+          <a href="{% url 'emissions' %}" {% block nav_emissions %}{% endblock %}>{% translate "Emissions" %}</a>
+          <a href="{% url 'reports' %}" {% block nav_reports %}{% endblock %}>{% translate "Report" %}</a>
+          <a href="{% url 'plan' %}" {% block nav_plan %}{% endblock %}>{% translate "Monitoring plan" %}</a>
+          <a href="{% url 'plant' %}" {% block nav_plant %}{% endblock %}>{% translate "Plant" %}</a>
+          <a href="{% url 'home' %}" {% block nav_activity %}{% endblock %}>{% translate "Activity" %}</a>
         </nav>
       {% endif %}
-      <span class="who">{% if request.org %}{{ request.org.name }} ({{ request.role }}){% endif %}</span>
-      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>Log out</button></form>
+      <span class="who">{% if request.org %}{{ request.org.name }} ({{ request.role|t }}){% endif %}</span>
+      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>{% translate "Log out" %}</button></form>
     {% endif %}
     {% endblock %}
+    {% other_language as other %}
+    <form class="language" method="post" action="{% url 'set_language' %}">{% csrf_token %}
+      <input type="hidden" name="next" value="{% if request.method == 'POST' %}{% url 'home' %}{% else %}{{ request.get_full_path }}{% endif %}">
+      <button name="language" value="{{ other.code }}" lang="{{ other.code }}">{{ other.name_local }}</button>
+    </form>
   </header>
   <main>
     {% if messages %}
@@ -37,6 +42,6 @@
     {% endif %}
     {% block content %}{% endblock %}
   </main>
-  <footer class="foot"><a href="{% url 'privacy' %}">Privacy and your data</a></footer>
+  <footer class="foot"><a href="{% url 'privacy' %}">{% translate "Privacy and your data" %}</a></footer>
 </body>
 </html>

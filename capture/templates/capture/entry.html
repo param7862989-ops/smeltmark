@@ -1,22 +1,22 @@
 {% extends "core/base.html" %}
-{% block title %}{{ title|default:"Enter a number by hand" }}{% endblock %}
+{% block title %}{{ title|default:"Enter a number by hand"|t }}{% endblock %}
 {% block nav_data %}aria-current="true"{% endblock %}
 {% block content %}
-<h1>{{ title|default:"Enter a number by hand" }}</h1>
+<h1>{{ title|default:"Enter a number by hand"|t }}</h1>
 {% if not doc and not entry_id %}
-<p>Use this only when there is no bill, invoice or log to add. If there is one, <a href="{% url 'documents' %}">add the document</a> and take the number from it.</p>
+<p>{% url 'documents' as link1 %}{% blocktranslate %}Use this only when there is no bill, invoice or log to add. If there is one, <a href="{{ link1 }}">add the document</a> and take the number from it.{% endblocktranslate %}</p>
 {% endif %}
 <div class="{% if doc %}desk{% else %}narrow{% endif %}">
   {% if doc %}{% include "capture/_sheet.html" %}{% endif %}
   <div class="side">
     <form method="post" class="stacked">{% csrf_token %}
       {% include "capture/_entry_fields.html" %}
-      <p class="hint">Your name is recorded with the number.</p>
-      <div><button>Confirm number</button></div>
+      <p class="hint">{% translate "Your name is recorded with the number." %}</p>
+      <div><button>{% translate "Confirm number" %}</button></div>
     </form>
     {% if entry_id %}
     <form method="post" action="{% url 'entry_remove' entry_id %}">{% csrf_token %}
-      <button class="danger">Remove this number</button>
+      <button class="danger">{% translate "Remove this number" %}</button>
     </form>
     {% endif %}
   </div>
